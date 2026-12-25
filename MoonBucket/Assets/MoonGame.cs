@@ -23,20 +23,26 @@ public sealed class MoonGame : MonoBehaviour
     static bool Down(KeyCode key)=>Input.GetKeyDown(key);
     static int Held(KeyCode key)=>Input.GetKey(key)?1:0;
     void Update(){
+        Vector3 mouse=Input.mousePosition;
+        float uiScale=Mathf.Min(Screen.width/1152f,Screen.height/720f);
+        float uiX=(Screen.width-1152*uiScale)*.5f,uiY=(Screen.height-720*uiScale)*.5f;
         int digit=0;
         foreach(char c in Input.inputString)if(c>='0' && c<='9')digit=c-'0'+1;
         var k=new Keys{controller=Down(KeyCode.P),host=Down(KeyCode.H),join=Down(KeyCode.J),menu=Down(KeyCode.Escape),
-            replay=Down(KeyCode.R),roll=Down(KeyCode.N),back=Down(KeyCode.Backspace),digit=digit,
-            focus=Application.isFocused,click=Input.GetMouseButtonDown(0),help=Down(KeyCode.Tab),
+            roll=Down(KeyCode.N),back=Down(KeyCode.Backspace),digit=digit,
+            focus=Application.isFocused,click=Input.GetMouseButtonDown(0),mouseX=(mouse.x-uiX)/uiScale,mouseY=(Screen.height-mouse.y-uiY)/uiScale,
+            help=Down(KeyCode.Tab),techPage=Down(KeyCode.T),techBuy=Down(KeyCode.U),
             dx=Input.GetAxisRaw("Mouse X")*1.65f,dy=Input.GetAxisRaw("Mouse Y")*1.65f,
             controls=new Orders{x=Held(KeyCode.D)-Held(KeyCode.A),z=Held(KeyCode.W)-Held(KeyCode.S),
-                attack=Input.GetMouseButton(0),dig=Input.GetMouseButton(1),use=Down(KeyCode.E),
+                attack=Input.GetMouseButton(0),jump=Down(KeyCode.Space),use=Down(KeyCode.E),
                 build=Down(KeyCode.B),upgrade=Down(KeyCode.U),drop=Down(KeyCode.Q),crank=Input.GetKey(KeyCode.F)}};
         session.Frame(k,Time.unscaledDeltaTime);
         if(locked!=session.CaptureMouse || (locked && Cursor.lockState!=CursorLockMode.Locked)){
             locked=session.CaptureMouse;Cursor.visible=!locked;Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
         }
-        if(Down(KeyCode.M))AudioListener.pause=!AudioListener.pause;
+        if(session.quit)Application.Quit();
+        if(session.toggleSound||Down(KeyCode.M))AudioListener.volume=AudioListener.volume>0?0:1;
+        if(session.toggleMusic||Down(KeyCode.K))view.ToggleMusic();
         view.Prepare(session,Time.unscaledDeltaTime);
         view.Position();
         view.Scene(session);
@@ -46,7 +52,7 @@ public sealed class MoonGame : MonoBehaviour
         float scale=Mathf.Min(Screen.width/1152f,Screen.height/720f);
         var old=GUI.matrix;
         GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1152*scale)/2,(Screen.height-720*scale)/2,0),Quaternion.identity,Vector3.one*scale);
-        view.Hud(session);GUI.matrix=old;
+        view.hudHeight=Screen.height/scale;view.Hud(session);GUI.matrix=old;
     }
     void OnDestroy(){
         session.Dispose();view?.Release();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
@@ -58,7 +64,9 @@ class UnityView : View
     readonly Dictionary<string,Mesh> assets=new Dictionary<string,Mesh>();
     readonly Dictionary<string,AudioClip> sounds=new Dictionary<string,AudioClip>();
     readonly Material opaque,veil;
-    readonly AudioSource effects;
+    readonly AudioSource[] effects=new AudioSource[24],streams=new AudioSource[Score.Tracks.Length];
+    int voice;
+    public void ToggleMusic()=>score.MusicOff=!score.MusicOff;
     readonly Camera main,hands;
     Texture2D page;
     int pass;
@@ -73,11 +81,12 @@ class UnityView : View
         hands.cullingMask=1<<30;main.cullingMask=~(1<<30);
         opaque=new Material(Resources.Load<Shader>("Lantern"));
         veil=new Material(Resources.Load<Shader>("Firefly")){renderQueue=3000};
-        effects=host.AddComponent<AudioSource>();
-        var score=host.AddComponent<AudioSource>();
-        foreach(var clip in Resources.LoadAll<AudioClip>("Grove")){
-            if(clip.name=="forest"){score.clip=clip;score.loop=true;score.volume=.46f;score.Play();}
-            else sounds[clip.name]=clip;
+        for(int i=0;i<effects.Length;i++)effects[i]=host.AddComponent<AudioSource>();
+        foreach(var clip in Resources.LoadAll<AudioClip>("Grove"))sounds[clip.name]=clip;
+        foreach(Track t in Score.Tracks){
+            var source=streams[(int)t]=host.AddComponent<AudioSource>();
+            source.playOnAwake=false;source.loop=Score.Loop(t);
+            if(sounds.TryGetValue(Score.File(t),out var clip))source.clip=clip;
         }
         Load(Resources.Load<TextAsset>("Grove/folio").bytes,Resources.Load<TextAsset>("Grove/vellum").bytes);
     }
@@ -85,8 +94,21 @@ class UnityView : View
         main.transform.SetPositionAndRotation(Vec(eye),Quaternion.LookRotation(Vec(dir)));
         main.backgroundColor=eye.y< -4?new Color32(57,36,71,255):new Color32(116,127,197,255);
     }
-    protected override void Cue(string id,float volume,float pitch=1){
-        if(sounds.TryGetValue(id,out var clip)){effects.pitch=pitch;effects.PlayOneShot(clip,volume);}
+    protected override void MixTrack(Track track,float volume,float? startAt,bool stop){
+        var source=streams[(int)track];
+        source.volume=volume;
+        if(stop)source.Stop();
+        else if(startAt.HasValue && source.clip!=null){
+            if(startAt.Value>0)source.time=startAt.Value%source.clip.length;
+            source.Play();
+        }
+    }
+    protected override void Cue(string id,float volume,float pitch=1,float pan=0){
+        if(!sounds.TryGetValue(id,out var clip))return;
+        for(int i=0;i<effects.Length && effects[voice].isPlaying;i++)voice=(voice+1)%effects.Length;
+        var source=effects[voice];voice=(voice+1)%effects.Length;
+        source.pitch=pitch;source.panStereo=pan;source.volume=volume;
+        source.clip=clip;source.Play();
     }
     protected override void Upload(string id,V[] p,V[] normals,uint[] colors){
         if(assets.TryGetValue(id,out var old))Object.Destroy(old);
@@ -128,4 +150,3 @@ class UnityView : View
         Object.Destroy(opaque);Object.Destroy(veil);Object.Destroy(page);
     }
 }
-

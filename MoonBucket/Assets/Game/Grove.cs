@@ -27,8 +27,13 @@ namespace Pond
 
     public class Rock
     {
-        public int x,z,ore,hits;
-        public V Pos=>Grove.Cell(x,z);
+        public int x,z,ore,hits,level,gem;
+        public static readonly string[] Gems={"Azurite","Amethyst","Citrine","Jade","Aquamarine","Ruby","Sunstone","Serpentinite","Basalt"};
+        public static readonly int[] Colors={0x75cfff,0xdc91ff,0xffc34d,0x55f592,0x49eaff,0xff4768,0xff8936,0x9cc9b7,0xbb9aa8};
+        public bool Matrix=>ore==1;
+        public string Name=>Matrix?Grove.Stone[level]+" cut":Gems[gem]+" / "+Grove.Stone[level];
+        public int Color=>Colors[gem];
+        public V Pos=>Grove.Cell(x,z,level);
     }
 
     public struct Spawn
@@ -40,23 +45,28 @@ namespace Pond
     public class Grove
     {
         public const float Depth=-12;
+        public const int Levels=3;
+        public static readonly string[] Stone={"Surface","Shale","Serpentinite","Basalt"};
+        public static readonly string[] Floor={"Clearing","B1   Shale Hollow","B2   Jade Galleries","B3   Ember Basin"};
+        public static int Level(float y)=>Math.Max(0,Math.Min(Levels,(int)Math.Floor(y/Depth+.5f)));
         public static readonly V Dock=new V(0,0,-10), Winch=new V(3,0,-9);
-        public static V Cell(int x,int z)=>Dock+new V(4*x,Depth,4*z);
+        public static V Cell(int x,int z,int level=1)=>Dock+new V(4*x,Depth*level,4*z);
         public static int X(V p)=>(int)Math.Floor(p.x/4+.5);
         public static int Z(V p)=>(int)Math.Floor((p.z+10)/4+.5);
-        static int Key(int x,int z)=>100*z+x;
+        static int Key(int x,int z,int level=1)=>10000*level+100*z+x;
         public readonly int seed, side, length, width, root, first, last, bend;
         public readonly V sling, bulb;
         public readonly V[] pads=new V[4];
         public readonly List<Spawn> knocks=new List<Spawn>();
+        public readonly float firstStump;
         public readonly List<Rock> rocks=new List<Rock>();
         readonly Dictionary<int,int> mine=new Dictionary<int,int>();
         public int Before,After;
-        public int Tile(int x,int z)=>mine.TryGetValue(Key(x,z),out int i)?i:-2;
-        void Open(int x,int z)=>mine[Key(x,z)]=-1;
-        void Seam(int x,int z,int ore,int hits){
-            mine.Add(Key(x,z),rocks.Count);
-            rocks.Add(new Rock{x=x,z=z,ore=ore,hits=hits});
+        public int Tile(int x,int z,int level=1)=>mine.TryGetValue(Key(x,z,level),out int i)?i:-2;
+        void Open(int x,int z,int level=1)=>mine[Key(x,z,level)]=-1;
+        void Seam(int x,int z,int ore,int hits,int level=1,int gem=-1){
+            mine.Add(Key(x,z,level),rocks.Count);
+            rocks.Add(new Rock{x=x,z=z,ore=ore,hits=hits,level=level,gem=gem>=0?gem:ore==0?0:ore==2?1:2});
         }
         public static string Lane(int n)=>n==0?"WEST":"EAST";
         public Grove(int seed)
@@ -75,7 +85,7 @@ namespace Pond
                     Seam(-side,z,2,2);
                     Seam(-side*2,z,2,3);
                 }
-                if(z>=2 && z<length) Seam(side*(width+1),z,5,3);
+                if(z>=2 && z<length) Seam(side*(width+1),z,z<=3?5:2,z<=3?4:5);
             }
             for(int i=1;i<width;i++){
                 Seam(side*i,0,0,4);
@@ -87,6 +97,7 @@ namespace Pond
             Seam(side,fork,3,2); Seam(2*side,fork,5,3);
             Open(side*(width+1),0); Open(side*(width+1),1);
             bulb=Cell(side*width,0);
+            DeepMine(new Random(seed^0x42a9));
             for(int l=0;l<2;l++){
                 pads[l]=Path(l,15);
                 pads[l+2]=Path(l,6);
@@ -108,7 +119,53 @@ namespace Pond
             knocks.Add(new Spawn{at=269+r.Next(6),lane=last,kind=2});
             knocks.Add(new Spawn{at=288+r.Next(5),lane=1-last,kind=2});
             knocks.Sort((a,b)=>a.at.CompareTo(b.at));
+            firstStump=knocks.Find(spawn=>spawn.kind==2).at;
             Validate();
+        }
+
+        // A separate random stream keeps wave timing independent of geology.
+        void DeepMine(Random rng){
+            Open(0,0,2);Open(0,0,3);
+            int arm=rng.Next(3,6);
+            for(int z=1;z<=8;z++){
+                Open(0,z,2);
+                if(z%3==1){
+                    // Offset branches with a rare pocket behind a cheaper seam.
+                    for(int sign=-1;sign<=1;sign+=2){
+                        int span=sign==side?arm:6-arm+2;
+                        for(int i=1;i<=span;i++){
+                            int x=i*sign;
+                            if(i==span)Seam(x,z,5,14,2,4);
+                            else if(i==1 || i==span-1)Seam(x,z,3,9+rng.Next(3),2,3);
+                            else Open(x,z,2);
+                        }
+                    }
+                }
+            }
+            // Stone ribs connect the ends of the branches. They pay little but
+            // let a miner follow the outer pockets without returning to the spine.
+            for(int sign=-1;sign<=1;sign+=2){
+                int x=sign*(sign==side?arm:8-arm);
+                for(int z=2;z<=6;z+=3){
+                    Seam(x,z,1,8,2,7);
+                    Open(x,z+1,2);
+                }
+            }
+            for(int x=-arm;x<=arm;x++)if(x!=0)Open(x,8,2);
+            // A split ring surrounds a dense core. Cut across or walk the rim.
+            int w=rng.Next(3,6);
+            for(int z=1;z<=9;z++)for(int x=-w;x<=w;x++){
+                int a=Math.Abs(x);
+                if(z==1 || z==9 || a==w){
+                    if(a==w && z==(x*side>0?3:7))Seam(x,z,4,20,3,5);
+                    else Open(x,z,3);
+                }else if(a==1 && (z==4 || z==6)){
+                    Seam(x,z,1,17,3,8);
+                }else if(z==5 || a==0 || (a==w-1 && z%2==0)){
+                    bool core=a<=1 && z==5;
+                    Seam(x,z,core?9:4,core?34:20+rng.Next(5),3,core?6:5);
+                }
+            }
         }
 
         // Both ground routes converge at the bucket. Caps land beyond the outer gate.

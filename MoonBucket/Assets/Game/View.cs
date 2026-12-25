@@ -28,6 +28,7 @@ namespace Pond {
         }
         public void Prepare(Play app,float delta){
             dt=Min(.1f,Max(.001f,delta));clock+=dt;
+            score.Update(app.s,app.me,app.s!=null && (app.help || app.pause),dt,MixTrack);
             eye=app.eye;dir=app.dir;
             if(app.s==null){
                 eye=P(2.64f+.24f*S(clock*.21f),1.27f+.04f*S(clock*.34f),-3.2f);
@@ -38,7 +39,7 @@ namespace Pond {
         }
         void Landscape(Grove g){
             seed=g.seed;forest.Clear();tunnel.Clear();fires.Clear();below.Clear();
-            Ground(g,false);Ground(g,true);
+            for(int level=0;level<=Grove.Levels;level++)Ground(g,level);
             var rng=new Random(seed);
             float R(float a,float b)=>a+(b-a)*(float)rng.NextDouble();
             var items=forest;
@@ -111,23 +112,29 @@ namespace Pond {
             Set("Orebin",P(-3.61f,0,-11.28f),-16,.89f);
             Set("Frame",Grove.Winch);Set("Base",g.sling);
             items=tunnel;
-            Set("Orebin",Grove.Cell(0,1)+P(-1.39f,0,-1.02f),12,.73f);
-            for(int x=-g.width-2;x<=g.width+2;x++)
-            for(int z=0;z<=g.length;z++){
-                if(g.Tile(x,z)==-2)continue;
-                V p=Grove.Cell(x,z);
-                if(x!=0 || z!=0)Set("Vault",p,90*rng.Next(4),1,6);
-                for(int j=0;j<4;j++){
-                    V d=V.Aim(90*j),q=p+d*4;
-                    if(g.Tile(Grove.X(q),Grove.Z(q))==-2)Set("Face",p+d*2.15f,180+90*j,1,5);
+            for(int level=1;level<=Grove.Levels;level++){
+                string suffix=level==1?"":level.ToString();
+                Set("Orebin",Grove.Cell(0,1,level)+P(-1.39f,0,-1.02f),12,.73f);
+                for(int x=-7;x<=7;x++)
+                for(int z=0;z<=9;z++){
+                    if(g.Tile(x,z,level)==-2)continue;
+                    V p=Grove.Cell(x,z,level);
+                    if(x!=0 || z!=0)Set("Vault"+suffix,p,90*rng.Next(4),1,6);
+                    for(int j=0;j<4;j++){
+                        V d=V.Aim(90*j),q=p+d*4;
+                        if(g.Tile(Grove.X(q),Grove.Z(q),level)==-2)Set("Face"+suffix,p+d*2.15f,180+90*j,1,5);
+                    }
+                    bool support=level==1?z%2==1&&(x==0||x==g.side*g.width):
+                        level==2?x==0&&(z==2||z==5||z==8):
+                        z==1&&Abs(x)==2 || z==9&&Abs(x)==2;
+                    if(support){
+                        V cross=p+P(0,0,.83f);
+                        Set("Pitprop",cross,0,1,5);
+                        below.Add(new Flame{p=cross+P(-1.27f,2.39f,.24f),reach=7.7f,size=1.85f,hue=level==1?0:level==2?11:14});
+                        Set("Waxcaps",p+P(1.54f,0,-1.18f));
+                    }
+                    for(int i=0;i<3;i++)Set("Scree"+suffix,p+P((i%2*2-1)*1.68f,0,R(-2,2)),R(0,360),R(.41f,1.04f));
                 }
-                if(z%2==1 && (x==0 || x==g.side*g.width)){
-                    V cross=p+P(0,0,.83f);
-                    Set("Pitprop",cross,0,1,5);
-                    below.Add(new Flame{p=cross+P(-1.27f,2.39f,.24f),reach=7.7f,size=1.85f});
-                    Set("Waxcaps",p+P(1.54f,0,-1.18f));
-                }
-                for(int i=0;i<3;i++)Set("Scree",p+P((i%2*2-1)*1.68f,0,R(-2,2)),R(0,360),R(.41f,1.04f));
             }
         }
         void Halo(V p,float r,int hue=0){
@@ -153,21 +160,27 @@ namespace Pond {
         }
         void Beam(string id,V a,V b,float r){if((b-a).Len>.001f)Stamp(id,Pose.Span(a,b,r));}
         void Cavern(Night s){
-            Stamp("Shale",Pose.At(new V()));DrawProps(tunnel);
+            for(int level=1;level<=Grove.Levels;level++)Stamp("Shale"+level,Pose.At(new V()));
+            DrawProps(tunnel);
             for(int i=0;i<s.rock.Length;i++){
                 if(s.rock[i]==0)continue;
                 Rock r=s.g.rocks[i];V p=r.Pos;
                 if(!Visible(p,5)||(eye-p).Len>32)continue;
                 for(int j=0;j<4;j++){
                     V d=V.Aim(90*j),q=p+d*4;
-                    int near=s.g.Tile(Grove.X(q),Grove.Z(q));
+                    int near=s.g.Tile(Grove.X(q),Grove.Z(q),r.level);
                     if(near==-2 || near>=0 && s.rock[near]>0)continue;
                     Pose a=Pose.At(p+d*1.88f,j*90);
-                    Stamp("Face",a);
-                    for(int k=0;k<s.rock[i];k++){
+                    Stamp(r.level==1?"Face":"Face"+r.level,a);
+                    int clusters=(s.rock[i]*5+r.hits-1)/r.hits;
+                    for(int k=0;k<clusters;k++){
                         var m=a.Move((k%2-.5f)*1.18f,.48f+.68f*k,.22f);
-                        Stamp(r.ore>0?"Amethyst":"Azurite",m.Roll(26*S(k+i)));
-                        Halo(m.Point(0,.31f,.43f),1.34f,r.ore>0?2:4);
+                        float size=r.Matrix?.46f:.74f+.14f*C(i+3*k);
+                        m=m.Roll(32*S(k+i)).Scale(size);
+                        if(r.Matrix){m.x=m.x*1.6f;m.y=m.y*.54f;}
+                        else if(r.gem==4 || r.gem==6){m.y=m.y*1.28f;m.x=m.x*.83f;}
+                        Stamp(Rock.Gems[r.gem],m);
+                        Halo(m.Point(0,.31f,.43f),r.Matrix?.52f:.9f,8+r.gem);
                     }
                 }
             }
@@ -212,17 +225,21 @@ namespace Pond {
             Stamp("Spool",Pose.At(Grove.Winch.Up(1.22f)).Tilt(s.lift*139));
             Beam("Cord",Grove.Winch+P(0,1.48f,-.21f),Grove.Dock+P(1.94f,4.16f,.78f),.047f);
             Shadow(Grove.Winch,1.3f,1.3f);
-            V baseP=s.g.sling.Up(1.29f);
-            if(s.mount<0 || menu || (eye-baseP).Len>1.1f){
-                var m=Pose.At(baseP,s.heading);
-                Bow(m,s.bolt/.16f);
-                if(!menu && s.mount<0)for(int i=-1;i<=1;i+=2){
-                    V a=s.g.sling.Up(.041f),d=V.Aim(s.heading+i*s.Arc);
-                    for(int j=2;j<16;j++)Beam("WispRay",a+d*j,a+d*(j+.35f),.017f);
+            for(int k=0;k<s.count;k++){
+                var seat=s.slings[k];
+                if(k>0)Stamp("Base",Pose.At(seat.pos));
+                V baseP=seat.pos.Up(1.29f);
+                if(seat.mount<0 || menu || (eye-baseP).Len>1.1f){
+                    var m=Pose.At(baseP,seat.heading);
+                    Bow(m,seat.bolt/.16f);
+                    if(!menu && seat.mount<0)for(int i=-1;i<=1;i+=2){
+                        V a=seat.pos.Up(.041f),d=V.Aim(seat.heading+i*s.Arc);
+                        for(int j=2;j<16;j++)Beam("WispRay",a+d*j,a+d*(j+.35f),.017f);
+                    }
                 }
+                if(seat.bolt>0)Spell(baseP,seat.beam,seat.bolt/.16f);
+                Shadow(seat.pos,1.91f,1.91f);
             }
-            if(s.bolt>0)Spell(baseP,s.beam,s.bolt/.16f);
-            Shadow(s.g.sling,1.91f,1.91f);
             foreach(var f in s.foes)Enemy(f,s);
             for(int i=0;i<112;i++){
                 V p=P(17*S(i*37)+S(t+i),1.8f+1.57f*S(i*71+t*.7f),11+20*C(i*111)+C(t+i));
@@ -235,10 +252,12 @@ namespace Pond {
             Stamp("Derrick",Pose.At(Grove.Dock));
             V deck=Grove.Dock.Up(s.lift);
             Stamp("Deck",Pose.At(deck));
+            DrawCart(deck,s.freight);
             for(int j=0;j<4;j++){
                 V n=V.Aim(j*90),corner=P(j%2==0?1.8f:-1.8f,0,j<2?1.8f:-1.8f);
                 Beam("Cord",deck+corner,Grove.Dock.Up(4.24f)+corner,.046f);
-                for(int k=0;k<2;k++)Stamp("Face",Pose.At(Grove.Dock.Up(-4*(k+1))+n*2.24f,j*90+180));
+                for(int level=0;level<Grove.Levels;level++)
+                    for(int k=0;k<2;k++)Stamp("Face",Pose.At(Grove.Dock.Up(level*Grove.Depth-4*(k+1))+n*2.24f,j*90+180));
             }
         }
 
@@ -266,12 +285,23 @@ namespace Pond {
         void Enemy(Pest f,Night s){
             V p=f.Pos(s.g);
             if(!Visible(p,4))return;
-            bool big=f.kind==2,cap=f.kind==1;
+            if(f.kind==Pest.Bird){
+                V velocity=f.Flight(f.age+.016f)-p;
+                bool diving=f.Phase>3.5f && f.Phase<Pest.Impact;
+                var bird=Pose.At(p,velocity.Yaw,velocity.Pitch).Roll(f.Phase>=0 && f.Phase<3.5f?(f.lane==0?24:-24):0);
+                Stamp("Finch",bird);
+                float flap=diving?-32:48*S(f.age*25);
+                Stamp("WingL",bird.Move(-.29f,.05f,0).Roll(-flap));
+                Stamp("WingR",bird.Move(.29f,.05f,0).Roll(flap));
+                Shadow(p.Flat,1.1f,.69f);Halo(p,.96f,4);
+                return;
+            }
+            bool big=f.kind==2,cap=f.kind==1,witch=f.kind==Pest.Witch;
             float yaw=(s.g.Path(f.lane,f.z-.1f,cap)-s.g.Path(f.lane,f.z,cap)).Yaw;
             bool attack=f.z<=.87f;
             for(int j=f.lane;j<4;j+=2)attack|=s.gates[j]>0 && Abs(f.z-s.g.pads[j].z-(big?1.35f:.72f))<.02f;
             float phase=clock*(big?5.6f:cap?10.7f:13.4f)+f.id;
-            float step=attack?0:S(phase);
+            float step=attack || (witch && f.z<=18)?0:S(phase);
             float beat=(clock*(big?.83f:1.52f)+f.id*.381f)%1;
             float hit=attack?Motion.Strike(beat):0;
             float flinch=Sat(f.flash/.13f);
@@ -281,7 +311,14 @@ namespace Pond {
             Shadow(p,big?1.81f:.92f,big?1.19f:.72f);
             if(big)Shadow(p,2.8f,2.25f);
             Stamp(big?"Stump":cap?"Spore":"Nut",body);
-            if(!big)Stamp(cap?"Cap":"Cupule",body.Move(0,.266f,0).Roll(5*S(phase-.46f)));
+            if(witch){
+                Stamp("Bloom",body);
+                V bud=body.Point(.75f,.62f,.27f);
+                Halo(bud,1.1f,2);
+                if(f.cast<1.1f)for(int j=0;j<6;j++)
+                    Stamp("Spark",Pose.At(bud+V.Aim(clock*190+j*60)*(.68f*f.cast)).Scale(.072f));
+            }
+            else if(!big)Stamp(cap?"Cap":"Cupule",body.Move(0,.266f,0).Roll(5*S(phase-.46f)));
             else Halo(body.Point(0,.31f,1.11f),.87f);
             for(int i=-1;i<=1;i+=2){
                 string suffix=i<0?"L":"R";
@@ -300,80 +337,129 @@ namespace Pond {
         readonly float[] stride=new float[2],moving=new float[2];
         readonly int[] shots=new int[2];
         readonly float[] gates=new float[4],builtAt=new float[4];
-        int lastAuto,lastKills,lastStone,lastResult,lastCarrier,lastMount,lastBag,steps;
-        float lastTime,liftSound,hurtSound,health;
-        bool lastMove,lastWide,lastUsed;
+        readonly int[] lastAuto=new int[2],lastMount=new int[2];
+        int lastKills,lastStone,lastResult,lastCarrier,lastBag,steps;
+        float lastTime,liftSound,hurtSound,health,wardLeft,treadSound,gateSound;
+        readonly float[] strainAt=new float[4];
+        bool lastMove,lastWide,lastUsed,lastNotes,quiet;
         struct Burst {public V p;public float start;public string id;}
         readonly List<Burst> bursts=new List<Burst>();
         readonly Dictionary<int,V> living=new Dictionary<int,V>();
         void Scatter(V p,string id)=>bursts.Add(new Burst{p=p,start=clock,id=id});
-        void Events(Night s,int me){
+        // Neighbouring actions follow the listener. Team alerts stay centered
+        // and audible, even from the other side of the mine ceiling.
+        void Nearby(string id,V pos,float gain,float pitch=1){
+            V d=pos-eye;
+            float distance=d.Len;
+            if(distance>34)return;
+            float level=gain/(1+.006f*distance*distance);
+            if((eye.y< -5)!=(pos.y< -5))level*=.13f;
+            if(level>.014f)Cue(id,level,pitch,.78f*d.Flat.Unit.Dot(camera.x));
+        }
+        void Events(Night s,int me,bool notes){
             bool fresh=active!=s;
             if(fresh){
                 active=s;living.Clear();bursts.Clear();steps=0;stride[0]=stride[1]=0;
-                if(s!=title)Cue("bookOpen",.75f);
-            }
+                liftSound=hurtSound=treadSound=gateSound=0;Array.Clear(strainAt,0,4);
+                if(s!=title && s.time<1)Cue("journal",.4f);
+            }else if(notes!=lastNotes)Cue("page",.43f,notes?1:.87f);
+            lastNotes=notes;
             for(int i=0;i<s.count;i++){
                 var b=s.players[i];float travel=fresh?0:(b.pos-prev[i]).Flat.Len;
                 if(travel>.86f)travel=0;
                 moving[i]=Max(moving[i]-dt*5,Sat(travel*9/dt*.1f));
                 stride[i]+=travel*3.15f;
                 if(i==me && (int)(stride[i]/PI)>steps){
-                    Cue(steps%3==0?"footstep00":steps%3==1?"footstep04":"footstep07",.24f,b.pos.y<0?.77f:1.06f);
+                    Cue((b.pos.y< -6?"shale":"moss")+(steps%3),.19f,1+.062f*S(steps*5.3f),steps%2==0?-.1f:.1f);
                     steps=(int)(stride[i]/PI);
                 }
                 prev[i]=b.pos;
                 if(!fresh && shots[i]!=b.shot){
-                    float volume=i==me?.41f:.17f;
-                    Cue(b.pick?b.hit?"chop":"knifeSlice":s.mount==i?"launch":"cast",volume,.97f+.071f*S(b.shot*42));
+                    string tool=b.pick?b.hit?"pick":"swing":s.Seat(i)!=null?"sling":"spell";
+                    float pitch=.99f+.068f*S(b.shot*42);
+                    if(i==me)Cue(tool,b.pick?.42f:.34f,pitch);
+                    else Nearby(tool,b.Eye,.3f,pitch);
                     if(b.hit){
                         if(b.pick){
-                            Cue("glass_02",volume*.84f,1.2f);
                             V d=V.Aim(b.yaw,b.pitch);
                             float range=Max(.43f,(b.beam-b.Eye).Dot(d)-2.12f);
                             Scatter(b.Eye+d*range,"Spark");
-                        }else Cue("hit_02",.38f);
+                        }else if(i==me)Cue("strike",.32f,pitch,.42f*(b.beam-eye).Flat.Unit.Dot(camera.x));
+                        else Nearby("strike",b.beam,.28f,pitch);
                     }
                 }
                 shots[i]=b.shot;
             }
-            if(!fresh){
-                if(s.kills>lastKills && s.result==0){
-                    Cue("chop",.32f,.71f);
+            bool cleared=s.time>=153 && s.time<178 && s.foes.Count==0;
+            if(!fresh && s.result==0){
+                if(s.kills>lastKills){
+                    V closest=default;float range=float.MaxValue;
                     foreach(var kv in living){
                         bool found=false;foreach(var f in s.foes)if(f.id==kv.Key){found=true;break;}
-                        if(!found)Scatter(kv.Value,"Ember");
+                        if(!found){
+                            Scatter(kv.Value,"Ember");
+                            float d=(kv.Value-eye).Len;
+                            if(d<range){range=d;closest=kv.Value;}
+                        }
+                    }
+                    if(range<float.MaxValue)Nearby("scatter",closest,.49f,.94f+.12f*S(s.kills));
+                }
+                for(int k=0;k<s.count;k++){
+                    var seat=s.slings[k];
+                    if(seat.shots!=lastAuto[k])Nearby("sling",seat.pos,.29f,1.18f);
+                    if(seat.mount!=lastMount[k])Nearby("latch",seat.pos,.46f,seat.mount<0?.81f:1);
+                }
+                if(s.wide!=lastWide)Cue("widen",.52f);
+                if(s.stone>lastStone)Cue("bank",.49f);
+                if(s.players[me].bag>lastBag)Cue("geode",.4f,1+.013f*s.players[me].bag);
+                if(s.carrier!=lastCarrier && !s.used)Nearby(s.carrier<0?"drop":"grab",s.turnip,.49f);
+                if(s.used!=lastUsed){Cue("protect",.6f);score.Duck(1.6f);}
+                if(wardLeft>0 && s.ward==0)Cue("wane",.46f);
+                if(cleared && !quiet)Cue("clear",.55f);
+                if((s.time>=34 && lastTime<34)||(s.time>=178 && lastTime<178)){
+                    Cue("knell",.69f,s.time<178?1:.84f);score.Duck(1.15f);
+                }
+                V deck=Grove.Dock.Up(s.lift);
+                if(s.Moving!=lastMove){
+                    Nearby(s.Moving?"hoist":"dock",deck,.46f);
+                    liftSound=clock+.4f;
+                }
+                if(s.Moving && clock>liftSound){
+                    liftSound=clock+(s.cranking?.32f:.75f);
+                    Nearby("pulley",deck,.24f,(s.cranking?1.09f:.83f)+.06f*S(clock*9));
+                }
+                if(s.hp<health && clock>hurtSound){
+                    hurtSound=clock+(s.hp<33?.46f:.68f);
+                    Cue("thud",.46f,.79f+.13f*S(clock*7));score.Duck(.24f);
+                }
+                if(health>33 && s.hp<=33){Cue("alarm",.52f);score.Duck(.86f);}
+                foreach(var f in s.foes)if(f.kind==2){
+                    if(!living.ContainsKey(f.id)){Cue("tread",.53f,.72f);score.Duck(.68f);treadSound=clock+1;}
+                    else if(clock>treadSound){
+                        Nearby("tread",f.Pos(s.g),.36f,.94f+.07f*S(clock));
+                        treadSound=clock+1.12f;
                     }
                 }
-                if(s.autoShots!=lastAuto && eye.y> -3)Cue("launch",.19f,1.3f);
-                if(s.wide!=lastWide || s.mount!=lastMount)Cue("metalLatch",.59f);
-                if(s.stone>lastStone)Cue("handleCoins",.58f);
-                if(s.players[me].bag>lastBag)Cue("burst",.29f);
-                if(s.carrier!=lastCarrier)Cue("cloth1",.5f);
-                if(s.used!=lastUsed)Cue("ward",.84f);
-                if(s.time>=153 && lastTime<153)Cue("bell_02",.66f);
-                if(s.result!=lastResult)Cue(s.result==1?"ward":"doom",.73f);
-                if((s.time>=34 && lastTime<34)||(s.time>=178 && lastTime<178))Cue("gong_01",.86f,.72f);
-                if(s.Moving!=lastMove)Cue(s.Moving?"creak1":"slam_03",.43f);
-                if(s.Moving && clock>liftSound){
-                    liftSound=clock+(s.cranking?.34f:.77f);
-                    Cue("creak3",.28f,s.cranking?1.39f:.76f);
-                }
-                if(s.hp<health && clock>hurtSound){hurtSound=clock+.63f;Cue("wooden_01",.36f,.74f);}
             }
+            if(!fresh && s.result<0 && lastResult==0)Cue("splinter",.61f);
             for(int k=0;k<4;k++){
                 bool built=s.gates[k]>0;
                 if(fresh)builtAt[k]=clock-1;
                 if(!fresh && built!=(gates[k]>0)){
                     builtAt[k]=clock;
-                    Cue(built?"wooden_01":"slam_03",.44f);
+                    Nearby(built?"weave":"breach",s.g.pads[k],built?.57f:.45f);
+                    if(!built && clock>=gateSound){Cue("strain",.24f,.69f);score.Duck(.36f);gateSound=clock+.18f;}
                     Scatter(s.g.pads[k].Up(.57f),built?"Glimmer":"Ember");
+                }else if(!fresh && built && s.gates[k]<gates[k] && clock>=strainAt[k]){
+                    Nearby("strain",s.g.pads[k],.18f,.7f+.002f*s.gates[k]);
+                    strainAt[k]=clock+.76f+.05f*k;
                 }
                 gates[k]=s.gates[k];
             }
             living.Clear();foreach(var f in s.foes)living[f.id]=f.Target(s.g);
-            lastAuto=s.autoShots;lastBag=s.players[me].bag;lastStone=s.stone;lastKills=s.kills;lastResult=s.result;
-            lastMount=s.mount;lastWide=s.wide;lastTime=s.time;health=s.hp;lastCarrier=s.carrier;lastUsed=s.used;lastMove=s.Moving;
+            wardLeft=s.ward;quiet=cleared;
+            for(int k=0;k<s.count;k++){lastAuto[k]=s.slings[k].shots;lastMount[k]=s.slings[k].mount;}lastBag=s.players[me].bag;lastStone=s.stone;lastKills=s.kills;lastResult=s.result;
+            lastWide=s.wide;lastTime=s.time;health=s.hp;lastCarrier=s.carrier;lastUsed=s.used;lastMove=s.Moving;
         }
         void GoblinModel(Pose m,int i,Goblin b,bool carrying){
             float walk=moving[i]*S(stride[i]),spark=Sat(b.spark/(b.pick?.22f:.13f));
@@ -383,12 +469,12 @@ namespace Pond {
             Stamp("Coat"+i,body);
             Stamp("Witch"+i,body.Move(0,.661f,0).Tilt(-b.pitch*.49f+3*S(clock*2.2f)));
             for(int j=-1;j<=1;j+=2){
-                bool mounted=active.mount==i;
+                bool mounted=active.Seat(i)!=null;
                 bool crank=active.cranking && (b.pos-Grove.Winch).Len<2.35f;
                 float reach=carrying?-57:mounted?-49:crank?-57+24*S(active.lift*2.426f):-15+j*walk*36-(j==1?spark*68:0);
                 var arm=body.Move(j*.294f,.286f,0).Tilt(reach);
                 Stamp("Sleeve"+i,arm);
-                if(j==1&&!carrying&&!mounted&&!crank)Stamp(b.pick?"Pick":"Staff",arm.Move(.031f,-.536f,.25f).Tilt(39).Scale(1.43f));
+                if(j==1&&!carrying&&!mounted&&!crank)Stamp(b.pos.y< -6?"Pick":"Staff",arm.Move(.031f,-.536f,.25f).Tilt(39).Scale(1.43f));
                 Stamp(j<0?"FootL":"FootR",m.Move(j*.09f,.55f,0).Tilt(-j*walk*42).Scale(.9f));
             }
             Shadow(m.p,1,.71f);
@@ -401,7 +487,7 @@ namespace Pond {
             if(s.carrier==me){
                 Stamp("Turnip",m.Move(0,-.361f,.584f).Scale(.42f));
                 for(int i=-1;i<=1;i+=2)Stamp(glove,m.Move(i*.221f,-.296f,.463f).Roll(i*19));
-            }else if(s.mount==me){
+            }else if(s.Seat(me)!=null){
                 var bow=m.Move(0,-.301f,.582f).Scale(.334f);
                 Bow(bow,hero.spark/.13f);
                 for(int i=-1;i<=1;i+=2)Stamp(glove,bow.Move(i*.97f,-.17f,-.032f).Scale(2.72f));
@@ -411,7 +497,7 @@ namespace Pond {
                 var grip=Pose.At(handle,(handle-eye).Yaw);
                 Stamp(glove,grip.Roll(79).Tilt(9).Scale(1.37f));
             }else{
-                bool pick=hero.cool>0 ? hero.pick : hero.pos.y< -6;
+                bool pick=hero.pos.y< -6;
                 float phase=1-Sat(hero.cool/(pick?.32f:.39f));
                 float swing=Motion.Mine(phase);
                 float thrust=pick?swing:Motion.Cast(phase);
@@ -424,17 +510,18 @@ namespace Pond {
         }
         public void Scene(Play app){
             bool menu=app.s==null;Night s=app.s??title;int me=menu?0:app.me;
-            Events(s,me);
+            Events(s,me,!menu && (app.help || app.pause));
             glow.Clear();Array.Clear(lights,0,48);
             for(int i=0;i<12;i++)distances[i]=100;
             Illuminate(P(0,1.36f+s.rise*12,0),5.3f);
-            Illuminate(s.g.sling.Up(1.49f),-3.68f);
+            for(int k=0;k<s.count;k++)Illuminate(s.slings[k].pos.Up(1.49f),-3.68f);
             foreach(var fire in eye.y< -5?below:fires){
+                if(Abs(fire.p.y-eye.y)>8)continue;
                 if(fire.reach!=0)Illuminate(fire.p,fire.reach+.27f*S(10*clock+fire.p.x));
                 Halo(fire.p,fire.size,fire.hue);
             }
             if(eye.y< -3)foreach(var r in s.g.rocks){
-                if(s.rock[s.g.Tile(r.x,r.z)]>0)Illuminate(r.Pos.Up(1.54f),-5.47f);
+                if(s.rock[s.g.Tile(r.x,r.z,r.level)]>0)Illuminate(r.Pos.Up(1.54f),-5.47f);
             }
             Light(eye,lights);
             Layer(0);
@@ -448,11 +535,11 @@ namespace Pond {
             for(int i=0;!menu && i<s.count;i++){
                 Goblin b=s.players[i];
                 if(i!=me || s.result==1){
-                    V feet=s.mount==i?s.g.sling-V.Aim(b.yaw)*.77f:b.pos;
+                    V feet=s.Seat(i)!=null?s.Seat(i).pos-V.Aim(b.yaw)*.77f:b.pos;
                     GoblinModel(Pose.At(feet,b.yaw),i,b,s.carrier==i);
                 }
                 if(b.spark>0 && !b.pick){
-                    V from=i==me?camera.Point(s.mount==i?0:.21f,-.127f,.76f):b.Eye;
+                    V from=i==me?camera.Point(s.Seat(i)!=null?0:.21f,-.127f,.76f):b.Eye;
                     Spell(from,b.beam,b.spark/.13f);
                 }
             }

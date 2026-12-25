@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 
 namespace Pond
 {
-    // Windows XInput lets the guest continue playing while the host window has focus.
+    // Windows XInput continues polling an assigned controller in the background.
     public class Pad
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -16,19 +16,64 @@ namespace Pond
         }
         [DllImport("xinput1_4.dll")]
         static extern uint XInputGetState(uint index,out State state);
-        public bool active,missing;
+        public delegate uint Reader(uint index,out State state);
+        readonly Reader read;
+        readonly string leaseName;
+        readonly int[] retry=new int[4];
+        System.Threading.EventWaitHandle lease;
+        uint slot;
         ushort previous;
-        public void Poll(ref Keys k,bool toggle,float dt){
-            if(toggle){active=!active;previous=0;missing=false;}
-            if(!active)return;
+        int lastDirection;
+        bool disabled,reconnecting;
+        public bool active=>lease!=null;
+        public bool missing;
+        public Pad(Reader reader=null){
+            read=reader??XInputGetState;
+            leaseName=reader==null?"Local\\MoonBucketPad":"Local\\MoonBucketTestPad"+System.Diagnostics.Process.GetCurrentProcess().Id+"-";
+        }
+        public void Release(){
+            lease?.Dispose();lease=null;previous=0;lastDirection=0;
+        }
+        // A named handle reserves this slot across both local game processes.
+        bool Claim(uint index){
+            var handle=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.ManualReset,
+                leaseName+index,out bool created);
+            if(!created){handle.Dispose();return false;}
+            lease=handle;slot=index;missing=reconnecting=false;return true;
+        }
+        public bool Poll(ref Keys k,float dt){
+            bool toggle=k.focus&&k.controller;
+            if(toggle){
+                disabled=active;Release();missing=reconnecting=false;
+                if(disabled)return false;
+            }
+            if(k.focus&&(k.click||k.controls.x!=0||k.controls.z!=0))missing=reconnecting=false;
+            if(disabled || (!active&&!k.focus&&!reconnecting))return false;
             try{
-                if(Environment.OSVersion.Platform==PlatformID.Win32NT && XInputGetState(0,out State pad)==0){
-                    missing=false;
-                    bool quit=k.menu;
-                    k=Map(pad,dt);k.menu=quit;return;
+                if(active){
+                    if(k.focus&&(k.click||k.host||k.join||k.controls.x!=0||k.controls.z!=0)){
+                        Release();missing=false;return false;
+                    }
+                    if(read(slot,out State current)==0){
+                        bool esc=k.menu,roll=k.roll;
+                        k=Map(current,dt);k.menu=esc;k.roll=roll;return true;
+                    }
+                    Release();missing=reconnecting=true;return false;
                 }
-            }catch(DllNotFoundException){}catch(EntryPointNotFoundException){}
-            active=false;missing=true;
+                for(uint i=0;i<4;i++){
+                    if(!k.focus&&i!=slot)continue;
+                    if(!toggle&&retry[i]>0){retry[i]--;continue;}
+                    if(read(i,out State sample)!=0){retry[i]=15;continue;}
+                    if(!toggle&&sample.buttons==0&&sample.rightTrigger<=65 &&
+                        Math.Abs((int)sample.lx)<14000&&Math.Abs((int)sample.ly)<14000&&
+                        Math.Abs((int)sample.rx)<14000&&Math.Abs((int)sample.ry)<14000)continue;
+                    if(!Claim(i)){retry[i]=15;continue;}
+                    k=Map(sample,dt);return true;
+                }
+                if(toggle)missing=true;
+            }catch(DllNotFoundException){disabled=true;}
+            catch(EntryPointNotFoundException){disabled=true;}
+            return false;
         }
         static float Axis(short v){
             float x=v/32768f;
@@ -36,12 +81,16 @@ namespace Pond
         }
         public Keys Map(State pad,float dt){
             int edge=pad.buttons & ~previous;previous=pad.buttons;
-            return new Keys{focus=true,help=(edge&16)!=0,
+            int direction=(pad.ly>18000?1:pad.ly< -18000?2:pad.lx< -18000?4:pad.lx>18000?8:0);
+            int nav=(edge&15)|(direction&~lastDirection);
+            lastDirection=direction;
+            return new Keys{focus=true,help=(edge&16)!=0,techPage=(edge&32)!=0,techBuy=(edge&32768)!=0,
+                padEdge=edge,techMove=(nav&2)!=0?1:(nav&1)!=0?-1:(nav&4)!=0?-6:(nav&8)!=0?6:0,
                 dx=Axis(pad.rx)*dt*158,dy=Axis(pad.ry)*dt*115,
                 controls=new Orders{x=Axis(pad.lx),z=Axis(pad.ly),
-                    attack=pad.rightTrigger>65,dig=pad.leftTrigger>65,
+                    attack=pad.rightTrigger>65,
                     use=(edge&4096)!=0,drop=(edge&8192)!=0,build=(edge&16384)!=0,
-                    upgrade=(edge&32768)!=0,crank=(pad.buttons&256)!=0}};
+                    upgrade=(edge&32768)!=0,crank=(pad.buttons&256)!=0,jump=(edge&512)!=0}};
         }
     }
 }

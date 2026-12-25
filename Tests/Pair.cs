@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,12 +8,14 @@ using Pond;
 // Neither bot writes world state. Each side hashes its own view of every completed tick.
 class Pair
 {
+    public const int TestPort=27962;
     Play game=new Play();
     Night S=>game.s;
     Grove G=>S.g;
     Goblin Me=>S.players[game.me];
-    bool assist;
-    int ticks;
+    bool assist,dual;
+    int ticks,summons;
+    HashSet<int> seen=new HashSet<int>();
     uint trace=2166136261;
     bool built,widened,manual,sentry,cranked,warded,blocked,opened,stump,cap,turned,parked,hitWand;
     float launch,land;
@@ -27,7 +29,7 @@ class Pair
         while((target-Me.pos).Flat.Len>.13f){
             if(S.time-start>32)throw new Exception("stuck "+Me.pos.x+","+Me.pos.z+" -> "+target.x+","+target.z+" at "+S.time);
             V d=(target-Me.pos).Flat;
-            yield return new Orders{yaw=d.Yaw,z=1,dig=dig};
+            yield return new Orders{yaw=d.Yaw,z=1,attack=dig};
         }
     }
     Orders Zap(){
@@ -67,13 +69,18 @@ class Pair
         foreach(var a in Walk(Grove.Dock))yield return a;
         yield return new Orders{use=true};
         while(Me.riding)yield return new Orders();
-        // Strip mine, return, bank, then push through the long route.
+        // Send the first bag to fund the defender, then recall the empty lift.
         for(int z=1;z<=3;z++){
             foreach(var a in Walk(Grove.Cell(0,z)))yield return a;
             foreach(var a in Walk(Grove.Cell(-2*sign,z),true))yield return a;
             foreach(var a in Walk(Grove.Cell(0,z)))yield return a;
         }
         foreach(var a in Walk(Grove.Cell(0,0)))yield return a;
+        yield return new Orders{drop=true};
+        Check(!Me.riding && S.freight==12 && S.Moving,"send first bag");
+        while(S.Moving)yield return default;
+        Check(S.freight==0 && S.lift==0,"delivery");
+        yield return new Orders{use=true};
         foreach(var a in Walk(Grove.Cell(0,G.length)))yield return a;
         foreach(var a in Walk(Grove.Cell(sign*G.width,G.length),true))yield return a;
         foreach(var a in Walk(G.bulb))yield return a;
@@ -92,7 +99,7 @@ class Pair
         foreach(var a in Walk(Grove.Cell(0,0)))yield return a;
         foreach(var a in Walk(Grove.Cell(0,1)))yield return a;
         yield return new Orders{drop=true};
-        // Bank another load from the rich leg via the opened shortcut.
+        // Deposit another load from the rich leg via the opened shortcut.
         foreach(var a in Walk(Grove.Cell(0,0)))yield return a;
         foreach(var a in Walk(G.bulb))yield return a;
         foreach(var a in Walk(Grove.Cell(sign*G.width,2)))yield return a;
@@ -122,12 +129,16 @@ class Pair
         while(Me.riding)yield return new Orders();
         foreach(var a in Walk(At(0,-1.75f)))yield return a;
         yield return new Orders{use=true};
+        while(!hitWand && S.time<282)yield return Zap();
+        foreach(var a in Walk(S.slings[1].pos+At(0,-1)))yield return a;
+        yield return new Orders{use=true};
         while(true)yield return Zap();
     }
     void Observe(){
         byte[] bytes=Link.State(S);
         foreach(byte b in bytes)trace=unchecked((trace^b)*16777619);
         ticks++;
+        foreach(var f in S.foes)if(f.summoned && seen.Add(f.id))summons++;
         if(S.gates[G.first]>0)built=true;
         if(S.wide && S.Arc==57)widened=true;
         if(S.mount==0 && S.players[0].hit)manual=true;
@@ -136,7 +147,10 @@ class Pair
         if(S.ward>0)warded=true;
         if(S.carrier==1)turned=true;
         if(turned && S.carrier==-1 && !S.used)parked=true;
-        if(S.players[1].hit && !S.players[1].pick)hitWand=true;
+        if(S.players[1].hit && !S.players[1].pick){
+            if(S.Seat(1)==null)hitWand=true;
+            else if(S.mount==0 && S.slings[1].mount==1)dual=true;
+        }
         V cut=Grove.Cell(G.side,0);
         if(!S.Clear(cut))blocked=true;
         if(S.Open && S.Clear(cut))opened=true;
@@ -163,11 +177,11 @@ class Pair
         assist=help;
         display=Desktop.TestWindow();
         game.seed=seed;
-        game.Start(guest);
+        game.Start(guest,TestPort);
         // A cold GPU and the model library can take longer to initialize on the host.
         var connecting=Stopwatch.StartNew();
         while(guest && game.link==null && connecting.ElapsedMilliseconds<8000){
-            Thread.Sleep(75);game.Start(true);
+            Thread.Sleep(75);game.Start(true,TestPort);
         }
         Check(game.link!=null,"connection "+game.status);
         if(!guest){
@@ -199,10 +213,10 @@ class Pair
         Console.WriteLine("seed={0} ticks={1} trace={2:X8} result={3} hp={4:F1} kills={5} sentryShots={6} lift={7:F2}s cut={8}->{9}m side={10} outer={11} root={12}",
             seed,ticks,trace,S.result,S.hp,S.kills,S.autoShots,land-launch,G.Before,G.After,G.side,Grove.Lane(G.first),Grove.Lane(G.root));
         if(lose){Check(S.result==-1 && S.hp==0,"loss");return;}
-        Check(S.result==1 && S.rise>=1 && S.foes.Count==0 && S.kills==G.knocks.Count,"win");
+        Check(S.result==1 && S.rise>=1 && S.foes.Count==0 && S.kills==G.knocks.Count+20+summons,"win");
         Check(built && widened && manual && sentry,"engineering "+built+" "+widened+" "+manual+" "+sentry);
         Check(opened && blocked && turned && parked && warded,"haul");
-        Check(stump && cap && hitWand,"combat "+stump+" "+cap+" "+hitWand);
+        Check(stump && cap && hitWand && dual,"combat "+stump+" "+cap+" "+hitWand);
         Check(cranked==assist && Math.Abs(land-launch-(assist?3.5f:15))<.08f,"lift duration");
         Console.WriteLine("PASS collision, banking, gate, arc, manual, sentry, lift, drop, ward, root, stump, wand, win");
     }

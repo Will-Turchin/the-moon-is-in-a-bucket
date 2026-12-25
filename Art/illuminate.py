@@ -1,11 +1,10 @@
-"""Paint the HUD folio using the Alegreya variable font, and master the audio cues."""
-import sys,random,struct,io,zipfile,shutil
+"""Paint the HUD folio using the Alegreya variable font."""
+import sys,random,struct
 from pathlib import Path
 src=Path(__file__).parent/'Source'
 sys.path.insert(0,str(src/'lib'))
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 import numpy as np
-import soundfile as sf
 dest=src.parents[1]/'MoonBucket/Assets/Resources/Grove'
 
 rng=random.Random(811)
@@ -54,19 +53,3 @@ for i in range(2):
     atlas.paste(tile,(1024+i*256,400))
 ImageDraw.Draw(atlas).rectangle((1990,990,2010,1010),"white")
 (dest/'vellum.bytes').write_bytes(struct.pack('<95f',*adv)+atlas.tobytes())
-for pack,names in [('RPGsounds_Kenney','footstep00 footstep04 footstep07 chop knifeSlice creak1 creak3 handleCoins bookOpen cloth1 metalLatch'),('100-CC0-SFX_0','wooden_01 glass_02 gong_01 bell_02 hit_02 slam_03')]:
-    z=zipfile.ZipFile(src/(pack+'.zip'))
-    for name in names.split():
-        data=z.read(('OGG/' if pack.startswith('RPG') else '')+name+'.ogg')
-        (dest/(name+'.ogg')).write_bytes(data)
-z=zipfile.ZipFile(src/'magic.zip')
-for name,clip,limit in [('cast','Misc 02',.54),('launch','Wind effects 5',.72),('ward','Healing Full',4),('burst','Ice attack 2',.88),('doom','Fire impact 1',2.5)]:
-    a,rate=sf.read(io.BytesIO(z.read(clip+'.wav')))
-    if a.ndim==2:a=a.mean(axis=1)
-    a=a[np.where(abs(a)>.008)[0][0]:][:int(rate*limit)]
-    a*=.86/max(abs(a));n=int(rate*.14);a[-n:]*=np.linspace(1,0,n)
-    sf.write(dest/(name+'.ogg'),a,rate)
-for p in dest.glob('*.ogg'):
-    a,r=sf.read(p)
-    assert np.max(np.abs(a))>.01 and np.isfinite(a).all()
-    print(p.stem,round(len(a)/r,2),round(float(np.sqrt((a**2).mean())),3))

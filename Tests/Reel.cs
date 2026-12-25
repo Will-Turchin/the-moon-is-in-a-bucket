@@ -18,8 +18,11 @@ partial class Desktop {
         Marshal.Copy(im.bytes,rgba,0,rgba.Length);UnloadImage(im);
         output.Write(rgba,0,rgba.Length);
     }
-    static void RecordCue(string id,float volume,float pitch){
-        Console.Error.WriteLine(FormattableString.Invariant($"{frame} {id} {volume} {pitch}"));
+    static void RecordCue(string id,float volume,float pitch,float pan){
+        Console.Error.WriteLine(FormattableString.Invariant($"{frame} {id} {volume} {pitch} {pan}"));
+    }
+    static void RecordTrack(Track track,float volume,float? startAt,bool stop){
+        Console.Error.WriteLine(FormattableString.Invariant($"{frame} {Score.File(track)} {volume} {startAt??-1} {(stop?1:0)}"));
     }
     public static void Record(){
         SetTraceLogLevel(7);SetConfigFlags(0x80u|0x20u);
@@ -41,7 +44,7 @@ partial class Desktop {
                     b.pos=Grove.Cell(0,2);
                     float u=(frame-144)/99f;
                     game.eye=b.Eye;
-                    var mine=new Orders{yaw=-90*Math.Min(1,.1f+1.29f*u),pitch=-4,dig=frame>=203&&frame<236};
+                    var mine=new Orders{yaw=-90*Math.Min(1,.1f+1.29f*u),pitch=-4,attack=frame>=203&&frame<236};
                     s.Tick(mine,default,1f/60);s.Tick(mine,default,1f/60);
                     game.dir=mine.Forward;
                 }
@@ -56,7 +59,7 @@ partial class Desktop {
                     game.eye=b.Eye;game.dir=(P(1.2f,1.05f,-10)-game.eye).Unit;
                 }
                 if(frame==345){
-                    game.s=s=new Night(205){time=279,mount=0,next=83};
+                    game.s=s=new Night(205){time=302,mount=0,next=83};
                     b=s.players[0];b.pos=s.g.sling.Up(.72f);
                     for(int i=0;i<18;i++){
                         var f=new Pest{id=i+1,kind=i==5?2:i%4==0?1:0,z=8+1.04f*i,lane=i%2};

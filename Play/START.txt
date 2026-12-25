@@ -1,28 +1,57 @@
 THE MOON IS IN A BUCKET
 
-Extract the entire game folder. Open MoonBucket.exe and press H to begin.
-Two waves will try to break the bucket. Survive for 5 minutes 20 seconds
-and clear the remaining pests to return the moon to the sky.
+Extract the entire game folder. Open MoonBucket.exe and press H or gamepad A.
+You stole the moon. Keep it from the forest for 5 minutes 20 seconds
+and banish the remaining spirits to finish your spell.
+
+In co-op, take a sling each. Enemies are tougher. Stop the Acorn Witch
+before she summons a crowd. Shoot diving Songbirds manually with a wand
+or sling. Both players need the same game version.
 
 WASD and mouse    Move and aim
-Left click        Cast or fire
-Right click       Mine
+Space             Jump
+Hold left click   Cast above ground, mine below, fire when mounted
 E                 Use lift, mount or leave sling, take turnip or ward moon
 Q                 Drop turnip
 F                 Help a rising lift from the surface winch
-B                 Build wicker at a gold post pair for 4 witchstone
+B                 Build at gold posts or descend at a mine lift
 U                 Widen the sentry arc for 10 witchstone
-Tab               Field notes and map
+Tab               Map
+T                 Research
 M                 Toggle sound for this window
-R / N             Replay / new seed (host)
+K                 Toggle music only, keeping effects and ambience
+N                 New seed (host)
 Esc               Release mouse. Click to resume or Esc again for menu.
 
-The clock keeps running in field notes. Guard one approach with the sling.
+The clock keeps running on the map and in research. Guard one approach with the sling.
 Point it down a path and dismount to leave it firing automatically.
 The lift is behind you at the start. Mine purple rock and return to the
 deck to bank it. Bring the turnip to the bucket for a temporary ward.
 
-Local co-op uses two windows on the same PC. Start a host, launch a
-second instance and press J. Press P in the guest window to use an
-XInput controller, then return focus to the host. Mute one instance
-with M if both windows share the same speakers.
+Research Tempered Pick to descend to B2. Mine a B2 gem and buy Deep Bore
+after Vein Sense and Counterweight to reach B3. Press B at the lift to
+go deeper or E to return to the surface. All gems bank as Witchstone.
+
+WINDOWS XINPUT CONTROLLER
+
+Title             A host or solo, X join, Y random seed, Back quit
+Seed              D-pad left/right choose digit, up append, B erase
+Left/right sticks Move and look
+RB / RT           Jump / hold to cast, mine or fire
+A / B             Use / drop or send lift
+X / Y             Build or descend / widen sling
+Hold LB           Crank
+Start             Map. B closes either screen.
+D-pad up or Back  Open research. Back also closes research.
+Research          D-pad or left stick selects, LB/RB switch columns.
+                  A or Y buys the selected upgrade.
+D-pad down        Options. A resumes, B returns to title, X toggles
+                  sound, LB toggles music, Y starts a new seed as host.
+End of run        A replay or Y new seed as host, B return to title
+
+Local co-op uses two windows on the same PC. Start with H or gamepad A.
+Open another instance and press J or X on a second, unassigned pad.
+For keyboard plus pad, start with H, join with X and click back into
+the host. Assigned pads work in the background. P assigns the first
+free pad or releases it. Press P again to re-enable it. After a lost
+connection, reconnect and press A to resume. The night keeps running.
