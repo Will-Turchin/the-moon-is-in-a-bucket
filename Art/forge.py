@@ -367,19 +367,27 @@ for i in range(6):
     sweep([(0,.49,0),(.14*cos(a),.88,.14*sin(a)),(.43*cos(a),1.11,.43*sin(a)),(.59*cos(a),.93,.59*sin(a))],[.08,.105,.16,.023],moss,6)
 finish('Turnip')
 
+forest_start=R.getstate()
 # Articulated characters. Pivot at hip, shoulder or neck.
-def scowl(w,y,z,size,glow):
-    for s in (-1,1):
-        a=V((s*w*.38,y+.028,z));b=V((s*w*1.48,y+.14*size,z-.056*size))
-        rod(a,b,.046*size,ink,.124*size,5)
-        if glow:rod(a+V((0,-.031,.041*size)),b+V((0,-.044,.074*size)),.019*size,amber,.065*size,5)
-    for j in range(-2,3):
-        plank((j*.077*size,y-.153*size,z+.009),(j*.077*size,y-(.23+.057*(j%2))*size,z+.026),.081*size,.056*size,ink)
+def smile(k,z,y=0):
+    # Honey-coloured muzzle, shiny dark eyes and petal cheeks.
+    bulb((0,y,z-.09*k),(.39*k,.289*k,.15*k),0xffdfaa,14)
+    for side in (-1,1):
+        x=.159*side*k
+        bulb((x,y+.038*k,z+.043*k),(.071*k,.098*k,.045*k),ink)
+        bulb((x-.018*k,y+.079*k,z+.083*k),.023*k,moon,6)
+        bulb((side*.266*k,y-.064*k,z+.011*k),(.068*k,.039*k,.024*k),0xff7e79)
+    sweep([(x*k,y+h*k,z+.062*k) for x,h in [(-.067,-.058),(0,-.098),(.067,-.058)]],[.016*k]*3,ink,6)
+def daisy(x,y,z,k):
+    for j in range(5):
+        a=tau*j/5
+        bulb((x+.09*k*sin(a),y+.09*k*cos(a),z),.071*k,0xfff6dc,6)
+    bulb((x,y,z+.044*k),.066*k,amber,7)
 rings(0,0,0,[(-.41,.11),(-.31,.32),(-.09,.449),(.24,.434),(.36,.31)],0xe5b375,11)
-scowl(.171,-.01,.425,.87,False)
+smile(1,.446,-.021)
 finish('Nut')
 rings(0,0,0,[(-.38,.21),(-.21,.35),(.2,.409),(.31,.29)],cream,11)
-scowl(.155,0,.391,.8,False)
+smile(.94,.4,-.03)
 finish('Spore')
 rings(0,0,0,[(-.061,.52),(.081,.559),(.31,.32),(.36,.08)],0x93452c,13,1,.055)
 for i in range(14):
@@ -387,8 +395,9 @@ for i in range(14):
     rod((x*.51,.019,z*.51),(x*.265,.315,z*.265),.07,wood,.044,6)
 rod((0,.3,0),(-.094,.61,0),.063,bark)
 leafblade((-.05,.42,0),(.37,.66,0),.127,leaf)
+daisy(-.27,.205,.413,.86)
 finish('Cupule')
-rings(0,0,0,[(-.07,.53),(.02,.695),(.28,.52),(.47,.22)],0xd74534,12,1,.046)
+rings(0,0,0,[(-.07,.53),(.02,.695),(.28,.52),(.47,.22)],0xff5e67,12,1,.046)
 for j in range(9):
     a=j*2.4;r=.53 if j%2 else .33
     bulb((r*sin(a),.29 if j%2 else .426,r*cos(a)),(.092,.054,.096),cream,6)
@@ -400,9 +409,39 @@ for j in range(13):
     sweep([(x*.94,-1.04,z*.94),(x*.72,-.21,z*.72),(x*.857,.93,z*.857),(x*1.04,h,z*1.04)],[.17,.14,.18,.08],pick([wood,bark,oak]),6)
     sprig(x*.79,h-.21,z*.79,.38)
 post(0,1.13,0,.17,.87,moss)
-scowl(.366,.286,.981,2.21,True)
+smile(2.42,1.04,.12)
+for x,y in [(-.52,1.41),(.35,1.31),(.72,1.56)]:daisy(x,y,.87,1.26)
 fungus(-.91,.32,.04,.293,rag);fungus(-.99,.06,.26,.17,rag)
 finish('Stump')
+# Bellflower mantle, curled cap and a budding wand.
+rings(0,0,0,[(-.49,.63),(-.36,.55),(-.16,.36)],0x409e87,14,1,0,.042)
+rings(0,0,0,[(.17,.7),(.26,.74),(.35,.47),(.66,.35,-.08),(.88,.19,-.22),(1,.039,-.49)],0x31726b,14,1,0,.045)
+rings(0,0,0,[(.32,.51),(.46,.45,-.03)],0xf6b04a,14)
+daisy(-.26,.42,.45,1.23)
+rod((.55,-.48,.25),(.75,.57,.27),.043,oak)
+bulb((.75,.62,.27),.143,amber)
+leafblade((.74,.48,.27),(1.05,.71,.27),.107,leaf)
+finish('Bloom')
+# A bluebird with a peach bib, forked tail and hinged flight feathers.
+bulb((0,0,-.08),(.405,.39,.55),0x499cde,12)
+bulb((0,.16,.19),(.43,.41,.39),0x61cffa,12)
+bulb((0,-.128,.283),(.36,.30,.24),0xffad61,12)
+smile(1,.566,.144)
+rod((0,.13,.578),(0,.068,.815),.11,0xffa42d,.013,6)
+for side in (-1,1):
+    rod((.08*side,-.04,-.41),(.26*side,.06,-1.04),.142,0x386abe,.058)
+    sweep([(.042*side,.49,.16),(.082*side,.63,.01),(.117*side,.64,-.142)],[.073,.068,.009],0x77e6ff)
+finish('Finch')
+for side in (-1,1):
+    bulb((side*.247,0,-.09),(.38,.105,.307),0x73dfff)
+    for j in range(5):
+        sweep([(.22*side,0,.09-j*.082),(.58*side,.04,.085-j*.126),((.99-j*.086)*side,.14,-.108-j*.164)],[.119,.103,.022],0x377bbd if j%2 else 0x65cafa)
+    finish('WingL' if side<0 else 'WingR')
+
+# Resume the original random stream for shared feet, witches and tools.
+# The former forest models consumed 10,015 32-bit draws after Turnip.
+R.setstate(forest_start)
+for _ in range(10015):R.getrandbits(32)
 for i in [-1,1]:
     s='R' if i==1 else 'L'
     for big in (0,1):

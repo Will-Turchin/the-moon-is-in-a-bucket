@@ -44,8 +44,14 @@ partial class Desktop {
     [DllImport(Lib,CallingConvention=CC)] static extern Music LoadMusicStream(string path);
     [DllImport(Lib,CallingConvention=CC)] static extern void UpdateMusicStream(Music music);
     [DllImport(Lib,CallingConvention=CC)] static extern void PlayMusicStream(Music music);
+    [DllImport(Lib,CallingConvention=CC)] static extern void StopMusicStream(Music music);
+    [DllImport(Lib,CallingConvention=CC)] static extern void SeekMusicStream(Music music,float seconds);
     [DllImport(Lib,CallingConvention=CC)] static extern void SetMusicVolume(Music music,float v);
     [DllImport(Lib,CallingConvention=CC)] static extern Sound LoadSound(string path);
+    [DllImport(Lib,CallingConvention=CC)] static extern Sound LoadSoundAlias(Sound s);
+    [DllImport(Lib,CallingConvention=CC)] static extern void UnloadSoundAlias(Sound s);
+    [DllImport(Lib,CallingConvention=CC)] static extern void SetSoundPan(Sound s,float pan);
+    [DllImport(Lib,CallingConvention=CC)] static extern byte IsSoundPlaying(Sound s);
     [DllImport(Lib,CallingConvention=CC)] static extern void SetSoundVolume(Sound s,float v);
     [DllImport(Lib,CallingConvention=CC)] static extern void SetSoundPitch(Sound s,float v);
     [DllImport(Lib,CallingConvention=CC)] static extern void PlaySound(Sound s);
@@ -54,8 +60,9 @@ partial class Desktop {
     [DllImport(Lib,CallingConvention=CC)] static extern void CloseAudioDevice();
     [DllImport(Lib,CallingConvention=CC)] static extern void SetMasterVolume(float v);
     readonly Dictionary<string,Mesh> meshes=new Dictionary<string,Mesh>();
-    readonly Dictionary<string,Sound> clips=new Dictionary<string,Sound>();
-    Music music;bool audio,muted;
+    readonly Dictionary<string,Sound[]> clips=new Dictionary<string,Sound[]>();
+    readonly Music[] streams=new Music[Score.Tracks.Length];
+    bool audio,muted;
     Material mat;
     Tex sheet;
     int eyeLoc,lightsLoc;
@@ -72,31 +79,60 @@ partial class Desktop {
         InitAudioDevice();
         if(IsAudioDeviceReady()==0)return;
         audio=true;
+        foreach(Track t in Score.Tracks){
+            var m=LoadMusicStream(FileAt(Score.File(t)+".ogg"));
+            m.loop=Score.Loop(t)?1:0;
+            streams[(int)t]=m;
+        }
         foreach(string path in Directory.GetFiles(data,"*.ogg")){
             string id=Path.GetFileNameWithoutExtension(path);
-            if(id=="forest"){music=LoadMusicStream(path);continue;}
-            clips.Add(id,LoadSound(path));
+            if(id.StartsWith("score_") || id=="forest")continue;
+            var s=LoadSound(path);
+            if(s.frames>0)clips.Add(id,new[]{s,LoadSoundAlias(s),LoadSoundAlias(s)});
         }
-        SetMusicVolume(music,.46f);PlayMusicStream(music);
     }
     void Release(){
         if(audio){
-            foreach(var s in clips.Values)UnloadSound(s);
-            UnloadMusicStream(music);CloseAudioDevice();
+            foreach(var pool in clips.Values){
+                UnloadSoundAlias(pool[2]);UnloadSoundAlias(pool[1]);UnloadSound(pool[0]);
+            }
+            foreach(var m in streams)if(m.frames>0)UnloadMusicStream(m);
+            CloseAudioDevice();
         }
         foreach(var mesh in meshes.Values)UnloadMesh(mesh);
     }
-    protected override void Cue(string id,float volume,float pitch=1){
+    protected override void MixTrack(Track track,float volume,float? startAt,bool stop){
 #if REEL
-        RecordCue(id,volume,pitch);
+        RecordTrack(track,volume,startAt,stop);
 #endif
-        if(audio && clips.TryGetValue(id,out var s)){
+        var m=streams[(int)track];
+        if(!audio || m.frames==0)return;
+        if(stop){StopMusicStream(m);return;}
+        SetMusicVolume(m,volume);
+        if(startAt.HasValue){
+            PlayMusicStream(m);
+            if(startAt.Value>0)SeekMusicStream(m,startAt.Value%(m.frames/(float)m.stream.rate));
+        }
+        UpdateMusicStream(m);
+    }
+    protected override void Cue(string id,float volume,float pitch=1,float pan=0){
+#if REEL
+        RecordCue(id,volume,pitch,pan);
+#endif
+        if(audio && clips.TryGetValue(id,out var pool)){
+            var s=pool[0];
+            foreach(var voice in pool)if(IsSoundPlaying(voice)==0){s=voice;break;}
+            // raylib's left-channel gain increases with pan.
+            SetSoundPan(s,.5f-.5f*pan);
             SetSoundPitch(s,pitch);SetSoundVolume(s,volume);PlaySound(s);
         }
     }
     protected override void Upload(string id,V[] pos,V[] norm,uint[] color){
         if(meshes.TryGetValue(id,out var old))UnloadMesh(old);
-        for(int i=0;i<pos.Length;i++){pos[i].z*=-1;norm[i].z*=-1;}
+        // Material variants reuse the source arrays. Convert to raylib space
+        // on private copies so a second upload cannot reverse the winding.
+        pos=Array.ConvertAll(pos,Flip);
+        norm=Array.ConvertAll(norm,Flip);
         var p=GCHandle.Alloc(pos,GCHandleType.Pinned);
         var n=GCHandle.Alloc(norm,GCHandleType.Pinned);
         var c=GCHandle.Alloc(color,GCHandleType.Pinned);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using static System.Math;
 
 namespace Pond
@@ -19,30 +19,42 @@ namespace Pond
             Caption(72,111,"MOON",103,Cream);
             Caption(78,221,"IS  IN  A  BUCKET",43,Cream);
             Rect(81,294,343,2,0xb88552);
-            Caption(81,320,"Two knocks. One stolen moon.",23,Gold);
-            Caption(81,352,"Hold the clearing until moonrise.",21,Cream);
+            Caption(81,320,"You stole the moon, witch.",23,Gold);
+            Caption(81,352,"The forest wants it back.",21,Cream);
+            bool pad=app.pad.active;
+            if(app.confirmQuit||app.link!=null){
+                Caption(81,445,app.confirmQuit?"Quit the game?":app.status,24,Gold);
+                Caption(81,496,app.confirmQuit?"A   Quit      B   Cancel":pad?"B   Cancel":"Esc   Cancel",20,Cream);
+                return;
+            }
             Paper(69,412,366,69);
-            Text(252,431,"H     Host or play solo",26,Ink,true);
+            Text(252,431,(pad?"A":"H")+"     Host or play solo",26,Ink,true);
             Paper(69,482,366,65,false);
-            Text(252,501,"J     Join local game",23,Cream,true);
-            Caption(82,577,"Seed   "+app.seed+"      /      N   Random",20,Cream);
-            Caption(82,610,"0-9  Edit     Backspace  Erase     M  Sound",16,0xd6c4b5);
-            Caption(82,655,app.status,18,Pink);
+            Text(252,501,(pad?"X":"J")+"     Join local game",23,Cream,true);
+            Caption(82,577,"Seed   "+app.seed+"      /      "+(pad?"Y":"N")+"   Random",20,Cream);
+            Caption(82,610,pad?"D-pad L/R   Digit "+app.seedDigit+"     Up   Add     B   Erase":"0-9   Edit seed     Backspace   Erase",16,0xd6c4b5);
+            Caption(82,636,pad?"Back   Quit":"Gamepad   A to host / X to join",16,Mint);
+            Caption(82,666,app.pad.missing?"No free controller. Press P to retry.":app.status,18,Pink);
         }
 
-        void Radar(Night s,Goblin p){
+        void Radar(Night s,Goblin p,bool pad){
             Grove g=s.g;
-            Panel(921,100,212,215,Mint);
-            bool mine=p.pos.y< -6;
-            float k=mine?4.25f:4.2f;
-            float ox=mine?1028-g.side*(g.width-1)*8:1028,oy=mine?241:253;
+            Panel(374,142,404,430,Mint);
+            int level=Grove.Level(p.pos.y);bool mine=level>0;
+            float k=6.7f;
+            float ox=level==1?576-g.side*(g.width-1)*2*k:576,oy=mine?410:417;
+            Text(576,160,Grove.Floor[level],24,Cream,true);
             void Mark(V pos,int c,float r=3)=>Dot(ox+pos.x*k,oy-pos.z*k,c,r);
             if(mine){
-                for(int x=-g.width-1;x<=g.width+1;x++)
-                for(int z=0;z<=g.length;z++){
-                    int i=g.Tile(x,z);
+                for(int x=-7;x<=7;x++)
+                for(int z=0;z<=9;z++){
+                    int i=g.Tile(x,z,level);
                     if(i==-2)continue;
-                    Mark(Grove.Cell(x,z),i<0 || s.rock[i]==0?0x665775:g.rocks[i].ore>0?Ore:Blue,8);
+                    V cell=Grove.Cell(x,z,level);
+                    bool solid=i>=0 && s.rock[i]>0;
+                    Mark(cell,!solid?0x665775:g.rocks[i].ore>0?(s.HasTech(9)?g.rocks[i].Color:Ore):Blue,12);
+                    if(solid&&s.HasTech(9)&&g.rocks[i].ore>0)
+                        Text(ox+cell.x*k,oy-cell.z*k-10,g.rocks[i].ore.ToString(),16,Ink,true);
                 }
             }else{
                 for(int l=0;l<2;l++){
@@ -51,45 +63,220 @@ namespace Pond
                         if(l==g.root && i>=8 && i<=26)Mark(g.Path(l,i,true),Oak,2);
                     }
                 }
-                for(int i=-1;i<=1;i+=2)
-                    for(int j=1;j<27;j++)Mark(g.sling+V.Aim(s.heading+i*s.Arc)*j,Mint,1);
-                Mark(new V(),Gold,4);Mark(g.sling,Mint,4);Mark(Grove.Winch,Gold);
+                for(int n=0;n<s.count;n++){
+                    var seat=s.slings[n];
+                    for(int i=-1;i<=1;i+=2)
+                        for(int j=1;j<27;j++)Mark(seat.pos+V.Aim(seat.heading+i*s.Arc)*j,Mint,1);
+                    Mark(seat.pos,Mint,4);
+                }
+                Mark(new V(),Gold,4);Mark(Grove.Winch,Gold);
                 for(int i=0;i<4;i++)Mark(g.pads[i],s.gates[i]>0?Mint:Gold);
-                foreach(var f in s.foes)Mark(f.Pos(g),f.kind==1?0xff98d8:Pink,f.kind==2?6:3);
+                foreach(var f in s.foes)Mark(f.Pos(g),f.kind==Pest.Bird?Blue:f.kind==Pest.Witch?Gold:f.kind==1?0xff98d8:Pink,f.kind==2?6:3);
             }
             Mark(Grove.Dock,Blue,5);
-            if(!s.used && (s.turnip.y< -6)==mine)Mark(s.turnip,0xff72bc,5);
+            if(!s.used && Grove.Level(s.turnip.y)==level)Mark(s.turnip,0xff72bc,5);
             for(int i=0;i<s.count;i++){
-                var b=s.players[i];if((b.pos.y< -6)!=mine)continue;
+                var b=s.players[i];if(Grove.Level(b.pos.y)!=level)continue;
                 Mark(b.pos,b==p?Cream:0x68a6ff,4);
                 Mark(b.pos+V.Aim(b.yaw)*1.9f,b==p?Cream:0x68a6ff,2);
             }
-            Text(1028,291,mine?"BLUE CUT   /   PINK BULB":"N   /   ROOT "+Grove.Lane(g.root),14,Cream,true);
+            void Legend(float x,float y,int c,string name){Dot(x,y+10,c,5);Text(x+13,y,name,16,Cream);}
+            Legend(402,504,Blue,"Lift");Legend(478,504,mine?Ore:Mint,mine?"Ore":"Sling");
+            if(level<=1)Legend(562,504,mine?0xff72bc:Pink,mine?"Turnip":"Forest");
+            Legend(670,504,Cream,"You");
+            Text(576,536,(pad?"Start":"Tab")+"   Close     /     Seed "+g.seed,16,Gold,true);
         }
-        string Prompt(Night s,int me,V dir){
-            Goblin b=s.players[me];V p=b.pos;
-            if(b.riding)return "LIFT    /    "+(s.goal==0?"Going up":"Descending")+(s.cranking?"    +    WINCH":"");
-            if(s.mount==me)return "LMB  Fire sling    /    E  Leave sentry facing here"+(s.wide?"":"    /    U  Widen (10)");
-            if(s.carrier==me && p.Len<3)return "E  Ward the moon for 26s    /    Q  Drop";
-            if(!s.used && s.carrier<0 && !s.cargo && (p-s.turnip).Len<2.45f)return "E  Take turnip";
-            if((p-Grove.Winch).Len<2.35f && s.goal==0 && s.Moving)return "Hold F  Crank the winch";
-            if(p.y< -6 && s.carrier!=me && s.Face(b.Eye,dir)>=0 && !s.Cuttable(s.g.rocks[s.Face(b.Eye,dir)],p))return "Sealed    /    Cut from turnip side    /    E  Lift";
-            if((p.Flat-Grove.Dock).Len<3.65f && !s.Moving)
-                return s.lift==p.y?"E  Ride "+(p.y<0?"up":"down")+"    /    Stone banks at deck":"E  Call lift";
-            if(s.carrier==me)return "Carry to "+(p.y<0?"the lift":"the bucket")+"    /    Q  Drop";
-            if((p-s.g.sling).Len<2.7f)return s.mount>=0?"Sling occupied":"E  Mount sling"+(s.wide?"    /    Wide arc":"    /    U  Widen arc (10)");
-            int k=s.Pad(p);
-            if(k>=0)return Grove.Lane(k%2)+(k<2?" outer":" inner")+(s.gates[k]>0?"    /    Wicker "+Ceiling(s.gates[k])+"%":s.stone>=4?"    /    B  Build wicker (4)":"    /    Need 4 stone");
-            if(p.y< -6){
-                int i=s.Face(b.Eye,dir);
-                if(i<0)return "Purple  Witchstone    /    Blue  Shortcut    /    Return to lift to bank";
-                var r=s.g.rocks[i];
-                if(!s.Cuttable(r,p))return "Sealed face    /    Dig blue from the turnip chamber";
-                if(r.ore>0 && b.bag==Night.Pack)return "Pockets full    /    Bank at lift";
-                return "Hold RMB    /    "+(r.ore==0?"Cut through":"Witchstone +"+r.ore)+"    /    "+s.rock[i]+(s.rock[i]==1?" hit":" hits");
+        // Match the vertical field of view in both players, including narrow windows.
+        public float hudHeight=720;
+        bool Anchor(V target,out float x,out float y){
+            V v=target-eye;
+            float depth=v.Dot(dir),f=hudHeight*.5f/(float)Tan(65*PI/360)/Max(.1f,depth);
+            x=576+v.Dot(camera.x)*f;y=360-v.Dot(camera.y)*f;
+            return depth>.1f && x>62 && x<1090 && y>135 && y<625;
+        }
+        void Key(float x,float y,string key,int color){
+            float w=Max(34,15+key.Length*11);
+            Rect(x-w/2-3,y-19,w+6,42,Ink);
+            Rect(x-w/2,y-16,w,32,color);
+            Text(x,y-13,key,21,Ink,true);
+        }
+        void Guide(V target,string label,int color,bool force=false){
+            if(!Anchor(target,out float x,out float y)){
+                if(!force)return;
+                bool right=(target-eye).Dot(camera.x)>=0;
+                x=right?1050:102;y=360;
+                label=right?label+"  >":"<  "+label;
             }
-            if((p-Grove.Winch).Len<2.35f)return "Winch    /    Hold F during ascent";
-            return "LMB  Wand    /    Gold posts  Build    /    South  Lift";
+            Caption(x,y-4*S(clock*4),label,20,color,true);
+        }
+        void Action(V target,string key,string label,int color){
+            if(!Anchor(target,out float x,out float y)){
+                float side=(target-eye).Dot(camera.x);
+                x=Abs(side)<.2f?576:side>0?1025:127;y=x==576?480:375;
+            }
+            y-=4*S(clock*4);
+            Key(x,y,key,color);
+            if(label!="")Caption(x,y+24,label,18,color,true);
+        }
+        void Primary(bool pad,string label){
+            if(pad)Key(576,420,"RT",Cream);
+            else{
+                Rect(563,403,26,36,Ink);Rect(566,406,20,30,Cream);
+                Rect(567,407,8,13,Gold);Rect(575,406,2,15,Ink);Rect(566,420,20,2,Ink);
+            }
+            Caption(576,444,label,18,Cream,true);
+        }
+        void Satchel(float x,float y,int color){
+            Rect(x-9,y-16,18,9,Ink);Rect(x-6,y-13,12,6,color);
+            Rect(x-16,y-9,32,24,Ink);Rect(x-13,y-6,26,18,color);
+            Rect(x-13,y,26,2,Ink);Rect(x-3,y-2,6,7,Ink);
+        }
+        void CartGauge(Night s,float y){
+            int tint=s.Pull<1?Gold:Blue;
+            Panel(24,y,216,76,tint);
+            // Miniature cart and three load segments. The notch marks full-speed pull.
+            Rect(35,y+16,25,10,Oak);Rect(33,y+13,29,4,Cream);
+            Dot(40,y+29,Blue);Dot(55,y+29,Blue);
+            if(s.freight>0)Dot(47,y+11,Ore,4);
+            if(s.freight>Night.Pack){Dot(40,y+12,Mint);Dot(54,y+12,Gold);}
+            Text(70,y+8,"Cart   "+s.freight+" Witchstone",17,Cream);
+            float fill=Sat(s.freight/(3f*Night.Pack))*192;
+            Rect(36,y+39,192,7,0x514258);
+            if(fill>0)Rect(36,y+39,Min(fill,96),7,Ore);
+            if(fill>96)Rect(132,y+39,fill-96,7,Gold);
+            for(int i=1;i<3;i++)Rect(35+64*i,y+39,2,7,Ink);
+            Rect(131,y+36,2,13,Cream);
+            Text(36,y+50,(s.freight/(float)Night.Pack).ToString("0.##")+(s.freight==Night.Pack?" load":" loads"),16,Ore);
+            Text(150,y+50,Round(s.Pull*100)+"% pull",16,tint);
+        }
+        void Resources(Play app){
+            Night s=app.s;var p=s.players[app.me];bool pad=app.pad.active;
+            Caption(26,18,"Witchstone   "+s.stone,21,Ore);
+            Caption(26,48,(pad?"D-pad up / Back":"T")+"   Research",16,Cream);
+            Caption(26,70,(pad?"Start":"Tab")+"   Map",16,Cream);
+            if(pad)Caption(167,70,"D-pad down   Options",16,Cream);
+            if(app.bankPulse>0)Caption(180,18-9*(1-app.bankPulse),"+"+app.banked,22,Mint);
+            if(s.freight>0 || p.riding || (p.pos.Flat-Grove.Dock).Len<4)
+                CartGauge(s,p.pos.y< -6 || p.bag>0?177:101);
+            if(p.pos.y>=-6&&p.bag==0)return;
+            if(!p.riding&&p.pos.y< -6)Caption(26,148,Grove.Floor[Grove.Level(p.pos.y)],18,Blue);
+            bool full=p.bag>=s.PackSize;
+            int tint=full?Gold:Ore;
+            Satchel(42,119,tint);
+            for(int i=0;i<s.PackSize;i++){
+                float w=108f/s.PackSize;
+                Rect(68+w*i,123,w-1,9,i<p.bag?tint:Ink);
+            }
+            Caption(68,98,full?"FULL  "+p.bag:p.bag+" / "+s.PackSize,18,tint);
+            if(full && app.fullPulse>0 && !app.help && !app.pause){
+                float t=1.15f-app.fullPulse;
+                float x=576+S(42*t)*9*Sat(1-2*t),y=280-Abs(S(9*t))*14;
+                Panel(x-75,y-26,150,52,Gold);Satchel(x-43,y,Gold);
+                Text(x+18,y-16,"FULL",26,Gold,true);
+            }
+        }
+        void Context(Play app){
+            Night s=app.s;int id=app.me;var p=s.players[id];V pos=p.pos;
+            bool pad=app.pad.active,mine=pos.y< -6,carry=s.carrier==id;
+            string use=pad?"A":"E";
+            var seat=s.Closest(pos);
+            var sling=seat.pos.Up(2.03f);
+            int level=Grove.Level(pos.y);
+            float floor=level*Grove.Depth;
+            var lift=Grove.Dock.Up(floor+1.35f);
+            float dock=(pos.Flat-Grove.Dock).Len;
+            if(p.riding){
+                float progress=Sat(s.lift/(Grove.Depth*Grove.Levels));
+                Rect(624,306,6,108,Ink);Dot(627,306+108*progress,Blue,6);
+                Caption(649,345,Grove.Floor[Grove.Level(s.goal)],18,Blue);return;
+            }
+            if(s.Seat(id)!=null){
+                Key(775,495,use,Cream);Caption(775,520,"Leave guarding",17,Mint,true);
+                if(!app.fired)Primary(pad,"Fire");
+            }
+            if(!carry && !s.wide && (pos-seat.pos).Len<2.7f){
+                int tint=s.stone<Night.ArcCost?Pink:Ore;
+                Key(920,495,pad?"Y":"U",tint);Caption(920,520,"Widen  "+Night.ArcCost,17,tint,true);
+            }
+            if(s.Seat(id)!=null)return;
+            bool take=!s.used&&s.carrier<0&&!s.cargo&&(pos-s.turnip).Len<2.45f;
+            bool nearLift=dock<3.65f;
+            if(carry){
+                Key(790,504,pad?"B":"Q",Cream);Caption(790,530,"Drop",17,Cream,true);
+                if(pos.Len<3){Action(P(0,1.98f,0),use,"Ward",Mint);return;}
+                if(mine&&!nearLift)Guide(lift,"Lift",Blue,true);
+                if(!mine)Guide(P(0,2.3f,0),"Ward",Mint,true);
+            }
+            if(take){Action(s.turnip.Up(1.45f),use,"Take",Mint);return;}
+            if(!carry && s.CanSend(p)){
+                Key(790,504,pad?"B":"Q",Cream);Caption(790,530,"Send up",17,Blue,true);
+            }
+            if(nearLift){
+                if(!s.Moving){
+                    Action(lift,use,s.lift!=floor?"Call lift":mine?"Surface":"B1",Blue);
+                    if(mine && s.lift==floor && level<Grove.Levels){
+                        string need=s.DescentLock(level);
+                        if(need==null)Key(790,245,pad?"X":"B",Mint);
+                        Caption(790,270,need==null?"Descend   "+Grove.Floor[level+1]:"B"+(level+1)+" requires   "+need,18,need==null?Mint:Pink,true);
+                    }
+                }
+                else Guide(lift,s.goal>s.lift?"Rising":"Descending",Blue);
+            }
+            if(carry)return;
+            if(mine){
+                bool full=p.bag>=s.PackSize;
+                if(!nearLift && p.bag>0)Guide(lift,"Deposit",Blue,full);
+                int i=s.Face(p.Eye,app.dir);
+                if(i<0){
+                    if(app.missPulse>0)Caption(576,399,"Aim at a seam",18,Pink,true);
+                    return;
+                }
+                Rock r=s.g.rocks[i];
+                bool sealedFace=!s.Cuttable(r,pos);
+                if(sealedFace || (full&&r.ore>0)){
+                    if(sealedFace)Caption(576,391,"Cut from far side",19,Pink,true);
+                    for(int j=-1;j<=1;j+=2)for(int a=-9;a<=9;a+=2)Dot(576+j*a,360+a,Pink,1.6f);
+                    return;
+                }
+                int power=s.Power(r),hits=(s.rock[i]+power-1)/power,total=(r.hits+power-1)/power;
+                float step=Min(16f,132f/total);
+                Rect(574-total*step*.5f,382,total*step+2,10,Ink);
+                for(int j=0;j<total;j++)Rect(576+(j-total*.5f)*step,384,step-2,6,j<hits?r.Color:Ink);
+                Rect(430,315,292,30,Ink);
+                Text(576,319,r.Name+(r.ore>0?"  +"+r.ore:""),18,r.Color,true);
+                if(!app.mined)Primary(pad,"Hold to mine");
+                return;
+            }
+            if((pos-Grove.Winch).Len<2.35f && s.Moving && s.goal==0){
+                Action(Grove.Winch.Up(1.7f),pad?"LB":"F",s.cranking?"Cranking":"Hold to crank",Mint);return;
+            }
+            if(nearLift)return;
+            if((pos-seat.pos).Len<2.7f){
+                if(seat.mount<0)Action(sling,use,"",Gold);
+                else Guide(sling,"Occupied",Pink,true);
+                return;
+            }
+            int k=s.Pad(pos);
+            if(k>=0){
+                V post=s.g.pads[k].Up(1.7f);
+                if(s.gates[k]>0)Guide(post,Ceiling(s.gates[k])+"%",Mint);
+                else Action(post,pad?"X":"B",s.stone<Night.GateCost?"Need 4":"Build  4",s.stone<Night.GateCost?Pink:Gold);
+                return;
+            }
+            if(!app.moved&&s.time<9){
+                if(pad)Key(576,454,"LS",Cream);
+                else{
+                    Key(576,432,"W",Cream);Key(533,476,"A",Cream);
+                    Key(576,476,"S",Cream);Key(619,476,"D",Cream);
+                }
+            }
+            else if(!app.cast&&s.foes.Count>0)Primary(pad,"Cast");
+            if(s.time<34||s.stone<Night.GateCost)Guide(lift,"Lift",Blue,s.time<18);
+            if(s.time<34)for(int n=0;n<s.count;n++)Guide(s.slings[n].pos.Up(2.03f),"Sling",Mint);
+            for(int i=0;i<4;i++){
+                V post=s.g.pads[i].Up(1.96f);
+                if((post-pos).Len<10 && s.gates[i]<=0)Guide(post,"Build",Gold);
+            }
         }
         public void Hud(Play app){
             Blit(1024,400,256,256,-85,-31,1322,782,0xffffff);
@@ -103,57 +290,84 @@ namespace Pond
             if(s.result==0){
                 Paper(440,4,272,55);
                 Text(576,16,title,24,Ink,true);
-                int west=0,east=0;bool stump=false;
-                foreach(var f in s.foes){if(f.lane==0)west++;else east++;if(f.kind==2)stump=true;}
+                int west=0,east=0;bool stump=false,witch=false,bird=false,dive=false;
+                foreach(var f in s.foes){
+                    if(f.kind==Pest.Bird){bird=true;dive|=f.Phase>2.8f && f.Phase<Pest.Impact;continue;}
+                    if(f.lane==0)west++;else east++;
+                    stump|=f.kind==2;witch|=f.kind==Pest.Witch;
+                }
                 Caption(576,58,(t/60)+":"+(t%60).ToString("00")+"  /  5:20"+(stump?"     STUMP!":t>=249 && t<269?"     STUMP SOON":""),17,stump?Pink:Cream,true);
-                if(west+east>0)Caption(576,81,"West  "+west+"     East  "+east,16,Cream,true);
+                if(west+east>0&&!app.researchPage)Caption(576,81,"West  "+west+"     East  "+east,16,Cream,true);
                 for(int i=0;i<3;i++)
                     Blit(803,405,128,128,1002+i*42,14,40,40,s.hp>i*100f/3?0xffffff:0x655263);
                 Caption(1064,56,(int)Ceiling(s.hp)+"%"+(s.ward>0?"   Ward  "+Ceiling(s.ward)+"s":""),17,s.ward>0?Mint:Cream,true);
-                Caption(25,18,"Witchstone   "+s.stone,21,Ore);
-                Caption(25,45,"Pockets   "+p.bag+" / 12",18,Cream);
-                if(app.noticeTime>0){
-                    Paper(399,105,354,48,false);
-                    Text(576,117,app.notice,19,Mint,true);
-                }
+                if(!app.researchPage)Resources(app);
+                if(!app.help && (witch || bird))
+                    Caption(576,104,(witch?"Acorn Witch   ":"")+(dive?"Songbird diving!":bird?"Songbird circling":""),17,dive?Pink:Gold,true);
                 int cross=p.spark>0 && p.hit?Gold:Cream;
                 Dot(576,360,Ink,3);Dot(576,360,cross,2);
                 if(p.spark>0 && p.hit)for(int i=-1;i<=1;i+=2){Dot(576+9*i,351,Gold,2);Dot(576+9*i,369,Gold,2);}
                 if(!app.help&&!app.pause){
-                    string msg=Prompt(s,app.me,app.dir);
-                    if(!msg.StartsWith("LMB  Wand") && s.mount!=app.me){
-                        float w=Min(830,Max(251,64+msg.Length*9.35f));
-                        Paper(576-w/2,612,w,53);Text(576,626,msg,19,Ink,true);
-                    }
-                    if(s.mount==app.me)Caption(576,667,"LMB  Fire     E  Dismount"+(s.wide?"":"     U  Widen (10)"),18,Cream,true);
-                    else if(t<16 && p.pos.y==0)Caption(576,673,"LMB  Cast      B  Build at gold posts      South  Lift",18,Cream,true);
-                    Caption(24,675,app.pad.active?"START   Field notes":"TAB   Field notes",18,Cream);
-                    Caption(1052,674,s.mount<0?s.wide?"WIDE SENTRY":"SENTRY ACTIVE":"MANUAL",18,Mint,true);
-                    if(s.Moving)Caption(1052,648,(s.cranking?"WINCH":"LIFT")+"  "+(s.goal==0?"UP":"DOWN"),17,Blue,true);
+                    Context(app);
+                    if(app.failedTime>0&&!p.riding)
+                        Caption(576+6*S(app.failedTime*52)*Sat(5*(app.failedTime-.65f)),308,app.failedAction,20,Pink,true);
                 }
             }
-            if((app.help || app.pause)&&s.result==0){
-                Panel(124,133,748,451,Gold);Radar(s,p);
-                string[] lines={app.pause?"CLICK TO RETURN    /    ESC  LEAVE":"FIELD NOTES    /    TAB  CLOSE",
-                    "WASD move   /   Mouse look   /   LMB wand   /   RMB pick   /   M sound",
-                    "E near sling to mount. Aim, then E to leave it guarding.",
-                    "U widens its arc for 10. B at gold posts builds for 4.",
-                    "Caps bypass outer wicker on the high root. Stumps smash.",
-                    "E at the south lift to ride or call. Bank by walking onto it.",
-                    "Dig purple for stone. Cut blue from the far side.",
-                    "E take turnip   /   Q drop   /   E by bucket to ward.",
-                    "Hold F by the surface winch to speed a rising lift.",
-                    "The clock keeps running.    "+(app.me==0?"R  Retry     N  New seed":"P  Toggle gamepad"),
-                    (app.me==0?"Host":"Guest")+"   /   Seed "+g.seed+"   /   "+s.kills+" kills   /   "+(s.Open?"Cut open":"Cut sealed")+"   /   "+(s.count==1?"Solo":s.players[1-app.me].pos.y<0?"Mate mining":"Mate above"),
-                    "Pad   RT cast   LT dig   A use   B drop   X build   Y widen   LB winch"};
-                for(int i=0;i<lines.Length;i++)Text(154,153+34*i,lines[i],20,i==0?Gold:i>8?Mint:Cream);
+            if(s.result==0 && app.pause){
+                bool pad=app.pad.active;
+                if(pad){
+                    Panel(288,484,576,136,Gold);
+                    Text(576,499,"LS   Move      RS   Look      RB   Jump      RT   Attack / Mine",17,Cream,true);
+                    Text(576,528,"A   Use      B   Drop / Send lift      LB   Crank",17,Cream,true);
+                    Text(576,557,"X   Build / Descend      Y   Widen sling",17,Cream,true);
+                    Text(576,586,"Start   Map      D-pad up / Back   Research",17,Mint,true);
+                }
+                Panel(403,243,346,228,Gold);
+                Text(576,264,"Night continues",24,Gold,true);
+                Text(576,313,pad?"A   Resume":app.pad.missing?"Pad lost - click to resume":"Click to resume",22,Cream,true);
+                Text(576,355,pad?"B   Menu":"Esc   Menu",19,Cream,true);
+                Text(576,405,pad?"X   Sound      LB   Music":"M   Sound      K   Music",17,Mint,true);
+                Text(576,433,app.me==0?(pad?"Y   New seed":"N   New seed"):pad?"Host can restart":"P   Controller",17,Mint,true);
+            }else if(s.result==0 && app.help){
+                if(app.researchPage)Research(app);
+                else Radar(s,p,app.pad.active);
             }
             if(s.result!=0){
                 Paper(220,473,712,189,false);
-                Text(576,508,s.result==1?s.rise<1?"THE MOON RISES":"MOON RETURNED":"BUCKET BROKEN",34,Gold,true);
-                Text(576,559,"Seed "+g.seed+"     /     "+s.kills+" pests banished",20,Cream,true);
-                Text(576,598,app.me==0?"R  Replay    /    N  New seed    /    Esc  Menu":"Host can restart    /    Esc  Menu",19,Mint,true);
+                Text(576,508,s.result==1?s.rise<1?"YOUR SPELL TAKES HOLD":"THE MOON IS YOURS":"THE FOREST FREES THE MOON",34,Gold,true);
+                Text(576,559,"Seed "+g.seed+"     /     "+s.kills+" forest spirits banished",20,Cream,true);
+                Text(576,598,app.pad.active?(app.me==0?"A  Replay    /    Y  New seed    /    B  Menu":"Host can restart    /    B  Menu"):app.me==0?"N  New seed    /    Esc  Menu":"Host can restart    /    Esc  Menu",19,Mint,true);
             }
+        }
+        void Research(Play app){
+            var s=app.s;int n=app.selectedTech;
+            Panel(65,82,1022,535,Gold);
+            Text(92,101,"Research",28,Gold);
+            Text(576,108,s.stone+"  Witchstone",21,Ore,true);
+            Text(963,110,app.pad.active?"B / Back   Close":"T   Close",17,Cream,true);
+            Text(92,151,"Defense",20,Gold);Text(415,151,"Mining",20,Blue);Text(738,151,"Combined",20,Ore);
+            for(int i=0;i<Night.TechNames.Length;i++){
+                float x=ResearchBoard.X(i),y=ResearchBoard.Y(i);
+                bool owned=s.HasTech(i),ready=s.CanResearch(i);
+                Rect(x-9,y-4,306,38,i==n?0x523c4d:0x2b2133);
+                if(i==n)Rect(x-9,y-4,4,38,Gold);
+                Text(x+4,y+3,Night.TechNames[i],18,owned?Mint:ready||i==n?Cream:0xb09bad);
+                if(ready)Rect(x+205,y-3,92,36,0x76513c);
+                Text(x+251,y+5,owned?"Owned":(ready?"Buy  ":"")+Night.TechCosts[i],16,owned?Mint:ready?Gold:0xb09bad,true);
+            }
+            Text(92,489,Night.TechInfo[n],21,Cream);
+            string need="";
+            void Missing(int i){if(i>=0&&!s.HasTech(i))need+=(need==""?"":" + ")+Night.TechNames[i];}
+            Missing(Night.TechNeeds[n]);Missing(Night.TechCrossA[n]);Missing(Night.TechCrossB[n]);
+            bool readyNow=s.CanResearch(n);
+            string detail=s.HasTech(n)?"Owned":need!=""?"Needs "+need:!readyNow?"Need "+(Night.TechCosts[n]-s.stone)+" more Witchstone":(app.pad.active?"A / Y":"U")+"   Buy for "+Night.TechCosts[n];
+            Text(92,530,detail,18,readyNow||s.HasTech(n)?Mint:Pink);
+            if(!app.pad.active)Text(246,111,"Click to inspect",16,Blue);
+            Rect(92,561,964,1,0x76513c);
+            Text(92,577,"D-pad / Left stick   Select",17,Blue);
+            Text(399,577,"LB / RB   Column",17,Blue);
+            Text(659,577,"A / Y   Buy",17,Mint);
+            Text(873,577,"B / Back   Close",17,Cream);
         }
     }
 }

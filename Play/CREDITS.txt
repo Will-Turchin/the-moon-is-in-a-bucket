@@ -6,30 +6,43 @@ Alegreya by the Alegreya Project Authors, SIL Open Font License 1.1.
 https://github.com/google/fonts/tree/main/ofl/alegreya
 See ALEGREYA-LICENSE.txt.
 
-Music
+Music and ambience
 
-Biolumina by Tsorthan Grove, CC0 1.0.
-https://opengameart.org/content/biolumina
-The original Ogg Vorbis track plays as the forest score.
+Original instrumental score and stereo field ambience generated for this
+game with OpenAI Sound. Edited, levelled and looped for adaptive playback.
+
+Lantern Waltz       Title
+Bramble Dance       Preparation and respite
+Under Quartz        Mine
+The First Knock     Acorns and climbers
+A Wall of Thorns    Second knock
+Old Stump           Stump assault and last stand
+Moonrise            Victory
+Spilled Moonlight   Defeat
 
 Sound effects
 
+OpenAI Sound generated the pail, slingshot, crystal and wand recordings.
+The game layers them with edits of the following sound libraries.
+
 50 RPG sound effects by Kenney.nl, CC0 1.0.
 https://opengameart.org/content/50-rpg-sound-effects
-Footsteps 00, 04 and 07, chop, knifeSlice, creak1, creak3, handleCoins,
-bookOpen, cloth1 and metalLatch.
+Footsteps 00, 01, 02, 03, 04 and 07, chop, cloth1-3, bookOpen,
+bookFlip2, bookPlace2, knifeSlice2, handleCoins2, metalLatch, beltHandle1,
+metalClick, dropLeather, creak1-3, metalPot1 and metalPot2.
 
 100 CC0 SFX by rubberduck, CC0 1.0.
 https://opengameart.org/content/100-cc0-sfx
-wooden_01, glass_02, gong_01, bell_02, hit_02 and slam_03.
+wooden_01-03, glass_01-02, gong_01, bell_02-03, plop_01-02, hit_02
+and slam_03.
 
 Magic SFX Sample by ViRiX, Creative Commons Attribution 3.0 Unported.
 https://opengameart.org/content/magic-sfx-sample
 https://creativecommons.org/licenses/by/3.0/
 Misc 02, Wind effects 5, Healing Full, Ice attack 2 and Fire impact 1
-became cast, launch, ward, burst and doom respectively. These edits
-trim silence and tails, mix to mono, normalize, fade and encode to Ogg.
-Playback pitch and volume vary in the game and the gameplay reel.
+are layers in spell, sling, protect, geode and splinter respectively.
+These adaptations trim, resample, mix to mono, layer, fade, level and
+encode to Ogg Vorbis. Pitch, volume and pan vary during gameplay.
 
 CC0 dedication
 https://creativecommons.org/publicdomain/zero/1.0/
