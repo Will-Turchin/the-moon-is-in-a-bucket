@@ -1,0 +1,28 @@
+THE MOON IS IN A BUCKET
+
+Extract the entire game folder. Open MoonBucket.exe and press H to begin.
+Two waves will try to break the bucket. Survive for 5 minutes 20 seconds
+and clear the remaining pests to return the moon to the sky.
+
+WASD and mouse    Move and aim
+Left click        Cast or fire
+Right click       Mine
+E                 Use lift, mount or leave sling, take turnip or ward moon
+Q                 Drop turnip
+F                 Help a rising lift from the surface winch
+B                 Build wicker at a gold post pair for 4 witchstone
+U                 Widen the sentry arc for 10 witchstone
+Tab               Field notes and map
+M                 Toggle sound for this window
+R / N             Replay / new seed (host)
+Esc               Release mouse. Click to resume or Esc again for menu.
+
+The clock keeps running in field notes. Guard one approach with the sling.
+Point it down a path and dismount to leave it firing automatically.
+The lift is behind you at the start. Mine purple rock and return to the
+deck to bank it. Bring the turnip to the bucket for a temporary ward.
+
+Local co-op uses two windows on the same PC. Start a host, launch a
+second instance and press J. Press P in the guest window to use an
+XInput controller, then return focus to the host. Mute one instance
+with M if both windows share the same speakers.

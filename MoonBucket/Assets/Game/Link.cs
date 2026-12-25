@@ -1,0 +1,123 @@
+﻿using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+
+namespace Pond
+{
+    // One loopback connection. The guest can only submit controls.
+    public sealed class Link : IDisposable
+    {
+        public const int Port=27961;
+        public TcpListener server;
+        public TcpClient peer;
+        public Orders remote;
+        public int received;
+        public bool Connected=>peer!=null;
+        readonly byte[] buffer=new byte[65536];
+        int end;
+        public void Host(int port=Port){
+            server=new TcpListener(IPAddress.Loopback,port);
+            server.Start(1);
+        }
+        public void Join(int port=Port){
+            peer=new TcpClient(AddressFamily.InterNetwork){NoDelay=true};
+            peer.Connect(IPAddress.Loopback,port);
+        }
+        public bool Accept(){
+            if(peer!=null || !server.Pending())return false;
+            peer=server.AcceptTcpClient();peer.NoDelay=true;
+            return true;
+        }
+        public void Close(){
+            peer?.Close();peer=null;remote=new Orders();end=0;
+        }
+        public void Dispose(){Close();server?.Stop();server=null;}
+        public void Send(byte[] bytes){
+            var s=peer.GetStream();
+            s.Write(bytes,0,bytes.Length);
+        }
+        static byte[] Message(Action<BinaryWriter> write){
+            using(var ms=new MemoryStream())
+            using(var w=new BinaryWriter(ms)){
+                w.Write((ushort)0);write(w);
+                ms.Position=0;w.Write(checked((ushort)ms.Length));
+                return ms.ToArray();
+            }
+        }
+        public static byte[] Input(Orders o)=>Message(w=>{
+            w.Write(o.x);w.Write(o.z);w.Write(o.yaw);w.Write(o.pitch);
+            w.Write(o.attack);w.Write(o.dig);w.Write(o.use);w.Write(o.drop);
+            w.Write(o.build);w.Write(o.upgrade);w.Write(o.crank);
+        });
+        static float Clamp(float value,float limit)=>float.IsNaN(value)?0:Math.Min(limit,Math.Max(-limit,value));
+        void ReadInput(BinaryReader r){
+            remote.x=Clamp(r.ReadSingle(),1);remote.z=Clamp(r.ReadSingle(),1);
+            remote.yaw=Clamp(r.ReadSingle(),360);remote.pitch=Clamp(r.ReadSingle(),85);
+            remote.attack=r.ReadBoolean();remote.dig=r.ReadBoolean();
+            remote.use|=r.ReadBoolean();remote.drop|=r.ReadBoolean();
+            remote.build|=r.ReadBoolean();remote.upgrade|=r.ReadBoolean();remote.crank=r.ReadBoolean();
+        }
+        static void Put(BinaryWriter w,V v){w.Write(v.x);w.Write(v.y);w.Write(v.z);}
+        static V Get(BinaryReader r)=>new V(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+        public static byte[] State(Night s)=>Message(w=>{
+            w.Write(s.g.seed);w.Write(s.round);w.Write(s.count);w.Write(s.stone);
+            w.Write(s.mount);w.Write(s.carrier);w.Write(s.result);w.Write(s.next);w.Write(s.autoShots);w.Write(s.kills);
+            w.Write(s.wide);w.Write(s.used);w.Write(s.cranking);w.Write(s.cargo);
+            w.Write(s.time);w.Write(s.hp);w.Write(s.ward);w.Write(s.lift);w.Write(s.goal);
+            w.Write(s.heading);w.Write(s.sentryCool);w.Write(s.bolt);w.Write(s.rise);
+            Put(w,s.turnip);Put(w,s.beam);
+            foreach(var p in s.players){
+                Put(w,p.pos);Put(w,p.beam);w.Write(p.yaw);w.Write(p.pitch);w.Write(p.cool);
+                w.Write(p.spark);w.Write(p.bag);w.Write(p.shot);w.Write(p.riding);w.Write(p.pick);w.Write(p.hit);
+            }
+            foreach(float gate in s.gates)w.Write(gate);
+            foreach(int hp in s.rock)w.Write((byte)hp);
+            w.Write(s.foes.Count);
+            foreach(var f in s.foes){
+                w.Write(f.id);w.Write(f.lane);w.Write(f.kind);w.Write(f.z);w.Write(f.hp);w.Write(f.flash);
+            }
+        });
+        static void ReadState(BinaryReader r,ref Night s){
+            int seed=r.ReadInt32(),round=r.ReadInt32();
+            if(s==null || s.g.seed!=seed || s.round!=round)s=new Night(seed,round);
+            s.count=r.ReadInt32();s.stone=r.ReadInt32();s.mount=r.ReadInt32();s.carrier=r.ReadInt32();
+            s.result=r.ReadInt32();s.next=r.ReadInt32();s.autoShots=r.ReadInt32();s.kills=r.ReadInt32();
+            s.wide=r.ReadBoolean();s.used=r.ReadBoolean();s.cranking=r.ReadBoolean();s.cargo=r.ReadBoolean();
+            s.time=r.ReadSingle();s.hp=r.ReadSingle();s.ward=r.ReadSingle();s.lift=r.ReadSingle();s.goal=r.ReadSingle();
+            s.heading=r.ReadSingle();s.sentryCool=r.ReadSingle();s.bolt=r.ReadSingle();s.rise=r.ReadSingle();
+            s.turnip=Get(r);s.beam=Get(r);
+            foreach(var p in s.players){
+                p.pos=Get(r);p.beam=Get(r);p.yaw=r.ReadSingle();p.pitch=r.ReadSingle();p.cool=r.ReadSingle();
+                p.spark=r.ReadSingle();p.bag=r.ReadInt32();p.shot=r.ReadInt32();p.riding=r.ReadBoolean();p.pick=r.ReadBoolean();p.hit=r.ReadBoolean();
+            }
+            for(int i=0;i<4;i++)s.gates[i]=r.ReadSingle();
+            for(int i=0;i<s.rock.Length;i++)s.rock[i]=r.ReadByte();
+            s.foes.Clear();
+            int n=r.ReadInt32();
+            for(int i=0;i<n;i++)s.foes.Add(new Pest{id=r.ReadInt32(),lane=r.ReadInt32(),kind=r.ReadInt32(),
+                z=r.ReadSingle(),hp=r.ReadSingle(),flash=r.ReadSingle()});
+        }
+        public void Pump(ref Night state){
+            var sock=peer.Client;
+            if(sock.Available==0 && sock.Poll(0,SelectMode.SelectRead) && sock.Available==0)
+                throw new EndOfStreamException("Other goblin disconnected");
+            while(sock.Available>0){
+                int n=sock.Receive(buffer,end,Math.Min(sock.Available,buffer.Length-end),SocketFlags.None);
+                if(n==0)throw new EndOfStreamException();
+                end+=n;
+                int start=0;
+                while(end-start>=2){
+                    int size=buffer[start]+256*buffer[start+1];
+                    if(size<3 || (server!=null && size!=25))throw new InvalidDataException();
+                    if(end-start<size)break;
+                    using(var r=new BinaryReader(new MemoryStream(buffer,start+2,size-2))){
+                        if(server==null)ReadState(r,ref state);else ReadInput(r);
+                    }
+                    received++;start+=size;
+                }
+                if(start>0){Buffer.BlockCopy(buffer,start,buffer,0,end-start);end-=start;}
+            }
+        }
+    }
+}

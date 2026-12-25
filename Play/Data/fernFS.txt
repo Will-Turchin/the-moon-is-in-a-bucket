@@ -1,0 +1,39 @@
+#version 330
+in vec4 color;
+in vec3 air,local;
+in float kind;
+out vec4 finalColor;
+
+float hash3(vec3 p){
+    p=fract(p*vec3(.1031,.103,.0973));
+    p+=dot(p,p.yzx+33.33);
+    return fract((p.x+p.y)*p.z);
+}
+vec4 paint(){
+    if(kind>4.5){
+        float x=local.x+.153*local.y;
+        float cone=clamp(.67-.28*local.y-abs(x),0.,1.);
+        float beams=.61+.19*sin(x*17.)+.1*sin(x*31.)+.065*cos(x*47.);
+        return vec4(.68,.75,1.,cone*beams*clamp(1.-abs(local.y),0.,1.)*.36);
+    }
+    if(kind>3.5){
+        vec3 ray=normalize(air);
+        float h=clamp(ray.y,0.,1.);
+        vec3 night=mix(vec3(.43,.46,.73),vec3(.068,.055,.19),sqrt(h));
+        float stars=hash3(floor(ray*447.));
+        night+=vec3(.64,.66,.73)*smoothstep(.997,1.,stars)*h;
+        return vec4(night,1.);
+    }
+    if(kind>1.5){
+        float r=length(local.xy);
+        float a=clamp(1.-r,0.,1.);
+        if(kind<2.5)return vec4(color.rgb,a*a*a*(1.-color.a)*.56);
+        return vec4(.048,.029,.067,.73*a*(1.-color.a));
+    }
+    vec3 q=floor(local*(length(local)<.57?59.:19.));
+    float grain=hash3(q)*.155+hash3(floor(q*.333))*.175+hash3(floor(q*.11))*.151;
+    vec3 ink=color.rgb*(.697+grain*1.27);
+    if(kind>.5)ink=mix(color.rgb,ink,.37);
+    return vec4(mix(ink,air,color.a),1.);
+}
+void main(){finalColor=paint();}

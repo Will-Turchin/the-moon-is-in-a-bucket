@@ -1,0 +1,38 @@
+THE MOON IS IN A BUCKET
+Art, interface and animation
+
+Original Blender meshes, materials, procedural animation and lettering layout for this project.
+Alegreya by the Alegreya Project Authors, SIL Open Font License 1.1.
+https://github.com/google/fonts/tree/main/ofl/alegreya
+See ALEGREYA-LICENSE.txt.
+
+Music
+
+Biolumina by Tsorthan Grove, CC0 1.0.
+https://opengameart.org/content/biolumina
+The original Ogg Vorbis track plays as the forest score.
+
+Sound effects
+
+50 RPG sound effects by Kenney.nl, CC0 1.0.
+https://opengameart.org/content/50-rpg-sound-effects
+Footsteps 00, 04 and 07, chop, knifeSlice, creak1, creak3, handleCoins,
+bookOpen, cloth1 and metalLatch.
+
+100 CC0 SFX by rubberduck, CC0 1.0.
+https://opengameart.org/content/100-cc0-sfx
+wooden_01, glass_02, gong_01, bell_02, hit_02 and slam_03.
+
+Magic SFX Sample by ViRiX, Creative Commons Attribution 3.0 Unported.
+https://opengameart.org/content/magic-sfx-sample
+https://creativecommons.org/licenses/by/3.0/
+Misc 02, Wind effects 5, Healing Full, Ice attack 2 and Fire impact 1
+became cast, launch, ward, burst and doom respectively. These edits
+trim silence and tails, mix to mono, normalize, fade and encode to Ogg.
+Playback pitch and volume vary in the game and the gameplay reel.
+
+CC0 dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Windows graphics and sound use raylib 5.5 by Ramon Santamaria.
+See RAYLIB-LICENSE.txt.
