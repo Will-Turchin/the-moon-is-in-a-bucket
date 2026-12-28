@@ -370,6 +370,22 @@ namespace Pond
             if(nextY<=floor){nextY=floor;p.verticalSpeed=0;p.grounded=true;}
             p.pos.y=nextY;
         }
+        // A witch's own movement. The guest replays these two to hide the trip to the host,
+        // so they may only change that witch.
+        public void Walk(int id,Orders c,float dt){
+            Goblin p=players[id];
+            V step=(V.Aim(p.yaw)*c.z+V.Aim(p.yaw+90)*c.x);
+            if(step.Len>1)step=step.Unit;
+            step=step*(dt*(carrier==id?2.25f:5.45f));
+            var a=p.pos+new V(step.x,0,0);
+            if(Clear(a))p.pos=a;
+            a=p.pos+new V(0,0,step.z);
+            if(Clear(a))p.pos=a;
+        }
+        public void Fall(int id,bool jump,float dt){
+            Goblin p=players[id];int level=Grove.Level(p.pos.y);
+            StepVertical(p,jump,level==0?House.Ground(p.pos):level*Grove.Depth,dt);
+        }
         void Act(int id,Orders c,float dt){
             Goblin p=players[id];
             float contact=Motion.ChopTime*(1-Motion.Contact);
@@ -387,19 +403,10 @@ namespace Pond
                 return;
             }
             if(Seat(id)==null){
-                V step=(V.Aim(p.yaw)*c.z+V.Aim(p.yaw+90)*c.x);
-                if(step.Len>1)step=step.Unit;
-                step=step*(dt*(carrier==id?2.25f:5.45f));
-                var a=p.pos+new V(step.x,0,0);
-                if(Clear(a))p.pos=a;
-                a=p.pos+new V(0,0,step.z);
-                if(Clear(a))p.pos=a;
+                Walk(id,c,dt);
                 Bank(p);
             }else Seat(id).heading=p.yaw;
-            if(Seat(id)==null){
-                int level=Grove.Level(p.pos.y);
-                StepVertical(p,c.jump,level==0?House.Ground(p.pos):level*Grove.Depth,dt);
-            }
+            if(Seat(id)==null)Fall(id,c.jump,dt);
             if(c.drop && p.grounded && CanSend(p)){Depart(0,p);return;}
             bool deeper=c.build && p.pos.y< -6 && (p.pos.Flat-Grove.Dock).Len<3.65f;
             if((c.use || deeper) && p.grounded){Use(id,deeper);return;}

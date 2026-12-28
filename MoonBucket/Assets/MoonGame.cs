@@ -5,7 +5,7 @@ using Pond;
 
 public sealed class MoonGame : MonoBehaviour
 {
-    readonly Play session=new Play{cinematics=true};
+    readonly Play session=new Play{cinematics=true,smooth=true};
     UnityView view;
     Camera eyes;
     bool locked;
@@ -28,9 +28,11 @@ public sealed class MoonGame : MonoBehaviour
         float uiScale=Mathf.Min(Screen.width/1152f,Screen.height/720f);
         float uiX=(Screen.width-1152*uiScale)*.5f,uiY=(Screen.height-720*uiScale)*.5f;
         int digit=0;
-        foreach(char c in Input.inputString)if(c>='0' && c<='9')digit=c-'0'+1;
+        char typed='\0';
+        foreach(char c in Input.inputString){typed=c;if(c>='0' && c<='9')digit=c-'0'+1;}
         var k=new Keys{controller=Down(KeyCode.P),confirm=Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)||Down(KeyCode.Space),menu=Down(KeyCode.Escape),
-            roll=Down(KeyCode.N),back=Down(KeyCode.Backspace),digit=digit,
+            roll=Down(KeyCode.N),back=Down(KeyCode.Backspace),digit=digit,typed=typed,
+            paste=(Held(KeyCode.LeftControl)|Held(KeyCode.RightControl))==1 && Down(KeyCode.V)?GUIUtility.systemCopyBuffer:null,
             focus=Application.isFocused,click=Input.GetMouseButtonDown(0),mouseX=(mouse.x-uiX)/uiScale,mouseY=(Screen.height-mouse.y-uiY)/uiScale,
             help=Down(KeyCode.Tab),techPage=Down(KeyCode.T),techBuy=Down(KeyCode.U)||Down(KeyCode.Return),
             techMove=Down(KeyCode.RightArrow)?6:Down(KeyCode.LeftArrow)?-6:(Down(KeyCode.DownArrow)?1:0)-(Down(KeyCode.UpArrow)?1:0),
@@ -43,8 +45,8 @@ public sealed class MoonGame : MonoBehaviour
             locked=session.CaptureMouse;Cursor.visible=!locked;Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
         }
         if(session.quit)Application.Quit();
-        if(session.toggleSound||Down(KeyCode.M))AudioListener.volume=AudioListener.volume>0?0:1;
-        if(session.toggleMusic||Down(KeyCode.K))view.ToggleMusic();
+        if(session.toggleSound||!session.entering&&Down(KeyCode.M))AudioListener.volume=AudioListener.volume>0?0:1;
+        if(session.toggleMusic||!session.entering&&Down(KeyCode.K))view.ToggleMusic();
         view.Prepare(session,Time.unscaledDeltaTime);
         view.Position();
         view.Mirror(session);

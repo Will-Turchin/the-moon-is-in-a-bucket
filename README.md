@@ -23,8 +23,13 @@ When a second player joins, a second sling appears across from the first. Either
 - **Unity** — Open [MoonBucket](MoonBucket) in a licensed Unity 6000.7.0f1 Editor. Open [Clearing.unity](MoonBucket/Assets/Clearing.unity) and press Play. The scene starts empty and [MoonGame.cs](MoonBucket/Assets/MoonGame.cs) creates the game at runtime. Use **Moon → Build Windows** for the Unity player. Editor startup was blocked here by a missing license.
 - **Menu** — Use the mouse, the arrow keys or W/S with **Enter**, or a gamepad's D-pad and **A**. **Esc** or **B** goes back.
 - **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
-- **Host** — Choose **Multiplayer**, then **Host a game**. The lobby shows the seed and who is there. Press **Start the night** when your partner has joined, or start alone and let them join later. A notice appears whenever a partner joins or leaves. The host listens only on 127.0.0.1 port 27961.
-- **Join** — Launch a second instance and choose **Multiplayer**, then **Join a game**. You wait in the lobby until the host starts, or go straight into a night that is already running. Each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host. Keep both windows visible. Without a gamepad, switch focus for one-at-a-time testing.
+- **Host** — Choose **Multiplayer**, then **Host a game**. The lobby shows the seed, the address to share and who is there. Press **Start the night** when your partner has joined, or start alone and let them join later. A notice appears whenever a partner joins or leaves.
+- **Join** — Choose **Multiplayer**, then **Join a game**, type the host's address and choose **Join**. Ctrl+V pastes. Add `:port` only if the host uses a port other than 27961.
+- **Two windows on one PC** — Leave the address empty. Each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host.
+
+Both players need the same version. The host's PC may ask to allow the game through Windows Firewall the first time. Allow it, or nobody else can connect. Playing over the internet needs TCP port 27961 forwarded to the host's PC, or a shared VPN. The connection is not encrypted.
+
+The host runs the night. The guest's own movement is predicted and everything else is smoothed, so walking and aiming stay steady on a slow line. The guest's shots, building and lift calls still take one round trip to show. The network code sits behind two small interfaces in [Wire.cs](MoonBucket/Assets/Game/Wire.cs), so another transport can be added beside TCP.
 
 ## Controls
 

@@ -1,47 +1,134 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
-using System.Net;
 using System.Net.Sockets;
 
 namespace Pond
 {
-    // One loopback connection. The guest can only submit controls.
+    // One night shared by two witches. The guest can only submit controls. How the bytes travel
+    // is up to the gate and wire: see Wire.cs.
     public sealed class Link : IDisposable
     {
         public const int Port=27961;
-        public TcpListener server;
-        public TcpClient peer;
+        // Raise this for every release. Players see it when their copies do not match.
+        public const string Version="1.0.0";
+        const uint Magic=0x4e4f4f4d;             // "MOON"
+        const int Manners=5000,Doorstep=8;
+        const byte Hello=1,Welcome=2,Refuse=3,Controls=4,Snapshot=5,Waiting=6;      // Never renumber the first three.
+        const byte Outdated=1,Full=2;
+        // A caller who has not been given the seat: still to say hello, or already turned away.
+        sealed class Caller{public IWire wire;public Stopwatch since=Stopwatch.StartNew();public bool refused;}
+        readonly List<Caller> callers=new List<Caller>();
+        readonly Stopwatch silence=new Stopwatch();
+        IGate gate;
+        IWire peer,joining;
+        bool greeted;
+        uint sequence,heard;
+        public uint ticks;                       // The host's clock, in steps of 1/60 second.
+        public int patience=15000;               // Milliseconds of silence before the other side counts as gone.
         public Orders remote;
         public int received,lobbySeed=-1;     // The host's seed, once a waiting guest hears it.
+        public Glide glide;                      // Set on a guest who wants the lag hidden.
         public bool Connected=>peer!=null;
-        readonly byte[] buffer=new byte[65536];
-        int end;
-        public void Host(int port=Port){
-            server=new TcpListener(IPAddress.Loopback,port);
-            server.Start(1);
-        }
-        public void Join(int port=Port){
-            peer=new TcpClient(AddressFamily.InterNetwork){NoDelay=true};
-            peer.Connect(IPAddress.Loopback,port);
-        }
+        public bool Arrived{get;private set;}    // A guest took the seat and the night has not met her yet.
+        public bool Quiet=>peer!=null && silence.ElapsedMilliseconds>1200;
+        public string Address=>gate?.Address??"";
+        public void Host(IGate at)=>gate=at;
+        public void Join(IWire to){joining=to;silence.Restart();}
         public bool Accept(){
-            if(peer!=null || server==null || !server.Pending())return false;
-            peer=server.AcceptTcpClient();peer.NoDelay=true;
-            return true;
+            Answer();
+            if(!Arrived)return false;
+            Arrived=false;return true;
         }
+        // Meet everyone at the gate without letting any of them hold up the game.
+        public void Answer(){
+            if(gate==null)return;
+            while(callers.Count<Doorstep){
+                var wire=gate.Accept();
+                if(wire==null)break;
+                callers.Add(new Caller{wire=wire});
+            }
+            for(int i=callers.Count-1;i>=0;i--){
+                var c=callers[i];
+                bool gone=c.since.ElapsedMilliseconds>Manners;
+                try{
+                    c.wire.Flush();
+                    byte[] said=gone?null:c.wire.Receive();
+                    if(said!=null && !c.refused){
+                        byte reason=!Matches(said)?Outdated:peer!=null?Full:(byte)0;
+                        if(reason==0){
+                            c.wire.Send(Introduce(Welcome));
+                            peer=c.wire;Arrived=true;remote=new Orders();heard=0;silence.Restart();
+                            callers.RemoveAt(i);continue;
+                        }
+                        // Leave the line open until she hangs up, so the reason is not lost.
+                        c.wire.Send(Pack(Refuse,w=>{w.Write(reason);w.Write(Version);}));c.refused=true;
+                    }
+                }catch(Exception e) when(Broken(e)){gone=true;}
+                if(gone){c.wire.Dispose();callers.RemoveAt(i);}
+            }
+        }
+        public static bool Broken(Exception e)=>e is IOException || e is SocketException || e is ObjectDisposedException || e is InvalidDataException || e is FormatException;
         public void Close(){
-            peer?.Close();peer=null;remote=new Orders();end=0;
+            peer?.Dispose();joining?.Dispose();peer=joining=null;remote=new Orders();Arrived=greeted=false;
         }
-        public void Dispose(){Close();server?.Stop();server=null;}
-        public void Send(byte[] bytes){
-            var s=peer.GetStream();
-            s.Write(bytes,0,bytes.Length);
+        public void Dispose(){
+            Close();foreach(var c in callers)c.wire.Dispose();
+            callers.Clear();gate?.Dispose();gate=null;
+        }
+        // The version is what players read. The mark also catches two builds that forgot to change it:
+        // both sides grow the clearing from a seed, so their rules and layouts must agree.
+        static uint mark;
+        public static uint Mark{get{
+            if(mark!=0)return mark;
+            uint h=2166136261;
+            void Mix(int n){for(int i=0;i<4;i++)h=unchecked((h^(byte)(n>>(8*i)))*16777619);}
+            void Real(float f)=>Mix((int)Math.Round(f*1000));
+            var s=new Night(205);
+            Mix(State(s).Length);
+            foreach(var r in s.g.rocks){Mix(r.x);Mix(r.z);Mix(r.level);Mix(r.ore);Mix(r.hits);}
+            foreach(var k in s.g.knocks){Real(k.at);Mix(k.lane);Mix(k.kind);}
+            foreach(var v in s.g.pads){Real(v.x);Real(v.z);}
+            foreach(int c in Night.TechCosts)Mix(c);
+            foreach(int n in Night.TechNeeds)Mix(n);
+            Mix(House.Fixtures);Mix(Lore.Pages.Length);
+            return mark=h==0?1:h;
+        }}
+        static byte[] Pack(byte kind,Action<BinaryWriter> write)=>Message(w=>{w.Write(kind);write(w);});
+        public static byte[] Introduce(byte kind=Hello,string version=Version,uint? build=null)=>
+            Pack(kind,w=>{w.Write(Magic);w.Write(version);w.Write(build??Mark);});
+        static bool Matches(byte[] hello){
+            using(var r=new BinaryReader(new MemoryStream(hello)))
+                return hello.Length>=10 && r.ReadByte()==Hello && r.ReadUInt32()==Magic && r.ReadString()==Version && r.ReadUInt32()==Mark;
+        }
+        void Greeted(byte[] said){
+            using(var r=new BinaryReader(new MemoryStream(said))){
+                byte kind=said.Length>0?r.ReadByte():(byte)0;
+                if(kind==Welcome){greeted=true;return;}
+                if(kind!=Refuse)throw new LinkException("That host has a different version of the game. You have "+Version+".");
+                if(r.ReadByte()==Full)throw new LinkException("That game already has two witches.");
+                string theirs=r.ReadString();if(theirs.Length>16)theirs=theirs.Substring(0,16);
+                foreach(char c in theirs)if(c<32 || c>126){theirs="?";break;}
+                throw new LinkException(theirs==Version?"You both have "+Version+", but the files differ. Share one download.":
+                    "Versions differ. The host has "+theirs+" and you have "+Version+".");
+            }
+        }
+        // Numbers the guest's controls so the host can say how far it has got.
+        public uint Send(Orders c){
+            var body=Input(c);
+            peer.Send(Pack(Controls,w=>{w.Write(++sequence);w.Write(body);}));
+            return sequence;
+        }
+        public void SendLobby(int seed)=>peer.Send(Pack(Waiting,w=>w.Write(seed)),true);
+        public void Send(Night s){
+            var body=State(s);
+            peer.Send(Pack(Snapshot,w=>{w.Write(ticks);w.Write(heard);w.Write(body);}),true);
         }
         static byte[] Message(Action<BinaryWriter> write){
             using(var ms=new MemoryStream())
             using(var w=new BinaryWriter(ms)){
-                w.Write((ushort)0);write(w);
-                ms.Position=0;w.Write(checked((ushort)ms.Length));
+                write(w);
                 return ms.ToArray();
             }
         }
@@ -52,8 +139,6 @@ namespace Pond
             w.Write(o.research);
         });
         // Told apart from a snapshot by its size.
-        const int LobbySize=6;
-        public static byte[] Lobby(int seed)=>Message(w=>w.Write(seed));
         static float Clamp(float value,float limit)=>float.IsNaN(value)?0:Math.Min(limit,Math.Max(-limit,value));
         void ReadInput(BinaryReader r){
             remote.x=Clamp(r.ReadSingle(),1);remote.z=Clamp(r.ReadSingle(),1);
@@ -94,15 +179,19 @@ namespace Pond
         });
         static void ReadState(BinaryReader r,ref Night s){
             int seed=r.ReadInt32(),round=r.ReadInt32();
+            Need(seed>=0);
             if(s==null || s.g.seed!=seed || s.round!=round)s=new Night(seed,round);
             s.count=r.ReadInt32();s.stone=r.ReadInt32();s.tech=r.ReadInt32();s.carrier=r.ReadInt32();
+            Need(s.count>=1 && s.count<=2 && s.carrier>=-1 && s.carrier<=1);
             s.result=r.ReadInt32();s.next=r.ReadInt32();s.kills=r.ReadInt32();s.spent=r.ReadInt32();
+            Need(s.next>=0 && s.next<=s.g.knocks.Count);
             s.wide=r.ReadBoolean();s.used=r.ReadBoolean();s.cranking=r.ReadBoolean();s.cargo=r.ReadBoolean();s.freight=r.ReadInt32();
             s.time=r.ReadSingle();s.hp=r.ReadSingle();s.ward=r.ReadSingle();s.lift=r.ReadSingle();s.goal=r.ReadSingle();
             s.rise=r.ReadSingle();s.home=r.ReadSingle();s.dwell=r.ReadSingle();s.turnip=Get(r);
             foreach(var seat in s.slings){
                 seat.mount=r.ReadInt32();seat.shots=r.ReadInt32();seat.heading=r.ReadSingle();
                 seat.cool=r.ReadSingle();seat.bolt=r.ReadSingle();seat.beam=Get(r);
+                Need(seat.mount>=-1 && seat.mount<=1);
             }
             foreach(var p in s.players){
                 p.pos=Get(r);p.beam=Get(r);p.yaw=r.ReadSingle();p.pitch=r.ReadSingle();p.cool=r.ReadSingle();
@@ -116,6 +205,7 @@ namespace Pond
             for(int i=0;i<n;i++)s.foes.Add(new Pest{id=r.ReadInt32(),lane=r.ReadInt32(),kind=r.ReadInt32(),
                 z=r.ReadSingle(),hp=r.ReadSingle(),flash=r.ReadSingle(),age=r.ReadSingle(),cast=r.ReadSingle(),fuse=r.ReadSingle(),
                 reinforced=r.ReadBoolean(),summoned=r.ReadBoolean()});
+            foreach(var f in s.foes)Need(f.lane>=0 && f.lane<=1 && f.kind>=0 && f.kind<=Pest.Bird);
             if(r.BaseStream.Length-r.BaseStream.Position>=2*s.players.Length)
                 foreach(var p in s.players){p.chop=r.ReadByte();p.cast=r.ReadByte();}
             if(r.BaseStream.Length-r.BaseStream.Position>=4*s.players.Length)
@@ -123,28 +213,36 @@ namespace Pond
             if(r.BaseStream.Length-r.BaseStream.Position>=4*s.pile.Length)
                 for(int i=0;i<s.pile.Length;i++)s.pile[i]=r.ReadInt32();
         }
+        static void Need(bool ok){if(!ok)throw new InvalidDataException("Unreadable message");}
         public void Pump(ref Night state){
-            var sock=peer.Client;
-            if(sock.Available==0 && sock.Poll(0,SelectMode.SelectRead) && sock.Available==0)
-                throw new EndOfStreamException("Other witch disconnected");
-            while(sock.Available>0){
-                int n=sock.Receive(buffer,end,Math.Min(sock.Available,buffer.Length-end),SocketFlags.None);
-                if(n==0)throw new EndOfStreamException();
-                end+=n;
-                int start=0;
-                while(end-start>=2){
-                    int size=buffer[start]+256*buffer[start+1];
-                    if(size<3 || (server!=null && size!=30))throw new InvalidDataException();
-                    if(end-start<size)break;
-                    using(var r=new BinaryReader(new MemoryStream(buffer,start+2,size-2))){
-                        if(server!=null)ReadInput(r);
-                        else if(size==LobbySize)lobbySeed=r.ReadInt32();
-                        else ReadState(r,ref state);
-                    }
-                    received++;start+=size;
-                }
-                if(start>0){Buffer.BlockCopy(buffer,start,buffer,0,end-start);end-=start;}
+            if(joining!=null){
+                if(!joining.Open)return;
+                joining.Send(Introduce());
+                peer=joining;joining=null;silence.Restart();
             }
+            if(peer==null)return;
+            peer.Flush();
+            for(byte[] m;(m=peer.Receive())!=null;){
+                silence.Restart();
+                if(gate==null && !greeted){Greeted(m);continue;}
+                Need(m.Length>=5);
+                using(var r=new BinaryReader(new MemoryStream(m))){
+                    byte kind=r.ReadByte();
+                    if(gate!=null){
+                        Need(kind==Controls && m.Length==33);
+                        heard=r.ReadUInt32();ReadInput(r);
+                    }else if(kind==Waiting)lobbySeed=r.ReadInt32();
+                    else{
+                        Need(kind==Snapshot);
+                        uint clock=r.ReadUInt32(),ack=r.ReadUInt32();
+                        ReadState(r,ref state);
+                        glide?.Capture(state,1,clock,ack);
+                    }
+                }
+                received++;
+            }
+            if(silence.ElapsedMilliseconds>patience)
+                throw new LinkException(gate==null?"The host stopped answering.":"The other witch stopped answering.");
         }
     }
 }

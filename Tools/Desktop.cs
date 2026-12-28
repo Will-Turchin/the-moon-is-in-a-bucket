@@ -32,6 +32,7 @@ partial class Desktop : View
     [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern void SetConfigFlags(uint flags);
     [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int GetScreenWidth();
     [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int GetScreenHeight();
+    [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern IntPtr GetClipboardText();
     [StructLayout(LayoutKind.Sequential)]struct Mouse{public float x,y;}
     static V Flip(V p)=>P(p.x,p.y,-p.z);
     static uint Color(int c)=>0xff000000u | (uint)((c>>16)|(c&0xff00)|((c&255)<<16));
@@ -42,7 +43,7 @@ partial class Desktop : View
         Mouse d=GetMouseDelta(),m=GetMousePosition();int ch=GetCharPressed();
         return new Keys{controller=Key('P'),confirm=Key(257)||Key(335)||Key(32),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U')||Key(257),
             techMove=Key(262)?6:Key(263)?-6:(Key(264)?1:0)-(Key(265)?1:0),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,roll=Key('N'),
-            back=Key(259),digit=ch>=48 && ch<=57?ch-47:0,
+            back=Key(259),typed=(char)ch,paste=Held(341)+Held(345)>0 && Key('V')?Marshal.PtrToStringAnsi(GetClipboardText()):null,digit=ch>=48 && ch<=57?ch-47:0,
             focus=IsWindowFocused()!=0,click=IsMouseButtonPressed(0)!=0,dx=d.x*.15f,dy=-d.y*.15f,
             controls=new Orders{x=Held('D')-Held('A'),z=Held('W')-Held('S'),jump=Key(32),attack=IsMouseButtonDown(0)!=0,
                 build=Key('B'),use=Key('E'),upgrade=Key('U'),crank=Held('F')==1,drop=Key('Q')}};
@@ -51,7 +52,7 @@ partial class Desktop : View
     public void Draw(Play app,int shot=-1){
         scale=Math.Min(GetScreenWidth()/1152f,GetScreenHeight()/720f);
         ox=(GetScreenWidth()-1152*scale)/2;oy=(GetScreenHeight()-720*scale)/2;
-        if(audio){
+        if(audio && !app.entering){
             if(app.toggleMusic||Key('K'))score.MusicOff=!score.MusicOff;
             if(app.toggleSound||Key('M')){muted=!muted;SetMasterVolume(muted?0:1);}
         }
@@ -219,10 +220,10 @@ partial class Desktop : View
             game.menu.Open(TitleMenu.Page.Solo,1);game.menu.editing=true;game.menu.cursor=3;Shot(301,game);
             game.menu.Open(TitleMenu.Page.Multiplayer);Shot(302,game);
             game.menu.Open(TitleMenu.Page.Settings);Shot(303,game);game.menu.Open(TitleMenu.Page.Quit);Shot(304,game);
-            game.Open(false,port);Shot(305,game);
-            guest.Open(true,port);Run(20);Shot(306,game);Shot(307,guest);
+            game.HostAt(()=>new TcpGate(port,false));Shot(305,game);
+            guest.Start(true,port);Run(20);Shot(306,game);Shot(307,guest);
             guest.LeaveLobby();Run(20);Shot(308,game);
-            game.Begin();Run(20);guest.Open(true,port);Run(20);Shot(309,game);
+            game.Begin();Run(20);guest.Start(true,port);Run(20);Shot(309,game);
             guest.LeaveLobby();Run(20);Shot(310,game);
         }
         view.Release();CloseWindow();
@@ -240,7 +241,7 @@ partial class Desktop : View
         using(var game=new Play()){
             Desktop view=new Desktop(!smoke||Array.IndexOf(args,"--audio")>=0);bool locked=false;
             if(review)game.seed=205;
-            game.cinematics=true;
+            game.cinematics=true;game.smooth=true;
             int n=0;
             while(!game.quit&&WindowShouldClose()==0){
                 // Exercise both audio backends' shared state changes without

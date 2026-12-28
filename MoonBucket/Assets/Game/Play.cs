@@ -9,9 +9,10 @@ namespace Pond
         public bool confirm,roll,replay,menu,help,back,focus,click,controller,techPage,techBuy;
         public int techMove,padEdge;
         public int digit;
+        public char typed;public string paste;     // For the address page.
     }
 
-    public sealed class Play : IDisposable
+    public sealed partial class Play : IDisposable
     {
         public Night s;
         public Pad pad=new Pad();
@@ -101,43 +102,29 @@ namespace Pond
         Orders local;
         public void Dispose(){CloseSession();pad.Release();}
         void CloseSession(){link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();solo=false;noticeTime=0;round=0;clock=0;menu.Open(TitleMenu.Page.Main);}
-        // Host or join, then wait in the lobby. A guest leaves it when the first snapshot arrives.
-        public void Open(bool guest,int port=Link.Port){
-            CloseSession();
-            link=new Link();me=guest?1:0;
-            try{
-                if(guest)link.Join(port);else link.Host(port);
-                status="";menu.Open(TitleMenu.Page.Lobby);
-            }catch(Exception ex){
-                CloseSession();menu.Open(TitleMenu.Page.Multiplayer,guest?1:0);
-                status=!(ex is System.Net.Sockets.SocketException)?ex.Message:guest?"No host on localhost. Start a host first.":"Port "+port+" in use. Try joining.";
-            }
-        }
-        // Skips the lobby.
-        public void Start(bool guest,int port=Link.Port){Open(guest,port);if(!guest && link!=null)Begin();}
-        public void Solo(){CloseSession();link=new Link();me=0;solo=true;status="";Begin();}
         public void LeaveLobby(){CloseSession();status="";}
         public void Begin(){
             s=new Night(seed);if(link.Connected)s.Join();
             eye=s.players[0].Eye;dir=V.Aim(0);opening=cinematics?0:-1;
         }
         void Notify(string text,int color){notice=text;noticeColor=color;noticeTime=5;}
-        // The lobby's half of the connection. A joining guest hears the seed until the night starts.
+        // The lobby's half of the connection. A joining guest hears the seed until the night starts,
+        // and says something back so the host does not take the silence for a dead line.
         void Wait(float dt){
             try{
                 if(me==0 && link.Accept()){beat=0;Notify("Your partner joined",View.Mint);}
-                if(!link.Connected)return;
                 link.Pump(ref s);
-                if(me==0 && (beat-=dt)<=0){beat=.2f;link.Send(Link.Lobby(seed));}
-            }catch(Exception ex) when(Dropped(ex)){
-                if(me==1){CloseSession();menu.Open(TitleMenu.Page.Multiplayer,1);status="The host closed the lobby.";}
-                else{link.Close();Notify("Your partner left",View.Pink);}
-            }
+                if(me==1 && HostSeed>=0)status="";
+                if(link.Connected && (me==0 || HostSeed>=0) && (beat-=dt)<=0){
+                    beat=.2f;
+                    if(me==0)link.SendLobby(seed);else link.Send(new Orders());
+                }
+            }catch(Exception ex) when(Link.Broken(ex)){Lost(ex);}
         }
-        static bool Dropped(Exception ex)=>ex is System.IO.IOException || ex is System.Net.Sockets.SocketException || ex is ObjectDisposedException || ex is System.IO.InvalidDataException;
         public void Frame(Keys k,float dt){
             toggleSound=toggleMusic=false;
             bool hadPad=pad.active;
+            if(entering && !pad.active)k.controller=false;     // P may be part of a computer's name.
             bool mapped=pad.Poll(ref k,dt);
             if(hadPad && pad.missing && s!=null)pause=true;
             noticeTime-=dt;
@@ -230,8 +217,9 @@ namespace Pond
             failedTime-=dt;fullPulse-=dt;bankPulse-=dt;missPulse-=dt;
             try{
                 if(me==0 && link.Accept()){s.Join();Notify("Your partner joined",View.Mint);}
-                if(link.Connected)link.Pump(ref s);
+                link.Pump(ref s);
                 if(s==null)return;
+                link.glide?.Advance(dt);link.glide?.Apply(s,me);
                 if(round!=s.round){
                     moved=cast=mined=fired=false;failedTime=fullPulse=bankPulse=missPulse=0;
                     if(round!=0)help=researchPage=false;
@@ -259,7 +247,7 @@ namespace Pond
                 if(c.use && s.Seat(me)==null)Study(House.Target(s,s.players[me].Eye,V.Aim(yaw,pitch)));
                 c.yaw=yaw;c.pitch=pitch;
                 if(me==1 && skip && s.time==0)c.jump=true;
-                if(me==1)link.Send(Link.Input(c));
+                if(me==1){uint n=link.Send(c);link.glide?.Push(n,c,dt);link.glide?.Apply(s,me);}
                 else{
                     if(c.research==0)c.research=local.research;
                     c.jump|=local.jump;c.use|=local.use;c.drop|=local.drop;c.upgrade|=local.upgrade;c.build|=local.build;
@@ -268,12 +256,12 @@ namespace Pond
                     const float step=1f/60;
                     bool changed=false;
                     while(clock>=step){
-                        clock-=step;changed=true;
+                        clock-=step;changed=true;link.ticks++;
                         if(Opening)continue;
                         s.Tick(local,link.remote,step);
                         local.Consume();link.remote.Consume();
                     }
-                    if(changed && link.Connected)link.Send(Link.State(s));
+                    if(changed && link.Connected)link.Send(s);
                 }
                 var hero=s.players[me];
                 moved|=c.x!=0||c.z!=0;
@@ -292,10 +280,7 @@ namespace Pond
                 if(s.result==1){
                     eye=new V(6,2,-8);dir=(new V(0,1.6f+12*s.rise,0)-eye).Unit;
                 }
-            }catch(Exception ex) when(Dropped(ex)){
-                if(me==1){CloseSession();status="Host disconnected.";}
-                else{link.Close();s.Disconnect();Notify("Your partner left",View.Pink);}
-            }
+            }catch(Exception ex) when(Link.Broken(ex)){Lost(ex);}
         }
     }
 }

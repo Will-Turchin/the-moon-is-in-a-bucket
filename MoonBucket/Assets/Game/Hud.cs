@@ -277,6 +277,7 @@ namespace Pond
             if(app.s==null)Menu(app);
             Notice(app);
             if(app.s==null || app.Filming)return;
+            LinkNotes(app);
             var s=app.s;var g=s.g;var p=s.players[app.me];
             int t=(int)s.time;
             string title=t<34?"PREPARE":t<153 || (t<178 && s.foes.Count>0)?"FIRST KNOCK":

@@ -21,6 +21,14 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 **Still to playtest** — The bots follow scripts, use precise aim and spend some time waiting for the planned handoff. They establish that both strategies work. They cannot tell us whether people choose them naturally or spend about 80% of a run independently. Physical gamepad use, simultaneous human controls and real-time network feel remain untested.
 
+## Network checks
+
+- [Tests/LinkChecks.cs](Tests/LinkChecks.cs) runs with Checks.cs, or alone with `Play\Pair.exe link`. It covers a different version, a different build of the same version, nonsense and silent callers, a third witch, leaving, rejoining, a host that goes silent, and refused, unknown, malformed and unanswered addresses. No frame waits for the network.
+- A reader that stops reading never holds up the sender, and gets the newest snapshot once it resumes.
+- A delayed in-memory transport compares the guest's screen with and without smoothing at up to 200 ms round trip. Her own steps show in the same frame, steady running stays even, and both sides agree once everyone stops. At 160 ms, 12 of 12 shots aimed at a songbird land, against none without smoothing.
+- Two copies of the Windows player on one PC joined through its LAN address. Two separate PCs, a firewall prompt and a real internet connection have not been tested.
+- The paired traces are the same before and after the network rewrite.
+
 ## House checks
 
 - [Tests/HouseChecks.cs](Tests/HouseChecks.cs) runs as part of Checks.cs. On four seeds it floods every place a witch can stand: the shut door keeps her out, the open one leads to the loft and all but the hidden room, and every fixture and page comes within reach once the bookcase and trunk are open. There is a way back out from the loft and the hidden room.
