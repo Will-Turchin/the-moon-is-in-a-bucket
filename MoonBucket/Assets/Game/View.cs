@@ -575,6 +575,7 @@ namespace Pond {
                 if(Abs(r.Pos.y-eye.y)<8 && s.rock[s.g.Tile(r.x,r.z,r.level)]>0)Illuminate(r.Pos.Up(1.54f),5.6f,r.Color);
             }
             if(film==3 && take is Siege siege)siege.StageLights(clock-100-take.start/(float)Reel.Fps);
+            if(film==3 && take is LitTake lit)lit.Lights(clock-100-take.start/(float)Reel.Fps);
             Dim();
             Light(eye,lights,Moonlight());
             Layer(0);
