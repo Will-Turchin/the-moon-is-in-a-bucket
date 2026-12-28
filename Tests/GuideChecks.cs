@@ -9,7 +9,7 @@ partial class Desktop
         SetTraceLogLevel(7);SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Guided night review");
         var view=new Desktop();
         GuideChecks.Look=(game,n)=>{
-            for(float end=view.clock+.4f;view.clock<end;)view.Draw(game);
+            for(int i=0;i<24;i++)view.Draw(game);     // A paused night stops the view clock.
             view.Draw(game,n);
         };
         GuideChecks.Run(only);
