@@ -81,7 +81,7 @@ namespace Pond
         public static readonly string[] TechNames={"Reinforced Wicker","Rooted Posts","Broad Arc","Quick Release","Deep Ward","Warden's Vessel","Deep Satchel","Quick Bank","Tempered Pick","Vein Sense","Counterweight","Winch Gears","Slingwright's Bench","Warded Wicker","Deep Store","Winch Alarm","Moonsteel Pick","Deep Bore","Homing Lift"};
         public static readonly int[] TechCosts={8,10,10,12,8,12,8,10,8,8,10,10,14,14,12,14,14,12,10};
         public static readonly string[] TechInfo={
-            "Every forest spirit wears down your gates more slowly.",
+            "Every forest spirit does less than a third of its usual damage to your gates.",
             "Stumps hit your gates far less hard. Stacks with Reinforced Wicker.",
             "A wider arc lets an unattended sling watch both lanes.",
             "Unattended slings reload faster.",
@@ -104,6 +104,7 @@ namespace Pond
         public static readonly int[] TechCrossA={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3,1,6,10,8,9,-1};
         public static readonly int[] TechCrossB={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,4,1,3,4,10,-1};
         public const float Finish=320, MaxHp=200;
+        public const float WickerWear=.3f;      // Gate damage that gets past Reinforced Wicker.
         public const int Homing=18;             // Only matters with two witches.
         public const float ReturnDelay=2.5f;    // Time to step on before the lift heads home.
         public Grove g;
@@ -466,7 +467,7 @@ namespace Pond
         void Burst(int gate){
             if(gate<0){if(ward<=0)hp=Math.Max(0,hp-Pest.MoonBurst);return;}
             float before=gates[gate];
-            gates[gate]=Math.Max(0,before-Pest.GateBurst*(HasTech(0)?.65f:1)*(ward>0&&HasTech(13)?.55f:1));
+            gates[gate]=Math.Max(0,before-Pest.GateBurst*(HasTech(0)?WickerWear:1)*(ward>0&&HasTech(13)?.55f:1));
             if(before>0&&gates[gate]<=0&&HasTech(14))stone++;
         }
         public void Tick(Orders a,Orders b,float dt){
@@ -543,7 +544,7 @@ namespace Pond
                     if(gates[k]>0 && f.z>=stop && dest<=stop){
                         dest=stop;blocked=k;
                         if(toad)continue;
-                float gateDamage=(f.kind==2?48:9)*(HasTech(0) ? .65f : 1)*(f.kind==2&&HasTech(1) ? .55f : 1)*(ward>0&&HasTech(13) ? .55f : 1);
+                float gateDamage=(f.kind==2?48:9)*(HasTech(0) ? WickerWear : 1)*(f.kind==2&&HasTech(1) ? .55f : 1)*(ward>0&&HasTech(13) ? .55f : 1);
                         float before=gates[k];gates[k]=Math.Max(0,gates[k]-dt*gateDamage);
                         if(before>0&&gates[k]<=0&&HasTech(14))stone++;
                     }
