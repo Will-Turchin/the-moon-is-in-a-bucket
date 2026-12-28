@@ -90,7 +90,7 @@ namespace Pond {
             Stamp("DoorL",Home.Move(-1.06f,House.Floor,4.9f).Spin(swing));
             Stamp("DoorR",Home.Move(1.06f,House.Floor,4.9f).Spin(-swing));
             // Seen through the doorway or from inside.
-            if(!indoors && (ajar[House.Door]<=0 || film!=0 || eye.z<House.At.z+4) && !scoping)return;
+            if(!indoors && (ajar[House.Door]<=0 || !Live || eye.z<House.At.z+4) && !scoping)return;
             if(scoping)return;
             Stamp("Rooms",Home);Stamp("Parlour",Home);
             float t=clock;

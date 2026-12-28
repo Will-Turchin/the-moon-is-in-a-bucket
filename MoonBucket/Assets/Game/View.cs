@@ -60,7 +60,7 @@ namespace Pond {
             Illuminate(p,Abs(power),P(Linear(c.x),Linear(c.y),Linear(c.z)),0);
         }
         void Illuminate(V p,float reach,V c,int berth){
-            float d=(eye-p).Len;
+            float d=((film==3?gaze:eye)-p).Len;
             if(d>=distances[Lamps-1])return;
             int i=Lamps-1;
             for(;i>0 && distances[i-1]>d;i--){
@@ -139,7 +139,7 @@ namespace Pond {
                         for(int j=2;j<16;j++)Beam("WispRay",a+d*j,a+d*(j+.35f),.017f);
                     }
                 }
-                if(seat.bolt>0 && film==0)Spell(baseP,seat.beam,seat.bolt/.16f);
+                if(seat.bolt>0 && Live)Spell(baseP,seat.beam,seat.bolt/.16f);
                 Shadow(seat.pos,1.91f,1.91f);
             }
             // Spirits hold still while the night does.
@@ -259,7 +259,7 @@ namespace Pond {
             Stamp("Finch",bird);
             Stamp("WingL",bird.Move(-.29f,.05f,0).Roll(-flap));
             Stamp("WingR",bird.Move(.29f,.05f,0).Roll(flap));
-            if(film==0)Shadow(bird.p.Flat,1.1f,.69f);
+            if(Live)Shadow(bird.p.Flat,1.1f,.69f);
             Halo(bird.p,.96f,4);
         }
         // One forest spirit. Cheer throws its arms up for the dance.
@@ -453,13 +453,13 @@ namespace Pond {
         }
         // Raise lifts both arms overhead. Point is then the staff's lean from upright.
         void GoblinModel(Pose m,int i,Goblin b,bool carrying,float raise=0,float point=0){
-            bool mounted=film==0 && active.Seat(i)!=null;
-            bool crank=film==0 && active.cranking && (b.pos-Grove.Winch).Len<2.35f;
-            var action=film==0 && !mounted && !crank && !carrying?Motion.Current(b):default;
-            float walk=moving[i]*S(stride[i]),jump=film==0?air[i]:0,dip=film==0?Landing(i):0;
+            bool mounted=Live && active.Seat(i)!=null;
+            bool crank=Live && active.cranking && (b.pos-Grove.Winch).Len<2.35f;
+            var action=Live && raise==0 && !mounted && !crank && !carrying?Motion.Current(b):default;
+            float walk=moving[i]*S(stride[i]),jump=Live?air[i]:0,dip=Live?Landing(i):0;
             float tuck=jump*Sat(.5f+b.verticalSpeed/12);
             float bob=.016f*S(clock*2.8f)+.046f*walk*walk-.077f*dip-.036f*action.drive;
-            bool mining=film==0 && !carrying && !mounted && !crank && raise==0 && b.pos.y< -6;
+            bool mining=Live && !carrying && !mounted && !crank && raise==0 && b.pos.y< -6;
             float twist=6*walk+(mining?action.turn*.91f:action.roll*.43f-16*action.drive);
             var body=m.Move(.036f*walk,.776f+bob,.062f*action.drive).Spin(twist)
                 .Roll(4*walk+(mining?-.18f*action.turn:.11f*action.roll)).Tilt(6*moving[i]+8*dip+7*action.drive);
@@ -554,8 +554,8 @@ namespace Pond {
             }
         }
         public void Scene(Play app){
-            bool menu=app.s==null;Night s=app.s??title;int me=menu?0:app.me;
-            Events(s,me,!menu && (app.help || app.pause));
+            bool menu=app.s==null;Night s=app.s??title;int me=menu?0:film==3?(take.Pov<0?-9:take.Pov):app.me;
+            if(film!=3)Events(s,me,!menu && (app.help || app.pause));
             glow.Clear();Dark();
             for(int k=0;k<s.count;k++)Illuminate(s.slings[k].pos.Up(1.49f),-3.68f);
             foreach(var fire in eye.y< -5?below:fires){
@@ -585,7 +585,7 @@ namespace Pond {
                 Company(s);
             }
             if(film!=0)Actors(s);
-            for(int i=0;!menu && film==0 && i<s.count;i++){
+            for(int i=0;!menu && (film==0 || film==3 && (take.Cast || i==me)) && i<s.count;i++){
                 Goblin b=s.players[i];
                 if(i!=me || s.result==1){
                     V feet=s.Seat(i)!=null?s.Seat(i).pos-V.Aim(b.yaw)*.77f:b.pos;
@@ -601,7 +601,7 @@ namespace Pond {
                     else Spell(from,b.beam,b.spark/.13f,Fit(DeepWard)>0?"Wisp":"Spark",Fit(Vessel)>0?1.6f:1,Fit(DeepWard)>0?4:2);
                 }
             }
-            if(film==0 && !s.used && s.carrier!=me && Visible(s.turnip,2)){
+            if(Live && !s.used && s.carrier!=me && Visible(s.turnip,2)){
                 V p=s.turnip.Up(.72f);
                 if(s.carrier>=0)p+=V.Aim(s.players[s.carrier].yaw+26)*.718f;
                 Turnip(Pose.At(p,s.carrier>=0?s.players[s.carrier].yaw:clock*16).Scale(s.carrier>=0?.81f:1));Halo(p,1.57f,2);
@@ -625,7 +625,7 @@ namespace Pond {
                 }
             }
             Layer(1);DrawProps(glow);glow.Clear();
-            if(!menu && film==0 && s.result==0 && !app.Rapt){
+            if(!menu && (film==0 || film==3 && me>=0) && s.result==0 && !app.Rapt){
                 Layer(2);Hands(s,me);
                 Layer(3);DrawProps(glow);
             }

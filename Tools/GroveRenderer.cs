@@ -168,6 +168,7 @@ partial class Desktop {
 #if REEL
         RecordCue(id,volume,pitch,pan);
 #endif
+        if(Rolling){Heard(id,volume,pitch,pan);return;}
         if(audio && clips.TryGetValue(id,out var pool)){
             var s=pool[0];
             foreach(var voice in pool)if(IsSoundPlaying(voice)==0){s=voice;break;}

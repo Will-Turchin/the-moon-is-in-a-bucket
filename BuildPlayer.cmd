@@ -15,6 +15,6 @@ if not exist "%CSC%" (
 if not exist Play\Data mkdir Play\Data
 for %%E in (bytes txt ogg) do copy /y MoonBucket\Assets\Resources\Grove\*.%%E Play\Data\ >nul
 set "WIN=%FLAGS% -platform:x64 -r:%FX%\mscorlib.dll -r:%FX%\System.dll -r:%FX%\System.Core.dll"
-"%MONO%" "%CSC%" %WIN% -target:winexe -out:Play\MoonBucket.exe %COMMON% Tools\Desktop.cs Tools\GroveRenderer.cs
+"%MONO%" "%CSC%" %WIN% -target:winexe -out:Play\MoonBucket.exe %COMMON% Tools\Desktop.cs Tools\GroveRenderer.cs Tools\TrailerPlayer.cs
 if errorlevel 1 exit /b %ERRORLEVEL%
 echo PASS Windows player build
