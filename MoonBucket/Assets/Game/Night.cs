@@ -88,7 +88,7 @@ namespace Pond
             "The turnip ward protects the bucket for longer.",
             "Stretches the turnip ward further still.",
             "Carry more Witchstone before returning to the lift.",
-            "Bank your bag from any corner of the lift deck, not just near the middle.",
+            "Bank, call and send from up to 10 m away. Stone waits on the floor if the lift is gone.",
             "Hit ore twice as hard and ride the lift down to B2, Jade Galleries.",
             "The mine map shows the color and value of every gem.",
             "The lift moves faster, up and down.",
@@ -154,6 +154,13 @@ namespace Pond
             return (need<0||HasTech(need))&&(a<0||(HasTech(a)&&HasTech(b)));
         }
         public int freight;
+        // Quick Bank: stone set down on each mine floor while the lift is elsewhere. It loads when the lift docks there.
+        public readonly int[] pile=new int[Grove.Levels];
+        public const float QuickReach=10;
+        bool Quick(Goblin p)=>HasTech(7) && Grove.Level(p.pos.y)>0;
+        public float BankReach(Goblin p)=>Quick(p)?QuickReach:2.7f;
+        // Calling and sending only. Riding always means standing beside the deck.
+        public float CallReach(Goblin p)=>Quick(p)?QuickReach:3.65f;
         public float Pull=>1f/(1f+.5f*Math.Max(0,freight/(float)Pack-1.5f));
         public int PackSize=>HasTech(6)?18:Pack;
         public float Arc=>wide||HasTech(2)?57:19;
@@ -271,17 +278,16 @@ namespace Pond
                 if(o.kind!=Pest.Bird && foes.Contains(o) && (o.Target(g)-at).Len<Pest.BurstReach)Damage(o,Pest.SporeHit);
         }
         public void Bank(Goblin p){
-            bool atDock=(p.pos.Flat-Grove.Dock).Len<2.7f;
-            bool onDeck=HasTech(7)&&OnDeck(p.pos)&&Math.Abs(p.pos.y-lift)<.12f;
-            if(p.bag<=0 || p.riding || !(atDock||onDeck))return;
+            if(p.bag<=0 || p.riding || (p.pos.Flat-Grove.Dock).Len>=BankReach(p))return;
             float floor=Grove.Level(p.pos.y)*Grove.Depth;
             if(floor==0)stone+=p.bag;
             else if(!Moving && lift==floor)freight+=p.bag;
+            else if(HasTech(7))pile[Grove.Level(floor)-1]+=p.bag;
             else return;
             p.bag=0;
         }
         public bool CanSend(Goblin p)=>freight>0 && !Moving && lift<0 &&
-            Grove.Level(p.pos.y)*Grove.Depth==lift && (p.pos.Flat-Grove.Dock).Len<3.65f;
+            Grove.Level(p.pos.y)*Grove.Depth==lift && (p.pos.Flat-Grove.Dock).Len<CallReach(p);
         void Depart(float destination,Goblin sender=null){
             for(int j=0;j<count;j++){
                 var b=players[j];
@@ -335,8 +341,8 @@ namespace Pond
             if(!used && carrier<0 && !cargo && (p.pos-turnip).Len<2.45f){
                 carrier=id;turnip=p.pos;return;
             }
-            if((p.pos.Flat-Grove.Dock).Len<3.65f && !Moving){
-                float floor=Grove.Level(p.pos.y)*Grove.Depth;
+            float floor=Grove.Level(p.pos.y)*Grove.Depth;
+            if((p.pos.Flat-Grove.Dock).Len<(lift!=floor?CallReach(p):3.65f) && !Moving){
                 if(lift!=floor)Depart(floor);
                 else {
                     int level=Grove.Level(floor);
@@ -487,6 +493,7 @@ namespace Pond
                     p.riding=Moving;
                 }
                 if(lift==0){stone+=freight;freight=0;}
+                else if(!Moving){int k=Grove.Level(lift)-1;freight+=pile[k];pile[k]=0;}
                 if(cargo){turnip.y=lift;cargo=Moving;}
             }
             if(Returning){

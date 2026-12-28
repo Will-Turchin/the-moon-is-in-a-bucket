@@ -87,6 +87,7 @@ namespace Pond
             // Optional tail keeps the older snapshot layout intact.
             foreach(var p in s.players){w.Write(p.chop);w.Write(p.cast);}
             foreach(var p in s.players)w.Write(p.carryPose);
+            foreach(int n in s.pile)w.Write(n);
         });
         static void ReadState(BinaryReader r,ref Night s){
             int seed=r.ReadInt32(),round=r.ReadInt32();
@@ -116,6 +117,8 @@ namespace Pond
                 foreach(var p in s.players){p.chop=r.ReadByte();p.cast=r.ReadByte();}
             if(r.BaseStream.Length-r.BaseStream.Position>=4*s.players.Length)
                 foreach(var p in s.players)p.carryPose=r.ReadSingle();
+            if(r.BaseStream.Length-r.BaseStream.Position>=4*s.pile.Length)
+                for(int i=0;i<s.pile.Length;i++)s.pile[i]=r.ReadInt32();
         }
         public void Pump(ref Night state){
             var sock=peer.Client;

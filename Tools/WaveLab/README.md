@@ -34,7 +34,7 @@ Every round calls `Night.Tick`, the game's own rules, at the game's 60 steps per
 `--upgrades` plays the same seeds with and without each upgrade. It tests each one **early**, with only what it needs, and **late**, with everything that does not build on it.
 
 - **upgrade-fights.csv** has damage saved in every wave and crew, with outer gates, 8 spare stone and a turnip used at the first damage. `applies` is no when the crew cannot use the upgrade.
-- **upgrade-mining.csv** has stone banked after 60, 120, 200 and 300 seconds by a simulated miner who walks, digs, banks and sends the lift through the real controls. The miner takes the best paying seam for the time it costs and works the floors in the best order for the kit.
+- **upgrade-mining.csv** has stone banked after 60, 120, 200 and 300 seconds by a simulated miner who walks, digs, banks and sends the lift through the real controls. The miner takes the best paying seam for the time it costs and works the floors in the best order for the kit. With Quick Bank the miner deposits, calls and sends from as far off as the rules allow. They also use the best of three habits: wait for the lift, call it and go back to digging, or do that and break off to send it once it has loaded.
 
 ## What is assumed
 

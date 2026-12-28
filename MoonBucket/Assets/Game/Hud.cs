@@ -169,7 +169,10 @@ namespace Pond
             if(s.freight>0 || p.riding || (p.pos.Flat-Grove.Dock).Len<4)
                 CartGauge(s,p.pos.y< -6 || p.bag>0?177:101);
             if(p.pos.y>=-6&&p.bag==0)return;
-            if(!p.riding&&p.pos.y< -6)Caption(26,148,Grove.Floor[Grove.Level(p.pos.y)],18,Blue);
+            if(!p.riding&&p.pos.y< -6){
+                int waiting=s.pile[Grove.Level(p.pos.y)-1];
+                Caption(26,148,Grove.Floor[Grove.Level(p.pos.y)]+(waiting>0?"   "+waiting+" waiting for the lift":""),18,Blue);
+            }
             bool full=p.bag>=s.PackSize;
             int tint=full?Gold:Ore;
             Satchel(42,119,tint);
@@ -234,10 +237,11 @@ namespace Pond
                 if(s.Returning)
                     Caption(790,270,"Returns to "+Grove.Floor[Grove.Level(s.home)]+(s.DeckBusy?" when clear":" in "+Ceiling(s.dwell)),18,Mint,true);
             }
+            else if(mine && dock<s.CallReach(p) && !s.Moving && s.lift!=floor)Action(lift,use,"Call lift",Blue);
             if(carry)return;
             if(mine){
                 bool full=p.bag>=s.PackSize;
-                if(!nearLift && p.bag>0)Guide(lift,"Deposit",Blue,full);
+                if(!nearLift && dock>=s.BankReach(p) && p.bag>0)Guide(lift,"Deposit",Blue,full);
                 int i=s.Face(p.Eye,app.dir);
                 if(i<0){
                     if(app.missPulse>0)Caption(576,399,"Aim at a seam",18,Pink,true);

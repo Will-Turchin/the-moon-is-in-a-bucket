@@ -14,20 +14,26 @@ namespace WaveLab
         readonly Night s;readonly Goblin p;
         readonly bool crank;readonly int[] plan;readonly float[] marks;readonly Haul[] hauls;int mark;
         float clock,movingTime,wardTime,dry=-1;int gems,trips;
+        readonly int habit;
         static readonly V Wait=new V(0,0,2.4f);      // Clear of the shaft, close enough to bank and call the lift.
 
-        Miner(Night s,bool crank,int[] plan,float[] marks){this.s=s;p=s.players[0];this.crank=crank;this.plan=plan;this.marks=marks;hauls=new Haul[marks.Length];}
+        Miner(Night s,bool crank,int[] plan,int habit,float[] marks){this.habit=habit;this.s=s;p=s.players[0];this.crank=crank;this.plan=plan;this.marks=marks;hauls=new Haul[marks.Length];}
 
         // Floors in the order worked. A negative floor is left after one load, enough to unlock B3.
         public static readonly int[][] Plans={new[]{1},new[]{1,2},new[]{2,1},new[]{1,2,3},new[]{1,-2,3,2},new[]{-2,3,2,1},new[]{2,3,1}};
 
+        // Quick Bank leaves a choice when the stone is ready and the lift is not: wait for it, call it and go back to
+        // digging, or do that and also drop everything to send it once it has loaded. Without the upgrade only waiting works.
+        public const int Patient=0,Busy=1,Watchful=2;
+        public static int Habits(int tech)=>(tech&1<<7)!=0?3:1;
+
         // Digs from the start of the night and reports at each of the marked times. The caller picks the plan that suits the kit.
-        public static Haul[] Dig(Night prepared,int tech,bool pair,bool crank,int[] plan,float[] marks){
+        public static Haul[] Dig(Night prepared,int tech,bool pair,bool crank,int[] plan,int habit,float[] marks){
             var s=Sim.Clone(prepared);
             if(pair)s.Join();
             s.tech=tech;s.wide=s.HasTech(2);s.stone=0;s.next=s.g.knocks.Count;
             if(pair)s.players[1].pos=Grove.Winch+new V(1.2f,0,0);
-            var m=new Miner(s,crank,plan,marks);
+            var m=new Miner(s,crank,plan,habit,marks);
             try{m.Work();}catch(TimeoutException){}
             return m.hauls;
         }
@@ -42,17 +48,17 @@ namespace WaveLab
             s.Tick(o,new Orders{crank=crank},Step);clock+=Step;
         }
         int Level=>Grove.Level(p.pos.y);
-        void Walk(V to){
-            for(int i=0;(to-p.pos).Flat.Len>.12f;i++){
+        void Walk(V to,Func<bool> done=null){
+            for(int i=0;(to-p.pos).Flat.Len>.12f && (done==null || !done());i++){
                 if(i>1500)throw new Exception("miner stuck on seed "+s.g.seed+" floor "+Level+" at "+p.pos.x+","+p.pos.z+" going to "+to.x+","+to.z);
                 Tick(new Orders{yaw=(to-p.pos).Flat.Yaw,z=1});
             }
         }
-        void Home(){
+        void Home(Func<bool> done=null){
             var start=(Grove.X(p.pos),Grove.Z(p.pos));
             Reach((0,0),Level,out var toward);         // Links from every cell back to the shaft.
-            for(var c=start;c!=(0,0);){c=toward[c];Walk(Centre(c,Level));}
-            Walk(Post(Level));
+            for(var c=start;c!=(0,0);){c=toward[c];Walk(Centre(c,Level),done);}
+            Walk(Post(Level),done);
         }
         V Post(int level)=>Grove.Dock.Up(level*Grove.Depth)+Wait;
         V Centre((int x,int z) c,int level)=>c.x==0 && c.z==0?Post(level):Grove.Cell(c.x,c.z,level);
@@ -66,7 +72,8 @@ namespace WaveLab
                     // The lift only climbs to the clearing, so going up a floor means going round.
                     Board();Ride(new Orders{use=true});Ride(new Orders{use=true});
                 }
-                while(Gather()){Deliver();if(floor<0)break;}
+                while(Gather()){if(Quick)Drop();else Deliver();if(floor<0)break;}
+                if(Quick && Waiting>0)Send();          // Leave nothing behind on this floor.
             }
             dry=clock;                                 // Nothing left worth digging.
             while(true)Tick(default);
@@ -84,6 +91,22 @@ namespace WaveLab
                 Tick(new Orders{use=!s.Moving});
             }
         }
+        bool Quick=>s.HasTech(7);
+        bool Docked=>!s.Moving && s.lift==Level*Grove.Depth;
+        int Waiting=>s.pile[Level-1]+(Docked?s.freight:0);
+        bool InReach=>(p.pos.Flat-Grove.Dock).Len<s.CallReach(p)-.05f;
+        // Walk back only until the bag has emptied itself, then send the lift if it is here or call it if it is not.
+        void Drop(){
+            Home(()=>p.bag==0);
+            if(Docked || habit==Patient)Send();
+            else if(!s.Moving){Home(()=>InReach);Tick(new Orders{use=true});}
+        }
+        void Send(){
+            Home(()=>p.bag==0 && InReach);Call();
+            Tick(new Orders{drop=true});
+            if(!s.Moving)throw new Exception("lift was not sent");
+            trips++;
+        }
         void Deliver(){
             Home();Call();
             for(int i=0;i<3;i++)Tick(default);          // Bags empty by themselves beside the lift.
@@ -95,8 +118,8 @@ namespace WaveLab
 
         // Fill the bag, always taking the seam that pays best for the time it costs.
         bool Gather(){
-            bool any=false;
-            while(p.bag<s.PackSize && Best(out var path,out int rock)){
+            bool any=false;int dug=0;                  // Quick Bank can empty the bag in passing, so count what was dug.
+            while((Quick?dug:p.bag)<s.PackSize && !(habit==Watchful && Docked && Waiting+p.bag>=Night.Pack) && Best(out var path,out int rock)){
                 var r=s.g.rocks[rock];any=true;
                 foreach(var c in path)Walk(Centre(c,Level));
                 V face=r.Pos-p.pos;
@@ -104,9 +127,9 @@ namespace WaveLab
                     if(i>2000)throw new Exception("seam will not break");
                     Tick(new Orders{yaw=face.Flat.Yaw,attack=true});
                 }
-                gems++;
+                gems++;dug+=r.ore;
             }
-            return any;
+            return any || Quick && Docked && Waiting>0;
         }
         static readonly (int x,int z)[] sides={(1,0),(-1,0),(0,1),(0,-1)};
         bool Best(out List<(int,int)> path,out int rock){

@@ -17,13 +17,13 @@ namespace Pond
         // What fits on a card, then the figure that changes: label, before, after.
         public static readonly string[] Brief={
             "Gate wear -35%","Stump wear -45%","Sling arc x3","Auto fire +35%","Ward lasts 39s","Ward lasts 52s",
-            "Bag holds 18","Bank at edges","Ore x2, opens B2","Map shows gems","Lift time -22%","Crank time -32%",
+            "Bag holds 18","Bank from 10m","Ore x2, opens B2","Map shows gems","Lift time -22%","Crank time -32%",
             "Your shots +30%","Ward aids gates","Gate loss pays 1","Lift boosts slings","Gems ward for 4s","Opens floor B3","Lift comes back"};
         public static readonly string[][] Change={
             new[]{"Damage to gates","100%","65%"},new[]{"Stump damage to gates","100%","55%"},
             new[]{"Sling arc, degrees","38","114"},new[]{"Unattended reload","1.24s","0.92s"},
             new[]{"Turnip ward","26s","39s"},new[]{"Turnip ward","39s","52s"},
-            new[]{"Bag size","12","18"},new[]{"Deposit from","Middle","Whole deck"},
+            new[]{"Bag size","12","18"},new[]{"Deposit from","2.7m","10m"},
             new[]{"Pick power on ore","1","2"},new[]{"Mine map","Plain","Gem values"},
             new[]{"Lift travel time","100%","78%"},new[]{"Cranked lift time","100%","68%"},
             new[]{"Damage per shot you fire","40","52"},new[]{"Gate damage during a ward","100%","55%"},
@@ -266,7 +266,9 @@ namespace Pond
             Icon(Stone,166,94,26);
             string stock=s.stone+" Witchstone";
             Text(197,93,stock,21,Ore);
+            int waiting=0;foreach(int n in s.pile)waiting+=n;
             if(s.freight>0)Text(212+Measure(stock,21),96,"+"+s.freight+" on the lift",17,Blue);
+            else if(waiting>0)Text(212+Measure(stock,21),96,"+"+waiting+" in the mine",17,Blue);
             float lx=496;
             void Legend(int fill,int edge,string name){
                 Rect(lx,99,15,15,fill);Border(lx,99,15,15,2,edge);
