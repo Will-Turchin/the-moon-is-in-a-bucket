@@ -456,6 +456,20 @@ static class Checks
         Verify(Math.Abs(GateLoss(1<<0)-GateLoss(0)*Night.WickerWear)<.01f,"reinforced wicker");
         Verify(GateLoss(1<<1,2)<GateLoss(0,2),"rooted posts");
         Verify(GateLoss(1<<13,0,4)<GateLoss(0,0,4),"warded wicker");
+        // Gate health after one second with nobody near.
+        float Mended(int tech,float health,float ward){
+            var s=new Night(205){tech=tech,ward=ward,sentryCool=999};
+            for(int k=0;k<4;k++)s.gates[k]=health;
+            Step(s,60);
+            for(int k=1;k<4;k++)Verify(s.gates[k]==s.gates[0],"every gate mends alike");
+            return s.gates[0];
+        }
+        Verify(Math.Abs(Mended(1<<13,50,9)-50-Night.GateMend)<.01,"a ward mends gates");
+        Verify(Mended(1<<13,99.9f,9)==100 && Mended(1<<13,100,9)==100,"mending stops at full health");
+        Verify(Mended(1<<13,50,0)==50,"no mending without a ward");
+        Verify(Mended(0,50,9)==50,"no mending without the upgrade");
+        Verify(Mended(1<<13,0,9)==0,"broken gates stay broken");
+        Verify(Math.Abs(Mended(1<<13,50,.5f)-50-Night.GateMend/2)<.1,"mending ends with the ward");
         var stumpRefund=new Night(205){tech=1<<14,stone=0,sentryCool=999};
         int lane=stumpRefund.g.first;float stop=stumpRefund.g.pads[lane].z+1.35f;
         stumpRefund.gates[lane]=.1f;stumpRefund.foes.Add(new Pest{lane=lane,kind=2,z=stop+.1f,hp=500});

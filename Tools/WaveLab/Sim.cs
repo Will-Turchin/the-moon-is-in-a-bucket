@@ -15,6 +15,7 @@ namespace WaveLab
         public float accuracy=1;           // Chance that a shot fired by a witch hits.
         public int tech;
         public string gates="outer";
+        public float health=100;           // Of each gate at the start. Only --test changes it.
         public int stone;                  // Spare stone for rebuilding broken gates.
         public float ward=NoWard;          // Seconds into the wave, or one of the constants above.
         public int Players=>crew.Length;
@@ -40,7 +41,7 @@ namespace WaveLab
             if(!Has('t') && !Has('w'))c.accuracy=1;
             return c;
         }
-        public string Key=>crew+"|"+accuracy.ToString("R")+"|"+tech+"|"+gates+"|"+stone+"|"+ward.ToString("R");
+        public string Key=>crew+"|"+accuracy.ToString("R")+"|"+tech+"|"+gates+"|"+stone+"|"+ward.ToString("R")+"|"+health.ToString("R");
     }
 
     // Assumptions about what goes on away from the fight.
@@ -56,6 +57,7 @@ namespace WaveLab
         public float damage,time;          // Percent of the bucket, and seconds from the first spawn.
         public int end;                    // 1 cleared, -1 bucket lost, 0 stalled.
         public int leaks,shots,hits,broken;
+        public float mended;               // Gate health regained under a ward.
     }
 
     // Plays a wave through Night.Tick, the game's own rules. Only the witches' choices live here.
@@ -158,7 +160,7 @@ namespace WaveLab
             if(c.Players==2)s.Join();
             s.tech=c.tech;s.wide=s.HasTech(2);s.stone=c.stone;
             var kit=Gates(c.gates,wave.main);
-            for(int k=0;k<4;k++)s.gates[k]=kit[k]?100:0;
+            for(int k=0;k<4;k++)s.gates[k]=kit[k]?c.health:0;
             if(plain)s.time=wave.start-Step;else s.next=g.knocks.Count;
             int lane=wave.main;
             foreach(var seat in s.slings){
@@ -185,6 +187,7 @@ namespace WaveLab
             bool fighting=c.Has('t') || c.Has('w'),mining=c.Has('a'),gems=mining && s.HasTech(16),warded=c.ward==Setup.NoWard;
             float gemAt=chance.Next()*o.gem,shift=chance.Next()*20;
             var leaked=new List<Pest>();
+            var health=new float[4];
             int next=0,tick=0;float skipped=0,clock=0;
             float last=wave.knocks[wave.knocks.Length-1].at;
 
@@ -197,7 +200,7 @@ namespace WaveLab
                 bool idle=s.foes.Count==0;
                 if(idle && clock>last){done.end=1;break;}
                 if(clock>last+o.stall)break;
-                if(idle && !plain && !gems && (warded || c.ward<0) && crew.All(w=>w.gate<0)){
+                if(idle && !plain && !gems && (warded || c.ward<0) && crew.All(w=>w.gate<0) && !Mending()){
                     // Nothing can happen before the next knock.
                     float gap=wave.knocks[next].at-clock;
                     if(gap>0){
@@ -227,7 +230,9 @@ namespace WaveLab
                 float stride=Step;
                 if(!plain && !fighting && next==wave.knocks.Length && s.foes.TrueForAll(f=>f.kind==Pest.Bird)){stride=.1f;skipped+=stride-Step;}
                 int standing=0;for(int k=0;k<4;k++)if(s.gates[k]>0)standing++;
+                for(int k=0;k<4;k++)health[k]=s.gates[k];
                 s.Tick(a,b,stride);tick++;
+                for(int k=0;k<4;k++)if(health[k]>0 && s.gates[k]>health[k])done.mended+=s.gates[k]-health[k];
                 for(int k=0;k<4;k++)if(s.gates[k]>0)standing--;
                 if(standing>0)done.broken+=standing;
                 for(int j=0;j<crew.Length;j++)if(a.attack && j==0 || b.attack && j==1){
@@ -240,6 +245,8 @@ namespace WaveLab
             done.damage=100-s.Health;done.time=clock;done.leaks=leaked.Count;
             return done;
 
+            // Gates knit during a lull too, so those seconds have to be played.
+            bool Mending(){for(int k=0;k<4;k++)if(s.Mending(k))return true;return false;}
             bool Near(V from,V dir){
                 foreach(var f in s.foes){
                     if(f.kind==Pest.Bird)continue;
