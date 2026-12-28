@@ -27,10 +27,13 @@ partial class Desktop {
     [DllImport(Lib,CallingConvention=CC)] static extern float GetMusicTimePlayed(Music m);
     [DllImport(Lib,CallingConvention=CC)] static extern byte IsMusicStreamPlaying(Music m);
 
-    // A cue pass needs neither a window nor the forest meshes or water textures.
+    // A cue pass needs no window. Takes may still measure and recut meshes, but nothing is uploaded.
     sealed class LogView:Desktop {
-        public LogView(TextWriter cues):base(cues){}
+        public LogView(TextWriter cues):base(cues){if(cues!=null)Load(File.ReadAllBytes(DataPath("folio.bytes")),File.ReadAllBytes(DataPath("vellum.bytes")));}
+        protected override void Atlas(byte[] bytes){}
+        protected override void Relief(byte[] rgba,int w,int h){}
         protected override void Pool(float[] texels,int n,float[] u){}
+        protected override void Upload(string id,V[] pos,V[] norm,uint[] color){}
     }
     Desktop(TextWriter cues){cuesOnly=true;sheetOfCues=cues;}
     readonly TextWriter sheetOfCues;
