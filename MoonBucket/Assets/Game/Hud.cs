@@ -276,7 +276,7 @@ namespace Pond
             Screen(app);
             if(app.s==null)Menu(app);
             Notice(app);
-            if(app.s==null || app.Filming)return;
+            if(app.s==null || (app.Filming && !app.Frozen && app.leaving==Play.Exit.None))return;
             LinkNotes(app);
             var s=app.s;var g=s.g;var p=s.players[app.me];
             int t=(int)s.time;
@@ -313,7 +313,8 @@ namespace Pond
                         Caption(576+6*S(app.failedTime*52)*Sat(5*(app.failedTime-.65f)),308,app.failedAction,20,Pink,true);
                 }
             }
-            if(s.result==0 && app.pause){
+            if(s.result==0 && app.pause && app.leaving!=Play.Exit.None)Leaving(app);
+            else if(s.result==0 && app.pause){
                 bool pad=app.pad.active;
                 if(pad){
                     Panel(288,484,576,136,Gold);
@@ -323,8 +324,9 @@ namespace Pond
                     Text(576,586,"Start   Map      D-pad up / Back   Research",17,Mint,true);
                 }
                 Panel(403,243,346,228,Gold);
-                Text(576,264,"Night continues",24,Gold,true);
-                Text(576,313,pad?"A   Resume":app.pad.missing?"Pad lost - click to resume":"Click to resume",22,Cream,true);
+                Text(576,264,app.Frozen?"Paused":"Night continues",24,Gold,true);
+                Text(576,289,app.Frozen?"The night waits for you":"A shared night cannot be paused",15,app.Frozen?Mint:Pink,true);
+                Text(576,317,pad?"A   Resume":app.pad.missing?"Pad lost - click to resume":"Click to resume",22,Cream,true);
                 Text(576,355,pad?"B   Menu":"Esc   Menu",19,Cream,true);
                 Text(576,405,pad?"X   Sound      LB   Music":"M   Sound      K   Music",17,Mint,true);
                 Text(576,433,app.me==0?(pad?"Y   New seed":"N   New seed"):pad?"Host can restart":"P   Controller",17,Mint,true);

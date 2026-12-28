@@ -31,6 +31,7 @@ namespace Pond {
             dt=Min(.1f,Max(.001f,delta));clock+=dt;
             score.Celebrate=app.Freed;
             score.Update(app.s,app.me,app.s!=null && (app.help || app.pause || House.Inside(app.s.players[app.me].pos)),dt,MixTrack);
+            if(app.Frozen){clock-=dt;dt=1e-5f;}   // Hold the forest still too. Not zero, since motion divides by it.
             Dwell(app);
             eye=app.eye;dir=app.dir;
             if(app.s==null){
