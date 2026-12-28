@@ -88,22 +88,23 @@ namespace WaveLab
                 int Useful(int set)=>set&mine;
                 var sets=techs.SelectMany(t=>new[]{Closure(t),Closure(t)&~Bit(t),Late(t),Late(t)|Bit(t)}).Select(Useful).Distinct().ToArray();
                 foreach(var (mode,pair,crank) in modes){
-                    var digs=new Haul[sets.Length,Miner.Plans.Length,rounds][];
+                    var digs=new Haul[sets.Length,Miner.Plans.Length*3,rounds][];
                     Parallel.For(0,rounds,po,r=>{
                         var night=Sim.Prepare(r+1);
                         for(int i=0;i<sets.Length;i++)for(int plan=0;plan<Miner.Plans.Length;plan++){
                             int deepest=Miner.Plans[plan].Max(Math.Abs);
                             if(deepest>=2 && (sets[i]&Bit(8))==0 || deepest==3 && (sets[i]&Bit(17))==0)continue;
-                            digs[i,plan,r]=Miner.Dig(night,sets[i],pair,crank,Miner.Plans[plan],spans);
+                            for(int habit=0;habit<Miner.Habits(sets[i]);habit++)
+                                digs[i,plan*3+habit,r]=Miner.Dig(night,sets[i],pair,crank,Miner.Plans[plan],habit,spans);
                         }
                     });
                     for(int k=0;k<spans.Length;k++){
                     float span=spans[k];
                     var hauls=new Dictionary<int,Haul[]>();var floors=new Dictionary<int,int>();
-                    // A sensible miner knows which order of floors pays best with their kit. Pick it by average, not by luck per seed.
+                    // A sensible miner knows which order of floors, and which way of using Quick Bank, pays best with their kit. Pick it by average, not by luck per seed.
                     for(int i=0;i<sets.Length;i++){
                         double most=-1;
-                        for(int plan=0;plan<Miner.Plans.Length;plan++){
+                        for(int plan=0;plan<Miner.Plans.Length*3;plan++){
                             if(digs[i,plan,0]==null)continue;
                             var h=Enumerable.Range(0,rounds).Select(r=>digs[i,plan,r][k]).ToArray();
                             double mean=h.Average(x=>x.stone);
@@ -119,7 +120,7 @@ namespace WaveLab
                     }
                     var bare=hauls[0];
                     Console.WriteLine("Mining {0,-13}{1,4:0}s: {2,5:0.0} stone with nothing, {3,5:0.0} with everything, floors {4}",mode,span,bare.Average(x=>x.stone),
-                        hauls[Useful(All)].Average(x=>x.stone),string.Join(" ",Miner.Plans[floors[Useful(All)]]));
+                        hauls[Useful(All)].Average(x=>x.stone),string.Join(" ",Miner.Plans[floors[Useful(All)]/3]));
                     }
                 }
             }

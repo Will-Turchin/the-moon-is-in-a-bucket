@@ -61,6 +61,98 @@ static class Checks
         Verify(s.freight==5 && p.bag==0,"recalled deck");
         s.freight=36;Verify(Math.Abs(s.Pull-4f/7)<.001f,"three loads");
     }
+    // Quick Bank reaches 10 m underground, and stone waits on its floor until the lift docks there.
+    static void QuickBank(){
+        const float dt=1f/60;const int quick=1<<7;
+        Night Mine(int tech,float lift,float away,int bag=5,int level=1){
+            var s=new Night(205){tech=tech,lift=lift,goal=lift,count=2,stone=0};
+            s.next=s.g.knocks.Count;
+            s.players[0].pos=Grove.Dock.Up(level*Grove.Depth)+new V(0,0,away);s.players[0].bag=bag;
+            s.players[1].pos=new V(6,0,-6);
+            return s;
+        }
+        float b1=Grove.Depth,b2=2*Grove.Depth;
+        // Reach, with and without.
+        foreach(var (tech,reach) in new[]{(0,2.7f),(quick,10f)})foreach(float d in new[]{reach-.05f,reach+.05f}){
+            var s=Mine(tech,b1,d);Step(s,1);
+            Verify((s.players[0].bag==0)==(d<reach) && s.freight==(d<reach?5:0),"bank reach "+tech+" "+d);
+        }
+        foreach(var (tech,reach) in new[]{(0,3.65f),(quick,10f)})foreach(float d in new[]{reach-.05f,reach+.05f}){
+            var s=Mine(tech,0,d,0);s.Tick(new Orders{use=true},default,dt);
+            Verify(s.Moving==(d<reach) && s.goal==(d<reach?b1:0),"call reach "+tech+" "+d);
+            s=Mine(tech,b1,d,0);s.freight=7;s.Tick(new Orders{drop=true},default,dt);
+            Verify(s.Moving==(d<reach) && !s.players[0].riding,"send reach "+tech+" "+d);
+            // Riding still means walking up to the deck.
+            s=Mine(tech|1<<8,b1,3.75f,0);s.Tick(new Orders{use=true},default,dt);Verify(!s.Moving,"no boarding from afar");
+            s.Tick(new Orders{build=true},default,dt);Verify(!s.Moving,"no descending from afar");
+        }
+        var above=Mine(quick,0,9);above.players[0].pos=Grove.Dock+new V(0,0,3.8f);
+        above.Tick(new Orders{use=true},default,dt);Verify(!above.Moving && above.players[0].bag==5,"clearing keeps its reach");
+
+        // Without it a bag waits with the miner. With it, stone waits for the lift.
+        var plain=Mine(0,0,2.4f);Step(plain,60);Verify(plain.players[0].bag==5 && plain.pile[0]==0,"no pile without quick bank");
+        var a=Mine(quick,0,6);Step(a,60);
+        Verify(a.players[0].bag==0 && a.pile[0]==5 && a.freight==0 && a.stone==0,"stone waits for the lift");
+        // The partner's bag joins the same pile, even after the lift is on its way down.
+        a.players[1].pos=Grove.Dock.Up(b1)+new V(0,0,5);
+        a.Tick(new Orders{use=true},default,dt);Verify(a.Moving,"call");
+        a.players[1].bag=6;Step(a,1);Verify(a.pile[0]==11 && a.freight==0,"both witches share a pile");
+        while(a.Moving)Step(a,1);
+        Verify(a.freight==11 && a.pile[0]==0 && a.stone==0,"pile loads when the lift docks");
+        a.players[1].bag=2;
+        a.Tick(new Orders{drop=true},default,dt);       // The host sends while the guest banks, in one step.
+        Verify(a.Moving && a.freight==11 && a.pile[0]==2,"late bag misses the lift");
+        while(a.Moving)Step(a,1);Verify(a.stone==11 && a.freight==0 && a.pile[0]==2,"only what was aboard arrives");
+
+        // A lift passing a floor leaves its pile, and one docking elsewhere loads only its own.
+        var deep=Mine(quick,0,6,5,2);deep.pile[0]=4;Step(deep,1);
+        deep.Tick(new Orders{use=true},default,dt);while(deep.Moving)Step(deep,1);
+        Verify(deep.lift==b2 && deep.freight==5 && deep.pile[0]==4 && deep.pile[1]==0,"each floor keeps its own");
+        deep.Tick(new Orders{drop=true},default,dt);while(deep.Moving)Step(deep,1);
+        Verify(deep.stone==5 && deep.pile[0]==4,"passing lift leaves the pile");
+        // Riding down onto a floor loads it too. Losing the guest does not lose the stone.
+        deep.players[1].pos=Grove.Dock.Up(b1)+new V(0,0,5);deep.players[1].bag=3;Step(deep,1);
+        deep.Disconnect();deep.players[0].pos=Grove.Dock;
+        deep.Tick(new Orders{use=true},default,dt);Verify(deep.players[0].riding,"ride");while(deep.Moving)Step(deep,1);
+        Verify(deep.freight==7 && deep.pile[0]==0,"guest's pile survives the guest");
+        // Homing Lift goes back for what was left behind.
+        var home=Mine(quick|1<<10|1<<Night.Homing,b1,6);Step(home,1);
+        home.Tick(new Orders{drop=true},default,dt);home.players[0].bag=8;Step(home,60*20);
+        Verify(home.lift==b1 && home.stone==5 && home.freight==8 && home.pile[0]==0,"homing lift collects the pile");
+        // The end of the night freezes the lot.
+        foreach(int end in new[]{1,-1}){
+            var over=Mine(quick,0,6);Step(over,1);over.result=end;over.players[0].bag=9;Step(over,60);
+            Verify(over.pile[0]==5 && over.players[0].bag==9 && over.stone==0,"night over");
+        }
+
+        // Two witches press everything on every floor. No stone may appear or vanish.
+        for(int seed=0;seed<40;seed++){
+            var r=new Random(seed);bool owned=seed%4!=0;
+            var s=Mine((owned?quick:0)|1<<2|1<<8|1<<17|(seed%2==0?1<<10|1<<Night.Homing:0),0,6,0);
+            s.wide=true;for(int k=0;k<4;k++)s.gates[k]=100;
+            foreach(var rock in s.g.rocks)if(rock.level==2)s.rock[s.g.Tile(rock.x,rock.z,2)]=0;
+            int total=0,piled=0;Orders one=default,two=default;
+            Orders Any()=>new Orders{x=r.Next(3)-1,z=r.Next(3)-1,yaw=r.Next(360),use=r.Next(3)==0,drop=r.Next(3)==0,build=r.Next(5)==0,crank=r.Next(2)==0,jump=r.Next(4)==0};
+            for(int t=0;t<60*120;t++){
+                if(t%45==0){
+                    foreach(var p in s.players)if(!p.riding && r.Next(3)==0){
+                        p.pos=Grove.Dock.Up(r.Next(4)*Grove.Depth)+new V(0,0,2.3f+r.Next(9));p.grounded=true;p.verticalSpeed=0;
+                    }
+                    foreach(var p in s.players)if(r.Next(4)==0){int n=r.Next(1,20);p.bag+=n;total+=n;}
+                    one=Any();two=Any();
+                }
+                if(t==60*60 && seed%5==0)s.Disconnect();
+                s.Tick(one,two,dt);one.Consume();two.Consume();s.time=0;
+                int held=s.stone+s.freight;
+                foreach(int n in s.pile){Verify(n>=0 && (owned || n==0),"pile without the upgrade");held+=n;piled+=n;}
+                foreach(var p in s.players)held+=p.bag;
+                Verify(held==total,"stone conserved on seed "+seed+" at "+t+": "+held+" of "+total);
+                if(!s.Moving && s.lift<0)Verify(s.pile[Grove.Level(s.lift)-1]==0,"docked lift leaves nothing behind");
+            }
+            Verify(s.stone>0 && (piled>0)==owned,"random night banks stone");
+        }
+        Console.WriteLine("PASS quick bank reach, waiting stone, floors, partners, homing, disconnect and conservation");
+    }
     static void LiftJumps(){
         const float dt=1f/60;
         void Ride(float from,float to,float jumpAt,int tech=0,bool crank=false,bool loaded=false){
@@ -392,8 +484,6 @@ static class Checks
         var slowPick=DigOre(0,0,2);Verify(slowPick.rock[slowPick.g.rocks.FindIndex(r=>r.ore>0)]==1,"base pick comparison");
         var moonsteel=DigOre(1<<16,0,1);Verify(moonsteel.ward==4,"moonsteel pick ward");
 
-        var banked=new Night(205){tech=1<<7};banked.players[0].pos=new V(1.93f,0,-11.93f);banked.players[0].bag=5;
-        banked.Tick(default,default,1f/60);Verify(banked.players[0].bag==0&&banked.stone==9,"quick bank deck edge");
         var notBanked=new Night(205);notBanked.players[0].pos=new V(1.93f,0,-11.93f);notBanked.players[0].bag=5;
         notBanked.Tick(default,default,1f/60);Verify(notBanked.players[0].bag==5,"base banking boundary");
 
@@ -512,7 +602,9 @@ static class Checks
             int deep=h.s.g.Tile(0,2,3);
             h.s.rock[deep]=3;h.s.tech|=1<<17;
             h.s.players[1].pos=Grove.Cell(0,1,3);
+            h.s.pile[0]=3;h.s.pile[1]=70000;h.s.pile[2]=9;
             Exchange();
+            Verify(j.s.pile[0]==3 && j.s.pile[1]==70000 && j.s.pile[2]==9,"waiting stone replication");
             Verify(j.s.rock[deep]==3 && j.s.HasTech(17) && j.s.players[1].pos.y==3*Grove.Depth,"deep seam replication");
             h.Frame(new Keys{focus=true,roll=true},dt);Exchange();
             Verify(j.s.round==3 && j.s.g.seed==h.s.g.seed && j.s.g.seed!=205,"new seed propagation");
@@ -647,7 +739,7 @@ static class Checks
     }
     public static void Run(){
         HouseChecks.Run();
-        Freight();Lunar();LiftJumps();PairLift();
+        Freight();QuickBank();Lunar();LiftJumps();PairLift();
         Mining();
         Research();
         Audio();

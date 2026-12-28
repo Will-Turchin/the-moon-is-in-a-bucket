@@ -160,6 +160,7 @@ namespace Pond {
             Stamp("Deck",Pose.At(deck));
             DrawCart(deck,s.freight);
             LiftParts(s,deck);
+            for(int level=1;level<=Grove.Levels;level++)DrawPile(Grove.Dock+P(1.25f,level*Grove.Depth,3),s.pile[level-1]);
             for(int level=1;level<=Grove.Levels;level++)Stamp("Shaft"+level,Pose.At(new V()));
             for(int j=0;j<4;j++){
                 V corner=P(j%2==0?1.8f:-1.8f,0,j<2?1.8f:-1.8f);

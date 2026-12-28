@@ -6,9 +6,9 @@
 
 | Seed | Guest route | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
 | --- | --- | --- | --- | --- | --- |
-| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | 11E816FC |
-| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 121 kills, 95% health | F481B85C |
-| 206 | Both idle | No gate / east | — | Loss at 89 s | 844E69DC |
+| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | AD4AD3D6 |
+| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 121 kills, 95% health | DA15A524 |
+| 206 | Both idle | No gate / east | — | Loss at 89 s | AA4AF5DC |
 
 Distances are grid centreline lengths before and after digging. Lift times exclude walking. The wins covered 19,505 and 19,655 ticks through the moon rise. Skipping the winch still costs health: that run ends at 95% (189 of 200). It ended at 54% before the toadstool and songbird changes.
 
@@ -44,6 +44,8 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 ## Lift checks
 
 - Solo rises keep their 5 and 15 second timings. Co-op rises take 9 and 22 seconds unattended, and 3.5 with the winch in either mode.
+- Quick Bank checks cover its reach for depositing, calling and sending, both witches sharing a pile, a bag that just misses the lift, piles on separate floors, a lift passing through, Homing Lift, disconnecting and both endings. Forty random two-witch nights confirm that no stone appears or vanishes, and that nothing piles up without the upgrade. A session test replicates the piles to the guest.
+- The Quick Bank pile and prompts were viewed on all three floors in the Windows player, not in a Unity Editor. Nobody has played with the upgrade by hand.
 - Homing Lift returns to B1, B2 and B3 after a send. It waits for a witch or turnip on the deck, gives way to a manual call, and does nothing solo or before purchase.
 
 ## Moon checks
