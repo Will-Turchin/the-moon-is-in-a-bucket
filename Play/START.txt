@@ -95,4 +95,9 @@ For keyboard plus pad, host with the keyboard, join with the pad in
 the second window and click back into the host. Assigned pads work in
 the background in co-op. P assigns the first
 free pad or releases it. Press P again to re-enable it. After a lost
-connection, reconnect and press A to resume.
+connection, reconnect and press A to resume. The night keeps running.
+
+IF THE GAME CRASHES
+
+A message shows where the crash log was saved. Send that file with your
+report. It is normally %LOCALAPPDATA%\MoonBucket\crash.log
