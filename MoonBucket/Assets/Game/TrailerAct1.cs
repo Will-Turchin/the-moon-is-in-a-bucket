@@ -15,17 +15,26 @@ namespace Pond {
                 l.tint=P(.93f,.94f,1.08f);
             }
             protected static int FrameNo(float t)=>(int)Round(t*Reel.Fps);
+            // The moon is ill all through the theft. Its cracked face keeps a slow drift past the lens.
+            protected void Ailing(Lens l,V orb,float t,float drift=0){
+                V d=l.eye-orb;v.Present(d.Yaw+drift,d.Pitch);
+            }
         }
 
         sealed class Lake:Prologue {
             static readonly V distant=P(-8,36,-161);
-            public override Moon.Cue? Orb(float t)=>new Moon.Cue{p=distant,size=3.65f-.11f*t,phase=.15f-.009f*t};
+            public override Moon.Cue? Orb(float t)=>new Moon.Cue{p=distant,size=Mix(6.3f,3.25f,Wane(t)),phase=Mix(.80f,.17f,Wane(t))};
+            // Nights pass in seconds. It keeps losing its light beside a fir that never moves.
+            static float Wane(float t)=>Smooth((t-2.1f)/5.4f);
             public override void Shoot(float t,ref Lens l){
-                float u=t/Bar(5);
+                float u=Min(1,t/4.6f);
                 CraneTo(ref l,P(3,.2f,-28),P(-5,9,-56),P(0,-14,-85),P(-8,20,-126),u,Mix(45f,29,Smooth(u)));
                 // Lead the crane with the tilt, bringing the moon into view on line one.
                 l.target=Mix(P(0,-14,-85),P(-8,20,-126),1-(1-u)*(1-u)*(1-u));
                 l.focus=(l.target-l.eye).Len;l.aperture=0;
+                Ailing(l,distant,t);
+                // Its colour goes with it.
+                v.moon.tint=Mix(P(1,.96f,.86f),P(.60f,.68f,.86f),Wane(t));
             }
             public override void Grade(float t,ref Look l){
                 base.Grade(t,ref l);l.fade=1-Smooth(t/2);l.clarity=.36f;
@@ -73,11 +82,13 @@ namespace Pond {
                     At(1.43f,Room(-1.94f,1.17f,-1.04f),Room(-3.1f,.82f,-1.72f),38),
                     At(1.79f,Room(-2.17f,1.03f,-1.36f),Room(-3.06f,.85f,-1.73f),37),
                     At(2.16f,Room(-2.27f,.94f,-1.48f),Room(-3.04f,.848f,-1.71f),38),
-                    At(2.54f,Room(-2.1f,1.43f,-.5f),Room(-3.36f,1.48f,.46f),51),
-                    At(2.96f,Room(-1.8f,1.86f,1.59f),Room(2.9f,1.74f,4.2f),51),
-                    At(3.65f,Room(1.42f,1.93f,3.46f),box,36),
-                    At(4.37f,Room(2.73f,1.77f,3.52f),box,33),
-                    At(5,Room(3,1.67f,3.5f),box,32));
+                    // Up and away on the open side of the loft post, over the table to the window.
+                    At(2.58f,Room(-1.72f,1.46f,-1.28f),Room(-3.9f,1.35f,.5f),46),
+                    At(3.0f,Room(-.35f,1.92f,.05f),Room(-1.5f,1.72f,4.4f),49),
+                    At(3.42f,Room(.62f,1.98f,2.55f),Room(2.1f,1.76f,4.4f),45),
+                    At(3.95f,Room(1.8f,1.9f,3.3f),box,36),
+                    At(4.45f,Room(2.76f,1.77f,3.5f),box,33),
+                    At(5,Room(3,1.67f,3.572f),box,32));
                 Rack(ref l,l.target,box,(t-3.2f)*2,.021f);
                 Hold(t,ref l,.10f);
             }
@@ -89,16 +100,17 @@ namespace Pond {
         static readonly V zenith=P(0,14.75f,31);
         const float pale=3.43f;
         abstract class TheftTake:Prologue {
-            public override Moon.Cue? Orb(float t)=>new Moon.Cue{p=zenith,size=pale,phase=.14f};
+            public override Moon.Cue? Orb(float t)=>new Moon.Cue{p=zenith,size=pale,phase=.17f};
             public override bool Tree(ref Pose m,string prop){
                 if(prop=="Briar" && Abs(m.p.x)<8)return false;
                 return !prop.StartsWith("Fir") || Abs(m.p.x)>10;
             }
-            protected void Sisters(float raise,float heave=0,float skid=0,float slam=0){
+            protected void Sisters(float raise,float heave=0,float skid=0,float slam=0,float inward=0){
                 for(int i=0;i<2;i++){
                     int side=i*2-1;
                     V feet=P((.97f+.52f*slam)*side,0,-.22f+skid);
-                    float yaw=Mix(-side*9f,-side*62,slam);
+                    // Turned in, the right-hand witch keeps her wand clear of her own hat.
+                    float yaw=Mix(-side*9f-(i==1?inward:0),-side*62,slam);
                     var witch=Pose.At(feet,yaw).Tilt(-heave*17+slam*11);
                     v.GoblinModel(witch,i,new Goblin{pitch=Mix(8+38*raise,-42,slam)},false,
                         Mix(12+115*raise-54*heave,37,slam),Mix(19+30*heave,58,slam));
@@ -146,15 +158,23 @@ namespace Pond {
         }
 
         sealed class Vow:TheftTake {
+            // The toy's bright moon goes out on the cut, and we see what the real one has become.
+            static float Toy(float t)=>1-Smooth((t-.05f)/.55f);
+            public override Moon.Cue? Orb(float t)=>new Moon.Cue{p=zenith,size=pale+.25f*Toy(t),phase=Mix(.17f,1,Toy(t))};
+            public override void Grade(float t,ref Look l){
+                base.Grade(t,ref l);float k=Toy(t);
+                l.tint=Mix(l.tint,P(1.22f,.94f,.70f),k);l.exposure=1+.12f*k;
+            }
             public override void Shoot(float t,ref Lens l){
                 float u=Smooth(t/Bar(2));
                 Orbit(ref l,P(0,1.33f+.30f*u,0),180+3*u,-1.04f-.17f*u,5.03f+1.34f*u,42+4*u);
                 Rack(ref l,l.target,l.target,0,.046f);
-                Hold(t,ref l,.095f);
+                Hold(t,ref l,.095f);Ailing(l,zenith,t,4);
+                v.moon.tint=Mix(v.moon.tint,P(1.5f,1.3f,.86f),Toy(t));
             }
             public override void Act(float t){
                 float raise=Smooth((t-Beat(4))/Beat(3));
-                Sisters(raise);
+                Sisters(raise);v.Wounds(1-Toy(t),1.35f);
                 for(int i=0;i<2;i++)v.Halo(v.tips[i],.2f+.65f*raise,i==0?2:4);
             }
             public override void Step(float t){
@@ -178,8 +198,9 @@ namespace Pond {
                 l.fov=Mix(55f,48,swing);l.roll=-8*S(swing*3.14159f);
                 Rack(ref l,P(-.5f,2.1f,.7f),zenith,t/Beat(2),.035f);
                 Hold(t,ref l,.17f);Kick(t,Beat(6),ref l,1.32f);
+                Ailing(l,zenith,t,4-6*t);
             }
-            public override void Act(float t){Sisters(1);Bind(t,Sat(t/Beat(4)),Smooth((t-Beat(4))/Beat(2)),Smooth((t-Beat(6))/Beat(2)));}
+            public override void Act(float t){Sisters(1);v.Wounds(1);Bind(t,Sat(t/Beat(4)),Smooth((t-Beat(4))/Beat(2)),Smooth((t-Beat(6))/Beat(2)));}
         }
 
         sealed class Haul_:TheftTake {
@@ -196,14 +217,16 @@ namespace Pond {
             }
             public override void Shoot(float t,ref Lens l){
                 float u=Smooth(t/Bar(2));
-                Orbit(ref l,P(0,1.8f+.45f*u,0),166+14*u,-1.65f-.33f*u,6.4f,51);
+                Orbit(ref l,P(0,1.8f+.45f*u,0),179+u,-1.65f-.33f*u,6.4f,51);
                 DollyZoom(ref l,1.13f*u);
                 Rack(ref l,l.target,zenith,0,.062f);
                 Hold(t,ref l,.32f);Kick(t,Beat(2),ref l,.75f);Kick(t,Bar(1),ref l,1.6f);
+                Ailing(l,Orb(t).Value.p,t,8-5*t);
             }
             public override void Act(float t){
                 float tug=Smooth(t/Beat(2)),release=Smooth((t-Beat(6))/Beat(2));
-                Sisters(1,tug*(1-release)*(.92f+.07f*S(t*34)),.43f*Smooth((t-Beat(1))/Beat(3)),.76f*release);
+                Sisters(1,tug*(1-release)*(.92f+.07f*S(t*34)),.43f*Smooth((t-Beat(1))/Beat(3)),.76f*release,54);
+                v.Wounds(1);
                 Bind(t+Bar(2),1,1,1-.56f*release);
             }
             public override bool Tree(ref Pose m,string prop){
@@ -222,19 +245,22 @@ namespace Pond {
             float r=Moon.Radius+1.6f*left;
             V p=P(-2.27f*left,.7999f+r+5.75f*left,0);
             if(t>0)p=P(.048f*S(t*5),.71f+.42f*C(t*11)*(float)Exp(-4*t),.034f*S(t*3));
-            return new Moon.Cue{p=p,size=r,phase=.21f+.21f*left};
+            return new Moon.Cue{p=p,size=r,phase=.17f+.25f*left};
         }
         sealed class Plunge_:TheftTake {
             public override Moon.Cue? Orb(float t)=>Fall(t-Beat(3));
             public override void Shoot(float t,ref Lens l){
                 float u=Smooth(t/Beat(4));
-                l.eye=P(0,Mix(7.36f,3.48f,u),-.18f);
-                l.target=P(0,.84f,0);l.fov=Mix(56f,49,u);l.roll=Mix(-15f,5,u);
+                // A little off the plumb line. Water seen exactly face on overflows in the moon's shader.
+                l.eye=P(.35f*(1-u),Mix(7.2f,3.6f,u),Mix(-2.35f,-1.25f,u));
+                l.target=P(0,.84f,Mix(.32f,.03f,u));l.fov=Mix(50f,46,u);l.roll=Mix(-12f,4,u);
                 Rack(ref l,l.target,l.target,0,.035f);
                 Kick(t,Beat(3),ref l,1.75f);
+                Ailing(l,Orb(t).Value.p,t);
             }
             public override void Act(float t){
-                Sisters(0,0,.43f,1);
+                v.glow.RemoveAll(o=>o.id=="Aura" && t<Beat(3));     // Its aura would fog the whole lens.
+                Sisters(0,0,.43f,1);v.Wounds(1);
                 float age=t-Beat(3);
                 if(age<0)return;
                 for(int i=0;i<100;i++){
@@ -246,7 +272,7 @@ namespace Pond {
                 }
             }
             public override void Grade(float t,ref Look l){
-                base.Grade(t,ref l);l.flash=.62f*(1-Smooth((t-Beat(3))/.21f))*(t>=Beat(3)?1:0);
+                base.Grade(t,ref l);l.flash=.22f*(1-Smooth((t-Beat(3))/.12f))*(t>=Beat(3)?1:0);l.bloom=.45f;
             }
         }
         sealed class Hush:Prologue {
@@ -264,7 +290,10 @@ namespace Pond {
                 Orbit(ref l,P(0,.834f,0),191-11*u,.24f-.10f*u,.665f-.097f*u,61+4*u);
                 Rack(ref l,P(0,.855f,-.35f),P(0,.91f,-.17f),u,.02f);
                 Kick(t,Beat(5),ref l,.36f);Kick(t,Beat(6),ref l,.48f);
+                V d=l.eye-Orb(t).Value.p;v.Present(d.Yaw-9+3*t,d.Pitch+27);
+                v.moon.tint=P(.80f,.84f,.92f);
             }
+            public override void Act(float t)=>v.Wounds(1,.92f);
             public override void Grade(float t,ref Look l){
                 base.Grade(t,ref l);l.exposure=.69f;l.bloom=.36f;l.vignette=.55f;l.rays=.09f;
                 l.fade=.55f*Smooth((t-Beat(7))/Beat(1));
@@ -272,12 +301,13 @@ namespace Pond {
         }
 
         sealed class Eyes:Prologue {
-            public override bool Tree(ref Pose m,string prop)=>m.p.z>32 || Abs(m.p.x)>24;
-            // A scrim behind the eyes leaves just the silhouettes of the canopy.
+            public override bool Tree(ref Pose m,string prop)=>false;
+            // A scrim behind the eyes and another below them. The first pair opens in plain darkness.
             public override void Build(){
                 base.Build();
                 var night=new Clay();
                 night.Quad(P(-42,-20,32),P(42,-20,32),P(42,44,32),P(-42,44,32),P(0,0,-1),Tag(1,3,4,9));
+                night.Quad(P(-42,9.51f,-3),P(-42,1.88f,33),P(42,1.88f,33),P(42,9.51f,-3),P(0,1,0),Tag(1,3,4,9));
                 v.Fire("Nocturne",night);
             }
             public override void Shoot(float t,ref Lens l){
@@ -289,7 +319,7 @@ namespace Pond {
                 base.Grade(t,ref l);l.clarity=.14f;l.exposure=.62f;l.contrast=1.42f;l.vignette=.63f;l.rays=0;
             }
             public override void Act(float t){
-                v.Stamp("Nocturne",Pose.At(new V()));
+                v.glow.Clear();v.Stamp("Nocturne",Pose.At(new V()));
                 for(int i=0;i<252;i++){
                     float depth=i==0?6:8+22*Rand(i,3);
                     float x=i==0?0:((i%28+.3f+.4f*Rand(i,1))/28-.5f)*1.39f;

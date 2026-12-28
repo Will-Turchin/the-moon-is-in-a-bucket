@@ -12,6 +12,7 @@ namespace Pond {
         // v.Dome(p,r,t)              - rotating shell with a scalloped, luminous hem.
         // v.MoonDust(p,t,r,n)        - drifting silver motes over a circle of radius r.
         // v.Shafts(p,t,length,gain)  - a fan of soft light from p down into the trees.
+        // v.Wounds(open,wide)        - the sick moon's cracks. Open runs from 1 to 0 as they heal. Aim them with Present.
         // v.Rainfall(p,age,seed)     - a crown of beaded water, breaking up as it falls.
         abstract class LitTake:Take {
             public abstract void Lights(float t);
@@ -155,22 +156,109 @@ namespace Pond {
                 Illuminate(at,3.2f+.85f*r,(mint?P(.22f,2.8f,1.85f):P(2.8f,2.7f,2.5f))*fade,0);
             }
         }
+        const float DomeRise=.86f;
         void Dome(V p,float r,float t){
             if(r<.03f)return;
             var m=Pose.At(p,15*t);
-            glow.Add(new Prop{id="WardLace",pose=new Pose(p,m.x*(r/.46f),m.z*(r/.46f),m.y*(r*.62f)),radius=r*1.2f});
+            glow.Add(new Prop{id="WardLace",pose=new Pose(p,m.x*(r/.46f),m.z*(r/.46f),m.y*(r*DomeRise)),radius=r*1.2f});
+            // Meridians give the shell its volume.
+            for(int i=0;i<12;i++)for(int j=0;j<9;j++){
+                V Rib(int k){V q=V.Aim(i*30+15*t+15,15+k*8.33f);return p+P(q.x,q.y*DomeRise,q.z)*r;}
+                if((Rib(j)-eye).Len>r*.55f)Beam("WispRay",Rib(j),Rib(j+1),r*.0011f*(1-j*.09f));
+            }
             // Scallops rise to twelve star points. Each sweeps out a smaller wake.
             for(int i=0;i<144;i++){
                 V Hem(int j,float lag){
                     float a=j*2.5f+15*t;
                     V q=V.Aim(a,4+11*Abs(S(j*.2617994f))+lag);
-                    return p+P(q.x,q.y*.62f,q.z)*r;
+                    return p+P(q.x,q.y*DomeRise,q.z)*r;
                 }
                 V a0=Hem(i,0);
                 Beam("WispRay",a0,Hem(i+1,0),r*.0028f);
                 if(i%12==6){
                     Halo(a0,r*.22f,4);
                     Stamp("Glimmer",Pose.At(a0,45*t).Scale(.032f*r));
+                }
+            }
+        }
+        // The rim of a dome as the eye sees it. This is what makes it a bubble and not a disc.
+        void DomeEdge(V p,float r,float gain){
+            V e=eye-p;e.y/=DomeRise;float d=e.Len;
+            if(d<r*1.04f || gain<=0)return;
+            V n=e*(1/d),u=P(n.z,0,-n.x).Unit,w=Cross(n,u);
+            float q=r*(float)Sqrt(1-r*r/(d*d));V c=n*(r*r/d);
+            V At(float a){V o=c+(u*C(a)+w*S(a))*q;return p+P(o.x,o.y*DomeRise,o.z);}
+            for(int i=0;i<96;i++){
+                V a=At(i*.0654498f),b=At((i+1)*.0654498f);
+                if(a.y<.02f || b.y<.02f)continue;
+                Beam("WispRay",a,b,.0021f*d*gain);
+                if(i%3==0)Halo(a,.052f*d*gain,4);
+            }
+        }
+        // A blow landing on the shell from outside: a flash and one ring running over the surface.
+        void Ripple(V p,float r,V way,float height,float age){
+            if(age<0 || age>.42f)return;
+            float u=age/.42f;V n=way.Up(height/r).Unit,at=p+P(n.x*r,n.y*r*DomeRise,n.z*r);
+            V side=P(n.z,0,-n.x).Unit,up=Cross(n,side);
+            Halo(at,1.5f*(1-u),4);Halo(at,.7f*(1-u)*(1-u),5);
+            float q=.25f+1.35f*u*(2-u);
+            for(int i=0;i<20;i++){
+                V Rim(int j)=>at+(side*C(j*.314159f)+up*S(j*.314159f))*q;
+                Beam("WispRay",Rim(i),Rim(i+1),.035f*(1-u));
+            }
+        }
+
+        static V Cross(V a,V b)=>P(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+        // The moon's illness, drawn once on the near face of a unit ball. Each crack starts at the
+        // wound in the middle, so all of them close inward. Coordinates are as seen by the viewer.
+        static readonly float[][] veins={
+            new[]{-.12f,.12f,-.36f,.22f,-.40f,.44f,-.58f,.56f,-.62f,.74f},
+            new[]{-.12f,.12f,-.08f,-.10f,.12f,-.20f,.14f,-.44f,.34f,-.58f,.36f,-.80f},
+            new[]{-.12f,.12f,.08f,.26f,.13f,.48f,.33f,.56f,.40f,.78f},
+            new[]{.12f,-.20f,.33f,-.15f,.46f,-.29f,.67f,-.24f,.82f,-.36f},
+            new[]{-.08f,-.10f,-.29f,-.19f,-.35f,-.42f,-.55f,-.50f,-.60f,-.68f},
+            new[]{.08f,.26f,.26f,.19f,.37f,.05f,.56f,.09f,.70f,.02f},
+            new[]{-.36f,.22f,-.56f,.15f,-.70f,-.02f,-.86f,-.06f},
+            new[]{.14f,-.44f,-.05f,-.52f,-.12f,-.72f},
+            new[]{.33f,.56f,.52f,.46f,.66f,.50f}};
+        // Turn the wounded face to a compass bearing, or tip it up toward a high camera.
+        void Present(float yaw,float pitch=0){
+            var m=Pose.At(new V(),yaw,pitch);moon.ax=m.x;moon.ay=m.y;moon.az=m.z;
+        }
+        bool scarred;
+        void Wounds(float open,float wide=1){
+            if(open<=0)return;
+            if(!scarred){scarred=true;
+                foreach(var kind in new[]{("Scar",Tag(1,9,8,24)),("ScarLip",Tag(1,92,104,150))}){
+                    var mesh=new Clay();
+                    mesh.Quad(P(-.5f,0,-.06f),P(.5f,0,-.06f),P(.5f,0,1.06f),P(-.5f,0,1.06f),P(0,1,0),kind.Item2);
+                    Fire(kind.Item1,mesh);
+                }
+            }
+            V Ball(float x,float y,float lift)=>moon.p+(moon.ax*-x+moon.ay*y+moon.az*(float)Sqrt(Max(0,1-x*x-y*y)))*(moon.size*lift);
+            for(int i=0;i<veins.Length;i++){
+                var vein=veins[i];int legs=vein.Length/2-1,n=legs*4;
+                // Twigs close before the trunks they grow from.
+                float left=Sat(open*1.45f-(i<3?0:.45f)),trunk=(i<3?.050f:.031f)*wide*(.35f+.65f*left);
+                if(left<=0)continue;
+                V At(int k,float lift){
+                    int j=Min(legs-1,k/4);float f=k/4f-j,g=k%4==0?0:.034f*Hash(i*97+k);
+                    return Ball(Mix(vein[2*j],vein[2*j+2],f)+g,Mix(vein[2*j+1],vein[2*j+3],f)-g*.7f,lift);
+                }
+                for(int k=0;k<n;k++){
+                    float s=(k+.5f)/n;if(s>left)break;
+                    float w=moon.size*trunk*(float)Sqrt(1-s/Max(.001f,left+.04f))*(1+.45f*Hash(i*31+k));
+                    for(int layer=0;layer<2;layer++){
+                        float lift=layer==0?1.004f:1.014f;
+                        V a=At(k,lift),b=At(k+1,lift),z=b-a,y=(a-moon.p).Unit,x=Cross(y,z).Unit;
+                        if(layer==0)a+=moon.ay*(-.24f*w);
+                        Stamp(layer==0?"ScarLip":"Scar",new Pose(a,x*(w*(layer==0?1.2f:1)),y,z));
+                    }
+                }
+                // Light runs down the crack as it knits.
+                if(open<.995f && left<.98f){
+                    V tip=At(Min(n,(int)(left*n)),1.02f);
+                    Stamp("Glimmer",Pose.At(tip,clock*300).Scale(moon.size*.030f));Halo(tip,moon.size*.36f,5);
                 }
             }
         }

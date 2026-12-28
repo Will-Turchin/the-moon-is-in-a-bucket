@@ -26,21 +26,23 @@ namespace Pond {
         static V Follow(float t,Func<float,V> path,float lag)=>
             (path(t)+path(t-lag)*2+path(t-2*lag))*.25f;
 
+        // Lettering on film fades by alpha. The game's own blits stay opaque.
+        protected float inkAlpha=1;
         // Intertitles use local shot seconds. Keep the baseline above the scope matte.
-        void Line(float t,float from,float to,string text){
+        void Line(float t,float from,float to,string text,int size=34,float baseline=524){
             if(t<=from || t>=to)return;
             float u=(t-from)/(to-from),fade=Min(.68f,(to-from)*.22f);
             float a=Smooth((t-from)/fade)*Smooth((to-t)/fade);
-            const int size=34;
-            float track=1.65f+.45f*u,y=524+6*(1-Smooth(u));
+            if(a<.03f)return;
+            float track=1.65f+.45f*u,y=baseline+6*(1-Smooth(u));
             float x=576-(Width(text,size)+(text.Length-1)*track)*.5f;
-            int rgb=(int)Mix(22,255,a)<<16|(int)Mix(17,237,a)<<8|(int)Mix(36,197,a);
             foreach(char ch in text){
                 string letter=ch.ToString();
-                Text(x+1,y+2,letter,size,0x100b1f);
-                Text(x,y,letter,size,rgb);
+                inkAlpha=a*a*a*.8f;Text(x+1,y+2,letter,size,0x100b1f);
+                inkAlpha=a;Text(x,y,letter,size,0xffedc5);
                 x+=Width(letter,size)+track;
             }
+            inkAlpha=1;
         }
     }
 }

@@ -248,6 +248,6 @@ partial class Desktop {
         pin.Free();SetTextureFilter(sheet,1);
     }
     protected override void Blit(float u,float v,float w,float h,float x,float y,float width,float height,int tint){
-        DrawTexturePro(sheet,new Quad(u,v,w,h),new Quad(ox+x*scale,oy+y*scale,width*scale,height*scale),new Mouse(),0,Color(tint));
+        DrawTexturePro(sheet,new Quad(u,v,w,h),new Quad(ox+x*scale,oy+y*scale,width*scale,height*scale),new Mouse(),0,Rolling?Color(tint)&0xffffff|(uint)(255*inkAlpha+.5f)<<24:Color(tint));
     }
 }

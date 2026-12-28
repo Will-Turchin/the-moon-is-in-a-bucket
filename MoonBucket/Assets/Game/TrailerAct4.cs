@@ -43,22 +43,27 @@ namespace Pond {
                 if(f==125){s.gates[1-s.g.root]=0;v.Cue("splinter",.93f,.81f);}
             }
             public override void Shoot(float t,ref Lens l){
-                // Back under the lintel, then through it just ahead of the blow.
+                // Low, and always retreating. The gate stands between us and it until the blow.
                 Track(t,ref l,true,
-                    At(0,pad+P(-1.4f,.26f,1.25f),Footing(0).Up(1.66f),35),
-                    At(Beat(2),pad+P(.55f,.39f,-1.42f),Footing(Beat(2)).Up(1.83f),40),
-                    At(Contact,pad+P(1.65f,.62f,-3.96f),pad+P(0,1.54f,1),45),
-                    At(Bar(2),pad+P(-.7f,.27f,-5.54f),Footing(Bar(2)).Up(1.68f),44));
+                    At(0,pad+P(-3.3f,.5f,-.5f),Footing(0).Up(1.6f),35),
+                    At(Beat(2),pad+P(-3.5f,.5f,-2.7f),Footing(Beat(2)).Up(1.55f),38),
+                    At(Contact,pad+P(-1.9f,.6f,-5.3f),pad+P(0,1.5f,.6f),44),
+                    At(Bar(2),pad+P(-1.3f,.5f,-6.1f),Footing(Bar(2)).Up(1.7f),42));
                 Hold(t,ref l,.28f);for(int i=0;i<8;i++)Kick(t,Beat(i),ref l,i==5?3:1.16f);
                 Focus(ref l,.052f);l.focus-=.59f;
             }
             public override void Lights(float t){
                 V p=Footing(t);
-                v.Illuminate(p+P(-2,2.8f,-2.6f),6.9f,0xffa04e);
-                v.Illuminate(p+P(2,4.1f,1.7f),7,0x67dcff);
+                // Neutral on its face, cold round its edges. The warm light belongs to the gate.
+                v.Illuminate(p+P(-2.6f,2.6f,-3),5.4f,0xffe2c0);
+                v.Illuminate(p+P(2,4.1f,1.7f),7,0x67dcff);v.Illuminate(p+P(-2.4f,3.4f,1.5f),5.5f,0x7fb4ff);
                 v.Illuminate(pad+P(0,1,-1),5*Pulse(t-Contact),0xffc772);
             }
+            // The lane lantern would hang in front of its face.
+            V Hook=>pad+P(1.6f,2.4f,-3);
+            public override bool Tree(ref Pose m,string prop)=>prop!="Crook" || (m.p-Hook).Flat.Len>2.4f;
             public override void Act(float t){
+                v.glow.RemoveAll(o=>o.id=="Veil0" && (o.pose.p-Hook).Flat.Len<2.4f && o.pose.p.z<pad.z-1);
                 float phase=t*7.539822f,step=C(phase),hit=Smooth((t-Contact+.35f)/.35f)*(1-Smooth((t-Contact)/.4f));
                 V p=Footing(t);
                 v.Critter(2,Pose.At(p,190).Scale(1.14f),phase+1.57f,step,false,hit,0,0);
@@ -86,7 +91,7 @@ namespace Pond {
                 if(f==103 || f==128)v.Cue("spell",.55f,1.16f,f==103?-.4f:.4f);
                 if(f==175)v.Cue("strain",.57f,.66f);
             }
-            public override Moon.Cue? Orb(float t)=>OrbAt(P(.04f*S(t*14),.938f+.064f*S(16*t),0),.39f,.91f);
+            public override Moon.Cue? Orb(float t)=>OrbAt(P(.04f*S(t*14),.938f+.064f*S(16*t),0),.39f,.45f);
             public override void Shoot(float t,ref Lens l){
                 if(t<Bar(1)){
                     Track(t,ref l,true,At(0,P(-2.2f,1.62f,-2.73f),P(-.26f,.93f,.38f),35),
@@ -107,6 +112,7 @@ namespace Pond {
                 }
                 Focus(ref l,t<Beat(6)?.045f:.022f);Hold(t,ref l,.46f);
                 for(int i=0;i<4;i++)Kick(t,Beat(2*i),ref l,1.22f);
+                V d=l.eye-Orb(t).Value.p;v.Present(d.Yaw+5*S(t*3),d.Pitch);
             }
             public override void Lights(float t){
                 v.Illuminate(P(0,1.34f,-.62f),3.9f,0xff3711);
@@ -134,7 +140,7 @@ namespace Pond {
                         v.CindersAt((dir*.79f).Up(.53f),t-Beat(6),i,24);
                     }
                 }
-                v.CindersAt(P(0,1,0),t%Bar(1),18);
+                v.Wounds(1);v.CindersAt(P(0,1,0),t%Bar(1),18);
             }
             public override void Grade(float t,ref Look l){
                 EmberGrade(ref l);l.exposure=.95f;l.aberration=.24f;
@@ -142,21 +148,25 @@ namespace Pond {
         }
 
         sealed class Wards:Finale {
-            static readonly V Plant=P(0,0,-1.48f);
-            static float Time(float t){
-                float a=t-25f/60;
-                return a<=0?a:.25f*(1-Pulse(a,6))+.26f*a;
+            static readonly V Plant=P(0,0,-1.48f),Core=P(0,0,-.7f);
+            const float Shell=4.9f,Burst=100f/60;
+            // It slams out to a shell and holds while the forest breaks on it. On the bar it lets go.
+            static float Radius(float t){
+                float a=t-25f/60,b=t-Burst;
+                if(a<=0)return 0;
+                float r=Shell*(1-Pulse(a,11))+.22f*a;
+                return b<=0?r:r+1.2f*b+7.6f*b*b;
             }
-            static float Radius(float age)=>Max(0,age)*31;
+            static float Reached(float dist)=>Burst+(float)Sqrt(Max(0,dist-Shell-.35f)/7.6f);
             public override void Build(){base.Build();s.hp=22;s.tech=1<<DeepWard;}
             public override void Step(float t){
                 if(FrameNo(t)==25){v.Cue("protect",.87f,.68f);v.moon.Poke(0,0,.55f,.08f);}
                 if(FrameNo(t)==178)v.Cue("wane",.37f,.87f);
-                s.hp=22+178*Smooth(Time(t)*3);
+                s.hp=22+178*Smooth((t-.42f)*1.5f);
             }
             public override Moon.Cue? Orb(float t){
-                float u=Smooth(Time(t)*2.5f);
-                return OrbAt(P(0,.96f+.67f*u,0),.39f+.07f*u,.91f+.09f*u);
+                float u=Smooth((t-.42f)*1.7f);
+                return OrbAt(P(0,.96f+.42f*u,0),.39f+.07f*u,.24f);
             }
             public override void Shoot(float t,ref Lens l){
                 if(t<Beat(1)){
@@ -165,79 +175,130 @@ namespace Pond {
                     l.target=Plant.Up(1.31f-.72f*drop);l.fov=36;l.roll=-5+5*drop;
                     Focus(ref l,.041f);
                 }else{
-                    Track(t,ref l,false,At(Beat(1),P(-2.2f,2.62f,-6.34f),Plant.Up(.78f),49),
-                        At(Beat(2),P(-4.1f,5.8f,-12.9f),P(0,1.55f,-.45f),56),
-                        At(Bar(1),P(-8,10.8f,-17.5f),P(0,2.2f,0),58),
-                        At(Bar(2),P(-18.2f,17,-19),P(0,2.2f,0),61));
-                    Focus(ref l,0);Kick(t,Beat(1),ref l,1.8f);
+                    // Outside with the spirits first, then up over the south-east where no roof stands.
+                    Track(t,ref l,false,At(Beat(1),P(7.2f,3.0f,-7.9f),Core.Up(1.35f),44),
+                        At(Beat(3.7f),P(8.3f,4.0f,-9.4f),Core.Up(1.4f),45),
+                        At(Bar(2),P(14,14.5f,-21.5f),P(-1,1.5f,4),58));
+                    Focus(ref l,0);Kick(t,Beat(1),ref l,1.8f);Kick(t,Burst,ref l,.9f);
                 }
             }
             public override void Lights(float t){
-                float age=Time(t);
-                v.Illuminate(Plant.Up(1.45f),age<0?3.5f:7.2f,0x5affce);
-                v.FrontLight(Plant,Radius(age),1,true);
+                float age=t-Beat(1),r=Radius(t);
+                v.Illuminate(Plant.Up(1.45f),age<0?3.5f:4.2f,0x5affce);
+                // Lamplight inside, moonless cold outside.
+                v.Illuminate(P(.9f,2.1f,-1.9f),3.3f*Smooth(age*3),0xffe6c4);
+                v.FrontLight(Core,r,t<Burst?.55f:1,true);
             }
-            public override bool Tree(ref Pose m,string prop)=>Wind(ref m,prop,Radius(Time(v.clock-100-start/60f)));
+            public override bool Tree(ref Pose m,string prop){
+                // Nothing stands between the lens and the shell.
+                if(prop.StartsWith("Fir") && (m.p-P(14,0,-21)).Flat.Len<21 && m.p.x>8 || prop=="Briar" && m.p.x>14)return false;
+                if(!prop.StartsWith("Fir") && (m.p-P(9,0,-8)).Flat.Len<6)return false;
+                return Wind(ref m,prop,Radius(v.clock-100-start/60f));
+            }
+            // How far out a charging spirit is, how high, and how far it has tumbled.
+            static void Charge(int i,float t,out float dist,out float high,out float turn,out float hit){
+                float from=2.9f+7.2f*Dice(i,5),a=t-Beat(1),wall=Shell+.55f,back=2.1f+1.1f*Dice(i,4);
+                hit=9;high=turn=0;
+                float first;                                    // Seconds until it is lying at the end of its first bounce.
+                if(from<wall+.3f){
+                    float late=.03f+.012f*from,u=Sat((a-late)/.8f);
+                    first=late+.8f;hit=a-late;
+                    dist=from+(wall+back-from)*u*(2-u);high=1.7f*S(u*3.14159f);turn=u;
+                    if(a<first)return;
+                }else{
+                    float run=(from-wall)/4.8f;
+                    first=run+.62f;hit=a-run;
+                    if(a<run){dist=from-4.8f*Max(a,-.3f);return;}
+                    if(a<first){float u=(a-run)/.62f;dist=wall+back*u*(2-u);high=1.15f*S(u*3.14159f);turn=u;return;}
+                }
+                float w=(a-first)%1.3f;
+                if(w<.68f){dist=wall+back*(1-Smooth(w/.68f));hit=9;}
+                else {float u=(w-.68f)/.62f;dist=wall+back*u*(2-u);high=1.15f*S(u*3.14159f);turn=u;hit=w-.68f;}
+            }
             public override void Act(float t){
-                float age=Time(t),r=Radius(age),drop=Smooth((t-.105f)/.312f),release=Smooth(age*4);
+                float age=t-Beat(1),r=Radius(t),drop=Smooth((t-.105f)/.312f),release=Smooth(age*2.2f);
                 V turnip=Plant.Up(1.27f-.84f*drop);
                 var body=Pose.At(Plant+P(0,0,.74f),180).Tilt(26*drop*(1-release));
                 v.GoblinModel(body,1,s.players[1],true);
                 v.Turnip(Pose.At(turnip,26).Scale(.82f));v.Halo(turnip,1.3f,4);
                 v.GoblinModel(Pose.At(P(-1.36f,0,.02f),-125),0,s.players[0],false,64,35);
-                for(int i=0;i<54;i++){
-                    float a=i*137.5f,dist=3.2f+12*Dice(i,5);
-                    V d=V.Aim(a);
-                    if(d.z<-.45f && dist<7)continue;
-                    V p=Plant+d*dist;
-                    if((p-Grove.Dock).Len<3 || (p-House.At).Len<7)continue;
-                    int kind=i%11==0?2:i%4==0?1:0;
-                    float u=Sat((age-dist/31)/(kind==2?.86f:1.09f)),up=S(u*3.141593f);
-                    V feet=p+d*(u*(kind==2?3.6f:6.1f));
+                for(int i=0;i<64;i++){
+                    float a=i*137.5f;V d=V.Aim(a);
+                    int kind=i%9==4?2:i%4==0?1:0;
+                    if(d.z<-.86f)continue;                      // The lift stands there.
+                    if(d.Dot(P(.68f,0,-.73f))>(kind==2?.2f:i%5==0?.93f:.80f))continue;   // A clear window to the witches.
+                    Charge(i,t,out float dist,out float high,out float turn,out float hit);
+                    float swept=Reached(dist);
+                    // Everyone who has not been touched by the wave yet is still fighting the shell.
+                    for(int k=0;k<4 && t>Burst;k++){Charge(i,swept,out dist,out _,out _,out _);swept=Reached(dist);}
                     float pivot=kind==2?1.45f:.82f;
-                    var root=Pose.At(feet.Up(pivot+up*(2.5f+2*Dice(i,3))),a+180)
-                        .Tilt(-u*360).Roll(52*up*S(i*59)).Move(0,-pivot,0);
-                    if(!v.Visible(root.p,4))continue;
-                    v.Critter(kind,root,i+u*6,up,false,0,0,up);
+                    if(t>Burst && t>swept){
+                        float u=Sat((t-swept)/1.05f);
+                        dist+=(kind==2?4:7.5f)*u*(2-u);high=S(u*3.14159f)*(2.4f+2*Dice(i,3));turn=u*(kind==2?1:2);hit=9;
+                    }
+                    if(d.x*dist<-6.6f && d.z*dist<-1.5f)continue;   // The house.
+                    V feet=Core+d*dist;
+                    if(t<Burst && hit<.42f)v.Ripple(Core,r,d,kind==2?1.6f:.9f,hit);
+                    var root=Pose.At(feet.Up(pivot+high),a+180).Tilt(-turn*360).Roll(40*high*S(i*59)*.4f).Move(0,-pivot,0);
+                    if(!v.Visible(root.p,4) || (root.p-v.eye).Len<2.6f)continue;
+                    float stride=high>0?0:S(t*13+i);
+                    v.Critter(kind,root,t*13+i,stride,false,0,0,0);
                 }
                 if(age<0)return;
                 v.Sparks(turnip,age,10,true,78);v.Skirt(Plant,age,15);
-                v.FrontAt(Plant,r,1,true);v.Dome(Plant,r,age);
-                v.MoonDust(Plant,age,r*.6f,190);
+                v.FrontAt(Core,r,t<Burst?.5f:.5f+.5f*Smooth((t-Burst)*2),true);
+                // The shell is a bubble until it passes the lens. After that it is weather.
+                float gone=(v.eye-Core).Len*1.3f;
+                if(r<gone){v.Dome(Core,r,age);v.DomeEdge(Core,r,1);}
+                v.MoonDust(Plant,age,Min(r,11)*.8f,150);
             }
             public override void Grade(float t,ref Look l){
-                float a=t-Beat(1);l.flash=.47f*Pulse(a,8);l.aberration=.75f*Pulse(a,4);
-                l.bloom=.8f;l.rays=.52f;l.clarity=.6f;l.tint=P(.85f,1.07f,1.03f);
+                float a=t-Beat(1),b=t-Burst;l.flash=.40f*Pulse(a,9)+.10f*Pulse(b,6);l.aberration=.75f*Pulse(a,4);
+                l.bloom=.62f;l.rays=.35f;l.clarity=.6f;l.tint=P(.90f,1.05f,1.02f);
             }
         }
 
         abstract class Release:Finale {
             protected static readonly V Heart=P(0,1.63f,0);
-            // Both faces turn in, pause, then look up. The hands follow the light and open.
+            // They watch the wound close, find each other's eyes, nod, and let go. Time runs from the release.
             protected void Sisters(float t){
                 for(int i=0;i<2;i++){
-                    float side=i*2-1,look=Smooth((t+1.33f-.12f*i)/.54f),open=Smooth((t+.44f)/.6f);
-                    float up=Smooth((t+.03f)/.76f);
-                    float yaw=180+side*(37+21*look-20*up);
+                    float side=i*2-1,look=Smooth((t+.98f-.10f*i)/.34f),open=Smooth((t+.50f)/.40f);
+                    float up=Smooth((t-.02f)/.62f),nod=S(3.14159f*Sat((t+.70f-.05f*i)/.30f));
+                    float yaw=180+side*(37+30*look-26*up);
                     var root=Pose.At(P(side*1.16f,0,.15f),yaw);
-                    var coat=root.Move(0,.776f+.012f*S(2*t+i),0).Tilt(4-6*open);
+                    var coat=root.Move(0,.776f+.012f*S(2*t+i),0).Tilt(6-7*open);
                     v.Stamp("Coat"+i,coat);
-                    var head=coat.Move(0,.661f,0).Spin(side*(17*look-11*up)).Tilt(6-10*look-33*up);
+                    var head=coat.Move(0,.661f,0).Spin(side*(-6*(1-look)+20*look-14*up)).Tilt(9-9*look+15*nod-36*up);
                     v.Stamp("Witch"+i,head);
                     for(int j=-1;j<=1;j+=2){
                         v.Stamp(j<0?"FootL":"FootR",root.Move(j*.09f,.55f,0).Scale(.9f));
-                        var arm=coat.Move(j*.294f,.286f,0).Roll(j*(6+32*open))
-                            .Spin(-j*12).Tilt(-71-22*open+65*up);
+                        // Held out to the moon with the palms in. Then down, apart and empty.
+                        var arm=coat.Move(j*.294f,.286f,0).Roll(j*(4+58*open))
+                            .Spin(-j*14*(1-open)).Tilt(-79+46*open-62*up);
                         v.Stamp("Sleeve"+i,arm);
-                        V hand=arm.Point(0,-.54f,.24f);
-                        if(open<1){
-                            V end=Mix(hand,Heart,1-Smooth(open));
-                            v.Beam(i==0?"SparkRay":"WispRay",hand,end,.012f*(1-open));
-                            v.Halo(hand,.45f*(1-open),i==0?2:4);
-                        }
+                        Thread(arm.Point(0,-.54f,.24f),i,j,t);
                     }
                     v.Shadow(root.p,1,.68f);
                 }
+            }
+            // A taut line of light. Let go, it parts from the hand outward and goes up as motes.
+            void Thread(V hand,int i,int j,float t){
+                float part=Sat((t+.46f)/.44f);
+                if(part>=1)return;
+                string ray=i==0?"SparkRay":"WispRay",gem=i==0?"Spark":"Wisp";
+                V from=t<-.46f?hand:Mix(hand,v.moon.p,.04f),end=v.moon.p+(hand-v.moon.p).Unit*(v.moon.size*1.01f);
+                const int n=16;
+                for(int k=0;k<n;k++){
+                    float u=(k+.5f)/n,loose=Sat((part-u*.62f)/.38f);
+                    V On(float q)=>Mix(from,end,q)+P(0,.016f*S(q*3.14159f)*S(t*19+i+j),0);
+                    if(loose<=0){v.Beam(ray,On(k/(float)n),On((k+1f)/n),.013f);continue;}
+                    if(loose>=1)continue;
+                    V p=On(u)+P(.11f*S(k*2.4f+i),.34f*loose+.05f*S(k*5.1f),.09f*C(k*3.7f))*loose;
+                    v.Stamp(gem,Pose.At(p,k*50+t*200).Scale(.021f*(1-loose)));
+                    if(k%2==0)v.Halo(p,.17f*(1-loose),i==0?2:4);
+                }
+                if(part<.2f)v.Halo(hand,.34f*(1-part*5),i==0?2:4);
             }
             protected void Audience(float t){
                 float up=Smooth((t+.03f)/.71f);
@@ -269,30 +330,36 @@ namespace Pond {
         }
 
         sealed class Stand:Release {
-            public override Moon.Cue? Orb(float t)=>OrbAt(Heart.Up(.026f*S(t*3.77f)),.46f);
+            // One when it is hurt, nothing when it is whole.
+            static float Hurt(float t)=>1-Smooth((t-.13f)/.72f);
+            public override Moon.Cue? Orb(float t){
+                float ill=Hurt(t);
+                return OrbAt(Heart.Up(-.10f*ill+.016f*S(t*3.77f)*(1-ill)),.46f,Mix(1,.33f,ill));
+            }
             public override void Shoot(float t,ref Lens l){
-                Track(t,ref l,false,At(0,P(-.29f,1.45f,-3.86f),P(0,1.43f,0),31),
+                Track(t,ref l,false,At(0,P(-.29f,1.45f,-3.62f),P(0,1.45f,0),30),
                     At(Bar(1),P(.13f,1.55f,-3.53f),P(0,1.48f,0),29));
                 Focus(ref l,.048f);
+                V d=l.eye-Orb(t).Value.p;v.Present(d.Yaw+6-7*t,d.Pitch);
+                v.moon.tint=Mix(P(1,.95f,.84f),P(.50f,.58f,.78f),Hurt(t));
             }
             public override void Lights(float t){
-                v.Illuminate(P(0,2.4f,-1.3f),4.2f,0xffebd0);
+                float well=1-Hurt(t);
+                v.Illuminate(P(0,2.4f,-1.3f),3.1f+1.3f*well,0xffebd0);
                 v.Illuminate(P(-1,2,1.3f),4.5f,0x7cdbff);
             }
             public override void Act(float t){
                 Sisters(t-Bar(1));Audience(t-Bar(1));
+                v.Wounds(Hurt(t),1.35f);
                 v.MoonDust(new V(),t,1.6f,23);
             }
             public override void Grade(float t,ref Look l){
-                l.bloom=.47f;l.rays=.28f;l.vignette=.36f;l.saturation=.9f;
+                float ill=Hurt(t),glad=S(3.14159f*Sat((t-.62f)/.5f));
+                l.bloom=.40f-.12f*ill+.12f*glad;l.rays=.26f*(1-ill);l.vignette=.36f+.16f*ill;
+                l.saturation=.95f-.2f*ill;l.exposure=.96f-.17f*ill+.04f*glad;
+                l.tint=Mix(P(1,1,1),P(.86f,.93f,1.08f),ill);
             }
-            void StandLine(float t,float from,float to,string text){
-                float k=Smooth((t-from)/.31f)*Smooth((to-t)/.32f);
-                if(k<=.01f)return;
-                int color=(int)Mix(39,255,k)<<16|(int)Mix(26,237,k)<<8|(int)Mix(44,188,k);
-                v.Caption(576,562,text,45,color,true);
-            }
-            public override void Overlay(float t)=>StandLine(t,0,Bar(1),"Hold on until morning.");
+            public override void Overlay(float t)=>v.Line(t,.52f,Bar(1)-.01f,"We only meant to mend it.",42,564);
         }
 
         sealed class Moonrise:Release {
@@ -308,7 +375,9 @@ namespace Pond {
             }
             public override Moon.Cue? Orb(float t){
                 float e=Smooth((t-.25f)/4.65f);
-                return OrbAt(Position(t),Mix(.46f,EndSize,e));
+                // Free of the bucket it swells, and above the treetops it eases back to its true path.
+                float swell=1+.95f*Smooth(t/1.1f)*(1-Smooth((t-1.35f)/2.7f));
+                return OrbAt(Position(t),Mix(.46f,EndSize,e)*swell);
             }
             public override void Step(float t){
                 if(FrameNo(t)==0){v.Cue("protect",.98f,1.24f);v.Cue("drop",.78f,.71f);v.moon.Poke(0,0,.53f,-.14f);}
@@ -317,8 +386,10 @@ namespace Pond {
             public override void Shoot(float t,ref Lens l){
                 Track(t,ref l,false,
                     At(0,P(.13f,1.55f,-3.53f),new V(),29),
-                    At(.48f,P(-.86f,2.35f,-7.94f),new V(),49),
-                    At(1.38f,P(-5.5f,7.9f,-14.3f),new V(),58),
+                    // Up the open air in front of the lift, over its roof, and out past the chimney.
+                    At(.50f,P(-.75f,3.1f,-7.1f),new V(),50),
+                    At(1.05f,P(-1.9f,8.6f,-10.6f),new V(),57),
+                    At(1.7f,P(-4.9f,12.4f,-15.2f),new V(),58),
                     At(2.55f,P(-9,15,-19),new V(),56),
                     At(Bar(3),EndEye,new V(),FinalFov));
                 // Aim in angular space: keep the clearing below the moon until the treetops fall away.
