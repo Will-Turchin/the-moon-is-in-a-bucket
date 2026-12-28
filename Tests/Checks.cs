@@ -7,6 +7,40 @@ static class Checks
     static void Step(Night s,int n){
         for(int i=0;i<n;i++)s.Tick(default,default,1f/60);
     }
+    // The moon is derived from the night on each client. It must stay in the bucket,
+    // hear the right lane, answer damage and wards, and leave only when the night ends.
+    static void Lunar(){
+        const float dt=1f/60;
+        foreach(int seed in new[]{205,206}){
+            var s=new Night(seed);var m=new Moon();var twin=new Moon();float t=0;
+            void Run(float seconds,bool tick,Action<Moon> each=null){
+                for(int i=0;i<seconds*60;i++){
+                    if(tick)Step(s,1);
+                    t+=dt;m.Update(s,t,dt);twin.Update(s,t,dt);each?.Invoke(m);
+                }
+            }
+            void Held(Moon q){
+                Verify(q.p.Flat.Len+q.size<=Moon.Inner(Math.Min(Moon.Rim,q.p.y))+.001f,"moon inside staves");
+                Verify(q.p.y-q.size>Moon.Floor && q.p.y<Moon.Rim+.12f,"moon in the bucket "+q.p.y);
+                for(int k=0;k<q.texels.Length;k+=4)
+                    Verify(Math.Abs(q.texels[k])<=.076f && !float.IsNaN(q.texels[k+1]+q.texels[k+3]),"bounded water");
+            }
+            Run(20,false,Held);
+            Verify(m.p.y+m.size<Moon.Rim+.08f && m.alarm<.02f,"calm moon rests at the rim "+m.p.y+" "+m.alarm+" "+m.level);
+            float idle=m.power;
+            s.time=s.g.knocks[0].at-2;Run(1.5f,false,Held);
+            Verify(m.lean.Dot(s.g.Path(s.g.knocks[0].lane,16).Flat.Unit)>.1f,"moon hears the next lane");
+            // An undefended bucket: swarmed, then broken.
+            float peak=0,low=1;
+            while(s.result==0)Run(.5f,true,q=>{Held(q);peak=Math.Max(peak,q.alarm);low=Math.Min(low,q.level);});
+            Verify(peak>.7f && low<.63f && m.power>idle,"moon answers the swarm");
+            Verify(m.p.x==twin.p.x && m.p.y==twin.p.y,"both witches see one moon");
+            Run(6,true);Verify(m.p.y>10,"forest frees the moon");
+            s=new Night(seed,2){time=200,ward=26};Run(3,false,Held);
+            Verify(m.ward>.95f && m.p.y<1,"replay resets and ward calms");
+            s.result=1;Run(6,true);Verify(m.p.y>12 && m.phase==1,"full moonrise");
+        }
+    }
     static void Freight(){
         var s=new Night(205){lift=Grove.Depth,goal=Grove.Depth};
         var p=s.players[0];p.pos=Grove.Cell(0,0);
@@ -38,7 +72,7 @@ static class Checks
             void Tick(Orders rider=default){s.Tick(rider,new Orders{crank=crank},dt);}
             Tick(from!=0 && to<from ? new Orders{build=true} : new Orders{use=true});
             Verify(p.riding && s.goal==to,"board "+trip);
-            for(int i=0;i<1000 && s.Moving && Math.Abs(s.lift-from)<Math.Abs(jumpAt-from);i++)Tick();
+            for(int i=0;i<5000 && s.Moving && Math.Abs(s.lift-from)<Math.Abs(jumpAt-from);i++)Tick();
             Verify(s.Moving && p.riding,"reach jump point "+trip);
             Tick(new Orders{jump=true});
             Verify(!p.grounded && p.riding && p.pos.y>s.lift,"jump above deck "+trip);
@@ -47,7 +81,7 @@ static class Checks
                 Verify(p.pos.y>=s.lift && p.riding==s.Moving,"lost deck during jump on "+trip);
             }
             Verify(p.grounded && p.pos.y==s.lift && p.riding==s.Moving,"land on deck "+trip);
-            for(int i=0;i<1000 && s.Moving;i++)Tick();
+            for(int i=0;i<5000 && s.Moving;i++)Tick();
             Verify(!s.Moving && !p.riding && p.grounded && p.pos.y==to,"arrive at dock "+trip);
             for(int i=0;i<65;i++)Tick(new Orders{z=1});
             Verify(!Night.OnDeck(p.pos) && p.pos.y==to,"exit at dock "+trip);
@@ -60,6 +94,65 @@ static class Checks
         Ride(Grove.Depth,2*Grove.Depth,-17.5f,1<<8);
         Ride(Grove.Levels*Grove.Depth,0,-24.5f);
         Console.WriteLine("PASS jumping on the lift, landing during travel and at docks, and exiting");
+    }
+    static void PairLift(){
+        const float dt=1f/60;
+        float Rise(int count,bool loaded,bool crank){
+            var s=new Night(205){count=count,lift=Grove.Depth};
+            s.players[0].pos=Grove.Winch;
+            if(loaded){s.cargo=true;s.turnip=Grove.Dock.Up(Grove.Depth);}
+            int n=0;for(;n<5000 && s.Moving;n++)s.Tick(new Orders{crank=crank},default,dt);
+            return n*dt;
+        }
+        void Near(float a,float b,string why)=>Verify(Math.Abs(a-b)<.05f,why+" "+a);
+        Near(Rise(1,false,false),5,"solo rise");Near(Rise(1,true,false),15,"solo loaded rise");
+        Near(Rise(2,false,false),9,"pair rise");Near(Rise(2,true,false),22,"pair loaded rise");
+        foreach(int count in new[]{1,2})foreach(bool loaded in new[]{false,true})
+            Near(Rise(count,loaded,true),3.5f,"cranked rise");
+
+        const int homing=1<<Night.Homing;
+        Night Sent(int count,int tech,int level){
+            float floor=level*Grove.Depth;
+            var s=new Night(205){count=count,tech=tech,lift=floor,goal=floor,freight=6};
+            s.next=s.g.knocks.Count;
+            s.players[0].pos=Grove.Dock.Up(floor);s.players[1].pos=new V(6,0,-6);
+            s.Tick(new Orders{drop=true},default,dt);
+            Verify(s.Moving && !s.players[0].riding,"send up");
+            for(int i=0;i<5000 && s.Moving;i++)Step(s,1);
+            Verify(s.lift==0 && s.freight==0,"sent lift delivers");
+            return s;
+        }
+        for(int level=1;level<=Grove.Levels;level++){
+            var s=Sent(2,homing,level);
+            Verify(s.Returning,"waits at surface");
+            Step(s,120);Verify(s.lift==0 && !s.Moving,"boarding time");
+            Step(s,60+180*level);
+            Verify(!s.Moving && s.lift==level*Grove.Depth && s.home==0,"returns to floor "+level);
+            Step(s,600);Verify(!s.Moving,"stays home");
+        }
+        var plain=Sent(2,0,1);Step(plain,600);Verify(plain.lift==0,"no return without upgrade");
+        var solo=Sent(1,homing,1);Step(solo,600);Verify(solo.lift==0,"solo lift unchanged");
+        solo.stone=100;solo.tech=1<<10;Verify(!solo.Research(Night.Homing) && solo.stone==100,"no solo purchase");
+
+        var held=Sent(2,homing,1);
+        held.players[1].pos=Grove.Dock;Step(held,600);
+        Verify(held.lift==0 && !held.Moving && !held.players[1].riding,"waits for witch on deck");
+        held.players[1].pos=new V(6,0,-6);held.turnip=Grove.Dock;Step(held,600);
+        Verify(held.lift==0 && !held.Moving,"waits for turnip on deck");
+        held.turnip=held.g.bulb;Step(held,400);
+        Verify(held.lift==Grove.Depth && held.players[1].pos.y==0,"leaves once clear");
+
+        var called=Sent(2,homing,2);
+        called.players[0].pos=Grove.Dock.Up(Grove.Depth)+new V(0,0,2.45f);
+        called.Tick(new Orders{use=true},default,dt);Step(called,1200);
+        Verify(called.lift==Grove.Depth && !called.Moving,"manual call overrides return");
+
+        int slot=Night.Homing;
+        Verify(ResearchBoard.Move(11,1)==slot && ResearchBoard.Move(slot,1)==7 && ResearchBoard.Move(slot,6)==17 && ResearchBoard.Move(slot,-6)==10,"homing slot navigation");
+        Verify(ResearchBoard.Move(6,-6)==6 && ResearchBoard.Move(17,6)==17,"tree edges stop sideways moves");
+        for(int i=0;i<Night.TechNames.Length;i++)
+            Verify(ResearchBoard.HitTest(ResearchBoard.X(i)+15,ResearchBoard.Y(i)+12)==i && ResearchBoard.Y(i)>140 && ResearchBoard.Y(i)+ResearchBoard.Height<673,"board slot "+i);
+        Console.WriteLine("PASS solo and pair lift speeds, winch, homing return, holds and overrides");
     }
     static void Mining(){
         for(int seed=0;seed<100;seed++){
@@ -120,15 +213,15 @@ static class Checks
         Verify(witch!=null && witch.z==18 && s.foes.Exists(f=>f.summoned && f.z<17),"stationary summoner");
         s.Disconnect();
         Verify(s.mount<0 && s.Seat(0)==null && s.foes.Count==1 && runner.hp==18,"disconnect restores solo combat");
-        s.foes.Clear();s.Join();s.time=75.99f;s.hp=100;
+        s.foes.Clear();s.Join();s.time=75.99f;s.hp=Night.MaxHp;
         Step(s,380);
         var bird=s.foes.Find(f=>f.kind==Pest.Bird);
-        Verify(bird!=null && s.hp==92 && s.autoShots==0,"one dive hit, no sentry lock");
+        Verify(bird!=null && s.hp==Night.MaxHp-Pest.DiveHit && s.autoShots==0,"one dive hit, no sentry lock");
         Step(s,60);
-        Verify(bird.Pos(s.g).Flat.Len>9 && s.hp==92,"bird breaks away");
+        Verify(bird.Pos(s.g).Flat.Len>9 && s.hp==Night.MaxHp-Pest.DiveHit,"bird breaks away");
         s.ward=5;Step(s,240);
-        Verify(s.hp==92,"ward blocks next pass");
-        Step(s,300);Verify(s.hp==84,"repeat dive");
+        Verify(s.hp==Night.MaxHp-Pest.DiveHit,"ward blocks next pass");
+        Step(s,300);Verify(s.hp==Night.MaxHp-2*Pest.DiveHit,"repeat dive");
         V ray=bird.Target(s.g)-s.players[0].Eye;
         s.Tick(new Orders{attack=true,yaw=ray.Yaw,pitch=ray.Pitch},default,1f/60);
         Verify(!s.foes.Contains(bird),"one wand hit brings down a bird");
@@ -149,12 +242,12 @@ static class Checks
         s.foes.Clear();s.gates[lane]=100;
         var stump=Make(2,17);
         Step(s,180);
-        Verify(s.gates[lane]==0 && stump.z<15.9 && s.gates[lane+2]==100 && s.hp==100,"first break");
+        Verify(s.gates[lane]==0 && stump.z<15.9 && s.gates[lane+2]==100 && s.hp==Night.MaxHp,"first break");
         Step(s,360);
-        Verify(s.gates[lane+2]<100 && s.hp==100,"fallback");
+        Verify(s.gates[lane+2]<100 && s.hp==Night.MaxHp,"fallback");
         s.foes.Clear();
-        Make(0,.85f);s.ward=2;Step(s,60);Verify(s.hp==100,"ward leak");
-        Step(s,90);Verify(s.hp<100,"ward stuck");
+        Make(0,.85f);s.ward=2;Step(s,60);Verify(s.hp==Night.MaxHp,"ward leak");
+        Step(s,90);Verify(s.hp<Night.MaxHp,"ward stuck");
         s.foes.Clear();s.heading=0;
         var side=Make(1,11);
         Verify(!s.InArc(side),"narrow arc");s.wide=true;Verify(s.InArc(side),"wide arc");
@@ -163,6 +256,49 @@ static class Checks
         s.Tick(new Orders{attack=true,yaw=ray.Yaw,pitch=ray.Pitch},default,1f/60);
         Verify(side.hp==500,"wand through mine ceiling");
         Console.WriteLine("PASS outer bypass, runner delay, stump breach, fallback, temporary ward, wider coverage, mine isolation");
+    }
+    static void Toadstools(){
+        Night Fresh(int tech=0){var n=new Night(205){tech=tech,sentryCool=999};n.next=n.g.knocks.Count;return n;}
+        Pest Add(Night n,int kind,float z,int lane,float hp=500,int id=0){
+            var f=new Pest{id=id,kind=kind,z=z,lane=lane,hp=hp};n.foes.Add(f);return f;
+        }
+        // It sits still, then covers its ground in the air, and keeps the old average pace.
+        var s=Fresh();int off=1-s.g.root;
+        var toad=Add(s,Pest.Toadstool,30,off);
+        Step(s,30);Verify(toad.z==30 && toad.Height==0,"toadstool sits between hops");
+        float peak=0;for(int i=0;i<39;i++){Step(s,1);peak=Math.Max(peak,toad.Height);}
+        Verify(peak>.9f && toad.z<27.5f,"toadstool bounds");
+        s.foes.Clear();toad=Add(s,Pest.Toadstool,30,off);Step(s,552);
+        Verify(Math.Abs(30-toad.z-2.38f*9.2f)<.7f,"toadstool average pace "+toad.z);
+        // Every timing offset reaches the wicker, waits out the fuse and is spent in one blow.
+        for(int id=0;id<7;id++){
+            s=Fresh();s.gates[off]=100;toad=Add(s,Pest.Toadstool,17,off,500,id);
+            int wait=0;while(toad.fuse<=0 && wait++<400){Verify(s.gates[off]==100,"toadstool gnawed");Step(s,1);}
+            Verify(toad.fuse>0 && toad.z==s.g.pads[off].z+.72f && toad.Height==0,"toadstool roots at wicker");
+            Step(s,90);Verify(s.gates[off]==100 && s.foes.Count==1,"fuse gives time to shoot");
+            Step(s,10);Verify(s.gates[off]==100-Pest.GateBurst && s.foes.Count==0 && s.spent==1 && s.kills==0,"burst on wicker");
+        }
+        s=Fresh(1);s.gates[off]=100;Add(s,Pest.Toadstool,15.72f,off);Step(s,100);
+        Verify(Math.Abs(100-s.gates[off]-Pest.GateBurst*.65f)<.01f,"reinforced wicker blunts a burst");
+        s=Fresh(1<<14);s.stone=0;s.gates[off]=5;Add(s,Pest.Toadstool,15.72f,off);Step(s,100);
+        Verify(s.gates[off]==0 && s.stone==1,"deep store refunds a burst gate");
+        // Losing the gate mid-swell frees it to hop on.
+        s=Fresh();s.gates[off]=100;toad=Add(s,Pest.Toadstool,15.72f,off);Step(s,40);
+        Verify(toad.fuse>0,"rooted");s.gates[off]=0;Step(s,80);Verify(toad.fuse==0 && toad.z<15,"hops through a fallen gate");
+        s=Fresh();Add(s,Pest.Toadstool,.85f,off);Step(s,90);Verify(s.hp==Night.MaxHp,"bucket fuse");
+        Step(s,60);Verify(s.hp==Night.MaxHp-Pest.MoonBurst && s.foes.Count==0,"one burst on the bucket");
+        s=Fresh();s.ward=9;Add(s,Pest.Toadstool,.85f,off);Step(s,100);Verify(s.hp==Night.MaxHp && s.foes.Count==0,"ward swallows a burst");
+        // Shooting one hurts its neighbours, spares birds and gates, and can chain.
+        s=Fresh();s.gates[off]=100;
+        s.players[0].pos=new V(0,0,3);
+        toad=Add(s,Pest.Toadstool,10,off,1);
+        var near=Add(s,0,11,off,36);var weak=Add(s,Pest.Toadstool,12,off,20);var tail=Add(s,0,14,off,36);var far=Add(s,0,20,off,36);
+        V ray=toad.Target(s.g)-s.players[0].Eye;
+        s.Tick(new Orders{attack=true,yaw=ray.Yaw,pitch=ray.Pitch},default,1f/60);
+        Verify(!s.foes.Contains(toad) && !s.foes.Contains(near) && !s.foes.Contains(weak),"pop kills hurt neighbours in a chain");
+        Verify(tail.hp==6 && far.hp==36 && s.kills==3 && s.spent==0 && s.gates[off]==100,"pop reach");
+        byte[] a=Link.State(s);Verify(a.Length<65535,"snapshot size");
+        Console.WriteLine("PASS toadstool hop, pace, fuse, gate and bucket bursts, ward, refunds, pops and chains");
     }
     static float GateLoss(int tech,int kind=0,float ward=0){
         var s=new Night(205){tech=tech,ward=ward,sentryCool=999};
@@ -189,13 +325,16 @@ static class Checks
         }
         Verify(aimed,"could not aim at Witchstone test seam "+i);
         s.Tick(new Orders{attack=true,yaw=yaw},default,1f/60);
+        Verify(s.rock[i]==hits && !p.hit,"no damage before pick contact");
+        for(int t=0;t<30 && !p.hit;t++)s.Tick(new Orders{yaw=yaw},default,1f/60);
+        Verify(p.hit && p.shot==1,"tap commits one blow at contact");
         return s;
     }
     static void Research(){
-        Verify(Night.TechNames.Length==18 && Night.TechCosts.Length==18 && Night.TechInfo.Length==18 && Night.TechNeeds.Length==18 && Night.TechCrossA.Length==18 && Night.TechCrossB.Length==18,"research table lengths");
+        Verify(Night.TechNames.Length==19 && Night.TechCosts.Length==19 && Night.TechInfo.Length==19 && Night.TechNeeds.Length==19 && Night.TechCrossA.Length==19 && Night.TechCrossB.Length==19,"research table lengths");
         for(int i=0;i<Night.TechNames.Length;i++){
             Verify(Night.TechCosts[i]>0,"nonpositive research cost "+i);
-            var s=new Night(205){stone=10000};
+            var s=new Night(205){stone=10000,count=2};
             void BuyDependencies(int n){
                 int need=Night.TechNeeds[n],a=Night.TechCrossA[n],b=Night.TechCrossB[n];
                 foreach(int d in new[]{need,a,b})if(d>=0&&!s.HasTech(d)){BuyDependencies(d);Verify(s.Research(d),"dependency purchase "+d);}
@@ -209,6 +348,18 @@ static class Checks
             Verify(s.Research(i)&&s.HasTech(i)&&s.stone==0,"purchase or cost "+i);
         }
 
+        Verify(ResearchBoard.Brief.Length==19&&ResearchBoard.Change.Length==19,"research wording lengths");
+        for(int i=0;i<Night.TechNames.Length;i++){
+            foreach(int n in ResearchBoard.Needs(i)){
+                Verify(ResearchBoard.Column(n)<ResearchBoard.Column(i),"prerequisite sits left of "+i);
+                Verify(ResearchBoard.Leads(n).Contains(i),"both ends list the link "+n+"-"+i);
+            }
+            ResearchBoard.Price(i,out float px,out float py,out float pw,out float ph);
+            Verify(ResearchBoard.BuyAt(i,px+pw/2,py+ph/2)&&ResearchBoard.HitTest(px+pw/2,py+ph/2)==i,"price sits on card "+i);
+        }
+        var route=new Night(205);
+        Verify(ResearchBoard.PathCost(route,17)==Night.TechCosts[8]+Night.TechCosts[9]+Night.TechCosts[10]+Night.TechCosts[17],"route cost");
+        route.tech=1<<8|1<<9;Verify(ResearchBoard.PathCost(route,17)==Night.TechCosts[10]+Night.TechCosts[17],"route cost skips owned upgrades");
         Verify(new Night(205){tech=1<<2}.Arc==57,"broad arc");
         Verify(GateLoss(1<<0)<GateLoss(0),"reinforced wicker");
         Verify(GateLoss(1<<1,2)<GateLoss(0,2),"rooted posts");
@@ -227,6 +378,7 @@ static class Checks
         }
         Verify(Math.Abs(FireCooldown(1<<3)-.92f)<.001,"quick release");
         Verify(Math.Abs(FireCooldown(1<<15,true)-.92f)<.001,"winch alarm");
+        Verify(Math.Abs(FireCooldown(1<<3|1<<15,true)-.683f)<.001,"winch alarm stacks with quick release");
         Verify(Math.Abs(FireCooldown(1<<15,false)-1.24f)<.001,"winch alarm only during travel");
         foreach(int tech in new[]{1<<4,(1<<4)|(1<<5)}){
             var s=new Night(205){tech=tech};s.carrier=0;s.players[0].pos=new V();
@@ -271,10 +423,13 @@ static class Checks
             int seam=app.s.Face(hero.Eye,V.Aim(app.yaw));
             app.s.rock[seam]=1;
             app.Frame(primary,dt);
+            for(int t=0;t<30 && !hero.hit;t++)app.Frame(new Keys{focus=true},dt);
             Verify(hero.pick&&hero.hit&&hero.bag>=Night.Pack&&app.fullPulse>0,"mine primary fills satchel and animates");
             hero.pos=Grove.Cell(0,2);hero.cool=0;app.fullPulse=0;
             app.Frame(primary,dt);
-            Verify(!hero.hit&&app.fullPulse>0,"blocked strike repeats full warning");
+            int beforeMiss=hero.shot;
+            for(int t=0;t<30 && hero.shot==beforeMiss;t++)app.Frame(new Keys{focus=true},dt);
+            Verify(hero.shot==beforeMiss+1 && !hero.hit&&app.fullPulse>0,"blocked strike repeats full warning");
             int haul=hero.bag;
             app.s.lift=app.s.goal=Grove.Depth;
             hero.pos=Grove.Dock.Up(Grove.Depth);
@@ -294,19 +449,32 @@ static class Checks
             app.Frame(new Keys{focus=true,techPage=true},dt);
             Verify(app.help&&app.researchPage,"T reopens research");
             app.Frame(new Keys{focus=true,techMove=1},dt);
-            Verify(app.selectedTech==1,"research selection navigation");
+            Verify(app.selectedTech==4,"research selection navigation");
             app.Frame(new Keys{focus=true,techMove=-1},dt);
             Verify(app.selectedTech==0,"research selection reverse navigation");
             app.s.stone=100;
             float x=ResearchBoard.X(6),y=ResearchBoard.Y(6);
             app.Frame(new Keys{focus=true,click=true,mouseX=x+15,mouseY=y+12},dt);
             Verify(app.selectedTech==6&&!app.s.HasTech(6),"mouse node selection");
-            app.Frame(new Keys{focus=true,click=true,mouseX=x+250,mouseY=y+12},dt);
+            ResearchBoard.Price(6,out float px,out float py,out float pw,out float ph);
+            app.Frame(new Keys{focus=true,click=true,mouseX=px+pw/2,mouseY=py+ph/2},dt);
             Verify(app.s.HasTech(6)&&app.s.stone==100-Night.TechCosts[6],"mouse research purchase");
             x=ResearchBoard.X(0);y=ResearchBoard.Y(0);
             app.Frame(new Keys{focus=true,click=true,mouseX=x+15,mouseY=y+12},dt);
             app.Frame(new Keys{focus=true,techBuy=true},dt);
             Verify(app.selectedTech==0&&app.s.HasTech(0)&&app.s.stone==100-Night.TechCosts[6]-Night.TechCosts[0],"keyboard research purchase");
+            int stock=app.s.stone;
+            for(int i=0;i<8;i++)app.Frame(new Keys{focus=true,mouseX=5,mouseY=5},dt);
+            float hx=ResearchBoard.X(12)+20,hy=ResearchBoard.Y(12)+20;
+            app.Frame(new Keys{focus=true,mouseX=hx,mouseY=hy},dt);
+            Verify(app.ShownTech==12&&app.selectedTech==0,"pointing previews without selecting");
+            app.Frame(new Keys{focus=true,mouseX=hx,mouseY=hy,techBuy=true},dt);
+            Verify(app.s.stone==stock&&app.deniedTime>0,"locked upgrade refuses purchase");
+            app.Frame(new Keys{focus=true,mouseX=5,mouseY=5},dt);
+            Verify(app.ShownTech==0,"leaving a card returns to the selection");
+            app.Frame(new Keys{focus=true,mouseX=5,mouseY=5,techMove=1},dt);
+            app.Frame(new Keys{focus=true,click=true,mouseX=ResearchBoard.BuyX+9,mouseY=ResearchBoard.BuyY+9},dt);
+            Verify(app.s.HasTech(4)&&app.s.stone==stock-Night.TechCosts[4],"detail button purchase");
             app.Frame(new Keys{focus=true,techPage=true},dt);
             Verify(!app.help,"return to game");
             app.Frame(new Keys{focus=true,help=true},dt);
@@ -315,7 +483,7 @@ static class Checks
             app.Frame(new Keys{focus=true,dx=4,dy=2},dt);
             Verify(app.yaw==lookYaw+4&&app.pitch==lookPitch+2,"camera look resumes after closing overlay");
         }
-        Console.WriteLine("PASS all 18 research costs/prerequisites, board controls and gameplay effects");
+        Console.WriteLine("PASS all 19 research costs/prerequisites, board controls and gameplay effects");
     }
     static void Session(){
         const float dt=1f/60;
@@ -327,7 +495,7 @@ static class Checks
             for(int i=0;i<13000 && h.s.result==0;i++)h.Frame(focus,dt);
             Verify(h.s.result==-1 && h.s.hp==0 && h.s.count==1,"host-only loss");
             h.Frame(new Keys{focus=true,replay=true},dt);
-            Verify(h.s.g.seed==205 && h.s.hp==100 && h.s.result==0,"replay");
+            Verify(h.s.g.seed==205 && h.s.hp==Night.MaxHp && h.s.result==0,"replay");
             j.Start(true,Pair.TestPort);
             void Exchange(){
                 for(int i=0;i<10;i++){
@@ -355,6 +523,51 @@ static class Checks
             Verify(h.s.count==1,"disconnect");
             Console.WriteLine("PASS host-only loss, replay, late join, seed change, paired restart, disconnect");
         }
+    }
+
+    // Both films stay short, hold the night still, skip cleanly and agree across the link.
+    static void Films(){
+        const float dt=1f/60;
+        Keys focus=new Keys{focus=true},jump=new Keys{focus=true,controls=new Orders{jump=true}};
+        Verify(Play.OpeningLength<10 && Play.EndingLength<10,"films under ten seconds");
+        using(var h=new Play{cinematics=true,seed=205})
+        using(var j=new Play{cinematics=true}){
+            h.Start(false,Pair.TestPort);
+            Verify(h.Opening && !h.Locked,"opening on the first frame");
+            int n=0;for(;n<700 && h.Opening;n++)h.Frame(new Keys{focus=true,controls=new Orders{z=1,attack=true}},dt);
+            Verify(!h.Opening && Math.Abs(n*dt-Play.OpeningLength)<.1f && h.s.time<.05f && h.s.players[0].pos.z<-4.8f,"night waits for the opening");
+            void Exchange(int count){
+                for(int i=0;i<count;i++){h.Frame(focus,dt);j.Frame(focus,dt);System.Threading.Thread.Sleep(1);}
+            }
+            for(int i=0;i<20;i++)h.Frame(focus,dt);
+            j.Start(true,Pair.TestPort);Exchange(20);
+            Verify(j.s!=null && !j.Opening,"late guest joins the fight, not the film");
+            h.Frame(new Keys{focus=true,roll=true},dt);Exchange(30);
+            Verify(h.Opening && j.Opening && j.s.time==0,"both watch a new night");
+            j.Frame(jump,dt);Exchange(10);
+            Verify(!h.Opening && !j.Opening && h.s.time>0,"guest skip starts both");
+            h.Frame(new Keys{focus=true,roll=true},dt);Exchange(30);
+            h.Frame(new Keys{focus=true,menu=true},dt);Exchange(10);
+            Verify(!h.Opening && !j.Opening && !h.pause && h.s!=null,"host skip starts both, Esc does not pause");
+            h.s.hp=0;Exchange(10);
+            Verify(h.Freed && j.Freed && h.Filming && j.Filming,"ending on both sides");
+            h.Frame(new Keys{focus=true,click=true},dt);
+            Verify(h.Filming,"battle click does not skip the ending");
+            Exchange(60);h.Frame(new Keys{focus=true,menu=true},dt);
+            Verify(!h.Filming && h.s!=null && j.Filming,"skip reveals the result");
+            for(int i=0;i<600 && j.Filming;i++)Exchange(1);
+            Verify(!j.Filming && j.Freed,"ending finishes");
+            h.s=new Night(205,h.s.round+1){count=2,result=1};Exchange(5);
+            Verify(!h.Filming && !h.Freed,"victory keeps its moonrise");
+        }
+        foreach(int seed in new[]{205,206}){
+            var s=new Night(seed);var m=new Moon();float t=0;
+            m.Update(s,t+=dt,dt,true,new Moon.Cue{p=new V(-6,30,36),size=4.6f,phase=1});
+            Verify(m.p.y==30 && m.size==4.6f,"moon on its mark");
+            for(int i=0;i<300;i++)m.Update(s,t+=dt,dt);
+            Verify(m.p.y<Moon.Rim+.08f && m.p.Flat.Len+m.size<Moon.Inner(1) && m.size==Moon.Radius,"skip leaves the moon in the bucket");
+        }
+        Console.WriteLine("PASS film length, held night, skips, paired films, late join and moon hand-off");
     }
 
     // A controlled pressure comparison. Same aim and fire interval in both knocks.
@@ -433,11 +646,63 @@ static class Checks
         Console.WriteLine("PASS score transitions, lift, alerts, mute, survivor, late join, replay and endings");
     }
     public static void Run(){
-        Freight();LiftJumps();
+        HouseChecks.Run();
+        Freight();Lunar();LiftJumps();PairLift();
         Mining();
         Research();
         Audio();
-        foreach(Func<float,float> curve in new Func<float,float>[]{Motion.Cast,Motion.Mine,Motion.Strike}){
+        var cycle=new Night(205);
+        var actor=cycle.players[0];
+        for(int n=0;n<4;n++){
+            actor.pos=Grove.Cell(0,2);actor.cool=0;
+            cycle.Tick(new Orders{attack=true},default,1f/60);
+            Verify(actor.chop==1+n%3 && actor.cast==(n==0?0:1+(n-1)%3),"independent pick cycle");
+            actor.pos=new V(-2,0,-5);actor.cool=0;
+            cycle.Tick(new Orders{attack=true},default,1f/60);
+            Verify(actor.cast==1+n%3 && actor.chop==actor.cast,"independent wand cycle");
+        }
+        foreach(bool pick in new[]{true,false})for(int variant=1;variant<=3;variant++){
+            Motion.Stroke last=default;
+            float peak=0;
+            for(int j=0;j<=300;j++){
+                var a=Motion.Action(pick,variant,j/300f);
+                Verify(Math.Abs(a.x-last.x)<.012f && Math.Abs(a.y-last.y)<.012f && Math.Abs(a.z-last.z)<.012f &&
+                    Math.Abs(a.tilt-last.tilt)<3 && Math.Abs(a.roll-last.roll)<3 && Math.Abs(a.turn-last.turn)<3 &&
+                    Math.Abs(a.drive-last.drive)<.05f,"tool continuity");
+                if(j==0 || (!pick && j==300))Verify(Math.Abs(a.x)+Math.Abs(a.y)+Math.Abs(a.z)+Math.Abs(a.tilt)+Math.Abs(a.roll)+Math.Abs(a.turn)+Math.Abs(a.drive)<.0001f,"tool rest");
+                if(pick){
+                    var basis=Pose.At(new V(2,1,-5),37,-24);
+                    var tool=Motion.PickPose(basis,a,true);
+                    var fist=Motion.PickFist(tool,a);
+                    var sleeve=Motion.PickSleeve(basis,fist);
+                    Verify((fist.Point(0,-.061f,-.046f)-sleeve.Point(0,-.061f,-.046f)).Len<.0001f &&
+                        fist.y.Unit.Dot(tool.y.Unit)>.999f,"wrist seam and grip alignment");
+                    Verify(Math.Abs(sleeve.x.Len-.85f)+Math.Abs(sleeve.y.Len-.85f)+Math.Abs(sleeve.z.Len-.85f)<.0001f,
+                        "rigid pick sleeve");
+                    var other=Motion.PickPose(basis,a,false);
+                    var shoulder=basis.Move(.294f,0,0);
+                    var arm=Motion.CarriedPick(shoulder,ref other);
+                    Verify((arm.p-shoulder.p).Len<.0001f && (arm.Point(.031f,-.536f,.25f)-other.Point(0,-.064f,0)).Len<.0001f &&
+                        Math.Abs(arm.z.Len-1)<.0001f,"co-op sleeve and pick stay connected");
+                }
+                peak=Math.Max(peak,a.drive);last=a;
+            }
+            Verify(peak>.99f,"tool contact");
+            if(pick){
+                Pose Tool(float t)=>Motion.PickPose(Pose.At(default),Motion.Action(true,variant,t),true);
+                V Tip(float t)=>Tool(t).Point(-.31f,.196f,.014f);
+                float hit=Motion.Contact;
+                var point=Tip(hit);
+                Verify(point.x*point.x+point.y*point.y<.001f,"mining tip meets reticle");
+                Verify(point.z>Tool(hit).Point(0,.316f,.019f).z+.09f && point.z>Tool(hit).Point(.31f,.196f,.014f).z+.34f,
+                    "pick point must lead the head at impact");
+                Verify(Tip(hit-.08f).y>point.y+.14f && Tip(hit-.08f).z<point.z && Tip(hit+.06f).y<point.y,
+                    "pick descends into the seam and follows through");
+                var next=Motion.PickPose(Pose.At(default),Motion.Action(true,variant%3+1,0,1),true);
+                Verify((Tool(1).p-next.p).Len<.0001f && (Tool(1).y-next.y).Len<.0001f,"continuous chained swing");
+            }
+        }
+        foreach(Func<float,float> curve in new Func<float,float>[]{Motion.Strike}){
             float previous=0,peak=0;
             for(int i=0;i<=300;i++){
                 float value=curve(i/300f);
@@ -484,16 +749,16 @@ static class Checks
             Press(8192);Press(1);
             Verify(game.researchPage&&game.selectedTech==0,"D-pad up opens without moving");
             Press(0);Press(1);
-            Verify(game.selectedTech==5,"up wraps in defense column");
-            Press(512);Verify(game.selectedTech==11,"RB next research column");
-            Press(256);Verify(game.selectedTech==5,"LB previous research column");
-            Press(2);Verify(game.selectedTech==0&&!game.pause,"down wraps without opening options");
+            Verify(game.selectedTech==6,"up moves one card");
+            Press(512);Verify(game.selectedTech==7,"RB next research column");
+            Press(256);Verify(game.selectedTech==6,"LB previous research column");
+            Press(2);Verify(game.selectedTech==0&&!game.pause,"down moves without opening options");
             Press(8192);Press(32);Press(8);Press(2);
-            Verify(game.researchPage&&game.selectedTech==7,"research row and column");
+            Verify(game.researchPage&&game.selectedTech==5,"research row and column");
             Press(4);Press(1);game.s.stone=100;Press(4096);
             Verify(game.s.HasTech(0),"pad purchase");
             Press(512);Press(32768);
-            Verify(game.s.HasTech(6),"Y buys selected mining upgrade");
+            Verify(game.s.HasTech(1),"Y buys the upgrade it leads to");
             Press(8192);Press(2);Press(16384);
             Verify(game.pause&&game.toggleSound,"pad options");
             Press(256);Verify(game.toggleMusic&&!game.toggleSound,"pad music");
@@ -509,6 +774,6 @@ static class Checks
             Press(32);Press(4096);Verify(game.quit,"pad quit");
         }
         Console.WriteLine("PASS synthetic XInput, slot ownership, menus, research, reconnect and replay");
-        Combat();CooperativeCombat();Session();Pressure(205);Pressure(206);
+        Combat();Toadstools();CooperativeCombat();Session();Films();Pressure(205);Pressure(206);
     }
 }

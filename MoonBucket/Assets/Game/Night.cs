@@ -3,18 +3,6 @@ using System.Collections.Generic;
 
 namespace Pond
 {
-    public static class ResearchBoard
-    {
-        public static float X(int i)=>92+(i<6?0:i<12?1:2)*323;
-        public static float Y(int i)=>190+(i<6?i:i<12?i-6:i-12)*47;
-        public static int HitTest(float x,float y){
-            for(int i=0;i<Night.TechNames.Length;i++)
-                if(x>=X(i)-9&&x<=X(i)+297&&y>=Y(i)-4&&y<=Y(i)+34)return i;
-            return -1;
-        }
-        public static bool BuyAt(int i,float x,float y)=>i>=0&&x>=X(i)+205&&x<=X(i)+297&&y>=Y(i)-4&&y<=Y(i)+34;
-    }
-
     public struct Orders
     {
         public float x,z,yaw,pitch;
@@ -29,6 +17,8 @@ namespace Pond
         public V pos,beam;
         public float yaw,pitch,cool,spark,verticalSpeed;
         public int bag,shot;
+        public float carryPose;
+        public byte chop,cast; // Independent cycles. Zero also means no action yet.
         public bool riding,pick,hit,grounded=true;
         public V Eye=>pos.Up(1.52f);
     }
@@ -36,11 +26,19 @@ namespace Pond
     public class Pest
     {
         public int id,lane,kind;
-        public const int Witch=3, Bird=4;
-        public float z=32,hp,flash,age,cast;
+        public const int Toadstool=1, Witch=3, Bird=4;
+        public float z=32,hp,flash,age,cast,fuse;
         public bool reinforced,summoned;
         public const float Entry=2, Cycle=5, Impact=4.25f;
         public float Phase=>(age-Entry)%Cycle;
+        // A toadstool sits, then bounds. It never gnaws: once something stops it, it roots
+        // there, swells for Fuse seconds and bursts.
+        public const float Hop=1.15f, Rest=.6f, Leap=.95f, Fuse=1.6f;
+        public const float BurstReach=2.8f, GateBurst=34, MoonBurst=14;
+        public const int SporeHit=30, DiveHit=4;
+        public float Beat=>(age+id%7*.17f)%Hop;
+        public bool Airborne=>kind==Toadstool && fuse<=0 && Beat>Rest;
+        public float Height=>Airborne?Leap*(float)Math.Sin((Beat-Rest)*Math.PI/(Hop-Rest)):0;
         public V Flight(float t){
             float side=lane==0?-1:1;
             if(t<Entry){
@@ -56,14 +54,14 @@ namespace Pond
             float r=10, h=5.3f+1.1f*(float)Math.Pow(Math.Sin(phase*Math.PI/3.5),2);
             if(phase>=3.5f){
                 r=10*(float)Math.Cos((phase-3.5f)*Math.PI/1.5);
-                h=1.53f+.0377f*r*r;
+                h=1.29f+.0401f*r*r;
             }
             return (V.Aim(angle)*r).Up(h);
         }
         public V Pos(Grove g){
             if(kind==Bird)return Flight(age);
             float offset=kind==2?0:((id%5)-2)*.27f;
-            return g.Path(lane,z,kind==1)+new V(offset,0,0);
+            return g.Path(lane,z,kind==Toadstool)+new V(offset,Height,0);
         }
         public V Target(Grove g)=>Pos(g).Up(kind==Bird?0:kind==2?1.4f:.84f);
         public float Max=>kind==Bird?18:kind==Witch?124:
@@ -80,17 +78,38 @@ namespace Pond
     public class Night
     {
         public const int Pack=12, GateCost=4, ArcCost=10;
-        public static readonly string[] TechNames={"Reinforced Wicker","Rooted Posts","Broad Arc","Quick Release","Deep Ward","Warden's Vessel","Deep Satchel","Quick Bank","Tempered Pick","Vein Sense","Counterweight","Winch Gears","Slingwright's Bench","Warded Wicker","Deep Store","Winch Alarm","Moonsteel Pick","Deep Bore"};
-        public static readonly int[] TechCosts={8,10,10,12,8,12,8,10,8,8,10,10,14,14,12,14,14,12};
-        public static readonly string[] TechInfo={"Gates lose durability more slowly.","Stumps deal less damage to wicker.","Sentry arc widens to 114 degrees.","Sentry reloads faster.","Turnip ward lasts longer.","Further extend the turnip ward.","Carry 18 Witchstone.","Deposit anywhere on the lift deck.","Double pick power on ore. Unlock B2.","Reveal gem colors and yields on the map.","Lift travel is faster.","Cranking the lift is more effective.","Manual sling shots deal more damage.","Gates resist damage while warded.","Gate breaks refund one Witchstone.","Sentry fires faster during lift travel.","Break ore for a brief ward and gain +1 deep pick power.","Mine a B2 gem to enter B3. Gain +1 pick power below B1."};
-        public static readonly int[] TechNeeds={-1,0,-1,2,-1,4,-1,6,-1,8,-1,10,-1,-1,-1,-1,-1,-1};
-        public static readonly int[] TechCrossA={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3,1,6,10,8,9};
-        public static readonly int[] TechCrossB={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,4,1,3,4,10};
-        public const float Finish=320;
+        public static readonly string[] TechNames={"Reinforced Wicker","Rooted Posts","Broad Arc","Quick Release","Deep Ward","Warden's Vessel","Deep Satchel","Quick Bank","Tempered Pick","Vein Sense","Counterweight","Winch Gears","Slingwright's Bench","Warded Wicker","Deep Store","Winch Alarm","Moonsteel Pick","Deep Bore","Homing Lift"};
+        public static readonly int[] TechCosts={8,10,10,12,8,12,8,10,8,8,10,10,14,14,12,14,14,12,10};
+        public static readonly string[] TechInfo={
+            "Every forest spirit wears down your gates more slowly.",
+            "Stumps hit your gates far less hard. Stacks with Reinforced Wicker.",
+            "A wider arc lets an unattended sling watch both lanes.",
+            "Unattended slings reload faster.",
+            "The turnip ward protects the bucket for longer.",
+            "Stretches the turnip ward further still.",
+            "Carry more Witchstone before returning to the lift.",
+            "Bank your bag from any corner of the lift deck, not just near the middle.",
+            "Hit ore twice as hard and ride the lift down to B2, Jade Galleries.",
+            "The mine map shows the color and value of every gem.",
+            "The lift moves faster, up and down.",
+            "Holding the surface winch raises the lift even faster.",
+            "Shots you fire yourself from a sling hit harder.",
+            "While a ward is up, your gates take much less damage.",
+            "Get 1 Witchstone back each time a gate is broken.",
+            "Unattended slings fire faster while the lift is moving. Stacks with Quick Release.",
+            "Breaking a gem wards the bucket for 4 seconds. Also adds 1 pick power on B2 and B3.",
+            "Opens B3, Ember Basin, once you have mined a B2 gem. Also adds 1 pick power on B2 and B3.",
+            "Co-op only. After a delivery, the lift returns to the floor it left."};
+        public static readonly int[] TechNeeds={-1,0,-1,2,-1,4,-1,6,-1,8,-1,10,-1,-1,-1,-1,-1,-1,10};
+        public static readonly int[] TechCrossA={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3,1,6,10,8,9,-1};
+        public static readonly int[] TechCrossB={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,4,1,3,4,10,-1};
+        public const float Finish=320, MaxHp=200;
+        public const int Homing=18;             // Only matters with two witches.
+        public const float ReturnDelay=2.5f;    // Time to step on before the lift heads home.
         public Grove g;
-        public int round,count=1,stone=4,carrier=-1,result,next,kills,tech;
+        public int round,count=1,stone=4,carrier=-1,result,next,kills,spent,tech;
         public bool wide,used,cranking,cargo;
-        public float time,hp=100,ward,lift,goal,rise;
+        public float time,hp=MaxHp,ward,lift,goal,rise,home,dwell;
         public V turnip;
         public readonly Sentry[] slings={new Sentry(),new Sentry()};
         public int mount {get=>slings[0].mount;set=>slings[0].mount=value;}
@@ -99,14 +118,38 @@ namespace Pond
         public int autoShots=>slings[0].shots+slings[1].shots;
         public Sentry Seat(int id)=>mount==id?slings[0]:count==2 && slings[1].mount==id?slings[1]:null;
         public Sentry Closest(V pos)=>count==2 && (pos-slings[1].pos).Len<(pos-g.sling).Len?slings[1]:slings[0];
+        // How often each thing in the house has been used. Odd counts are lit, open or running.
+        public readonly byte[] touch=new byte[House.Fixtures];
+        // The fire and candles start lit.
+        public bool On(int i)=>(touch[i]&1)!=(i==House.Hearth||i==House.Candles?1:0);
+        // The night only happens to witches who are out in it.
+        public bool Hushed{get{
+            for(int j=0;j<count;j++)if(!House.Inside(players[j].pos))return false;
+            return true;
+        }}
         public Goblin[] players={new Goblin(),new Goblin()};
         public float[] gates=new float[4];
         public int[] rock;
         public List<Pest> foes=new List<Pest>();
         public bool Moving=>goal!=lift;
+        public float Health=>hp*100/MaxHp;     // Percent, for the HUD, moon and alarms.
         public bool HasTech(int i)=>(tech&(1<<i))!=0;
+        public bool PairOnly(int i)=>i==Homing && count<2;
+        // Homing Lift: the floor the lift last left for the surface pulls it back down.
+        public bool Returning=>count==2 && HasTech(Homing) && !Moving && lift==0 && home<0;
+        // Never drag a witch or a resting turnip down unasked.
+        public bool DeckBusy{get{
+            for(int j=0;j<count;j++)if(Aboard(players[j]))return true;
+            return !used && carrier<0 && turnip.y==lift && OnDeck(turnip);
+        }}
+        bool Aboard(Goblin p)=>Grove.Level(p.pos.y)*Grove.Depth==lift &&
+            Math.Abs(p.pos.x)<2.24f && Math.Abs(p.pos.z+10)<2.24f;
+        // Seconds per floor.
+        float SoloTravel(bool loaded)=>goal<0?3:cranking?3.5f:loaded?15:5;
+        // A pair has someone to spare for the winch, so an unattended rise crawls.
+        float PairTravel(bool loaded)=>goal<0?3:cranking?3.5f:loaded?22:9;
         public bool CanResearch(int i){
-            if(i<0||i>=TechNames.Length||HasTech(i)||stone<TechCosts[i])return false;
+            if(i<0||i>=TechNames.Length||HasTech(i)||stone<TechCosts[i]||PairOnly(i))return false;
             int need=TechNeeds[i],a=TechCrossA[i],b=TechCrossB[i];
             return (need<0||HasTech(need))&&(a<0||(HasTech(a)&&HasTech(b)));
         }
@@ -177,8 +220,7 @@ namespace Pond
             if(below){
                 int cell=g.Tile(Grove.X(p),Grove.Z(p),Grove.Level(p.y));
                 if(cell==-2 || (cell>=0 && rock[cell]>0))return true;
-            }else if(Math.Abs(p.x)>18 || p.z>33 || p.z< -12 ||
-                     (p.x< -8 && p.z< -3) || p.Flat.Len<.67f ||
+            }else if(g.Land.Blocked(p) || House.Blocks(p,On(House.Door),On(House.Shelf)) || p.Flat.Len<.67f ||
                      (p.Flat-Closest(p.Flat).pos).Len<.52f || (p.Flat-Grove.Winch).Len<.5f) return true;
             return OnDeck(p) && Math.Abs(lift-p.y)>.12f;
         }
@@ -187,7 +229,9 @@ namespace Pond
                 if(Solid(p+new V(x*.27f,0,z*.27f)))return false;
             return true;
         }
-        public int Face(V eye,V dir){
+        public int Face(V eye,V dir)=>Face(eye,dir,out _);
+        int Face(V eye,V dir,out V point){
+            point=eye;
             int level=Grove.Level(eye.y);
             float floor=level*Grove.Depth;
             for(float d=.1f;d<=3.55f;d+=.07f){
@@ -195,7 +239,7 @@ namespace Pond
                 if(floor==0 || p.y<floor || p.y>floor+3.9f)break;
                 int i=g.Tile(Grove.X(p),Grove.Z(p),level);
                 if(i==-2)break;
-                if(i>=0 && rock[i]>0)return i;
+                if(i>=0 && rock[i]>0){point=p-dir*.12f;return i;}
             }
             return -1;
         }
@@ -218,7 +262,13 @@ namespace Pond
         }
         void Damage(Pest f,int amount){
             f.hp-=amount;f.flash=.13f;
-            if(f.hp<=0){foes.Remove(f);kills++;}
+            if(f.hp>0)return;
+            foes.Remove(f);kills++;
+            if(f.kind!=Pest.Toadstool)return;
+            // Shot before it can root, a toadstool showers its own side instead.
+            V at=f.Target(g);
+            foreach(var o in foes.ToArray())
+                if(o.kind!=Pest.Bird && foes.Contains(o) && (o.Target(g)-at).Len<Pest.BurstReach)Damage(o,Pest.SporeHit);
         }
         public void Bank(Goblin p){
             bool atDock=(p.pos.Flat-Grove.Dock).Len<2.7f;
@@ -235,7 +285,7 @@ namespace Pond
         void Depart(float destination,Goblin sender=null){
             for(int j=0;j<count;j++){
                 var b=players[j];
-                if(Grove.Level(b.pos.y)*Grove.Depth!=lift || Math.Abs(b.pos.x)>=2.24f || Math.Abs(b.pos.z+10)>=2.24f)continue;
+                if(!Aboard(b))continue;
                 Bank(b);
                 if(b==sender){
                     // Leave the miner on the tunnel side of the shaft.
@@ -246,6 +296,7 @@ namespace Pond
                 b.pos=Grove.Dock.Up(b.pos.y)+new V(j==0?-.58f:.58f,0,0);
             }
             cargo=carrier<0 && !used && turnip.y==lift && OnDeck(turnip);
+            home=destination==0?lift:0;dwell=ReturnDelay;
             goal=destination;
         }
         public bool Research(int i){
@@ -258,10 +309,24 @@ namespace Pond
             players[seat.mount].pos=seat.pos+new V(0,0,-1.25f);
             seat.mount=-1;
         }
+        void Touch(int i){
+            // Never shut the doors or the bookcase on anybody.
+            if(On(i))foreach(var b in players){
+                if(i==House.Door && House.Threshold(b.pos))return;
+                V q=b.pos-House.At;
+                if(i==House.Shelf && House.Inside(b.pos) && q.y<2.4f && q.x>1.9f && q.x<3.8f && q.z< -2.7f && q.z> -3.75f)return;
+            }
+            touch[i]++;
+        }
         void Use(int id,bool deeper){
             Goblin p=players[id];
             if(Seat(id)!=null){
                 Leave(Seat(id));
+                return;
+            }
+            int thing=House.Target(this,p.Eye,V.Aim(p.yaw,p.pitch));
+            if(thing>=0){
+                if(thing<House.Pages)Touch(thing);
                 return;
             }
             if(carrier==id && p.pos.Len<3){
@@ -288,6 +353,8 @@ namespace Pond
         }
         static void StepVertical(Goblin p,bool jump,float floor,float dt){
             if(jump && p.grounded){p.grounded=false;p.verticalSpeed=6.4f;}
+            // Follow steps down. Walk off anything taller and fall.
+            if(p.grounded && p.pos.y>floor){if(p.pos.y-floor<.4f)p.pos.y=floor;else p.grounded=false;}
             if(!p.grounded)p.verticalSpeed-=18*dt;
             float nextY=p.pos.y+p.verticalSpeed*dt;
             if(nextY<=floor){nextY=floor;p.verticalSpeed=0;p.grounded=true;}
@@ -295,6 +362,8 @@ namespace Pond
         }
         void Act(int id,Orders c,float dt){
             Goblin p=players[id];
+            float contact=Motion.ChopTime*(1-Motion.Contact);
+            bool strike=p.pick && p.cool>contact && p.cool-dt<=contact;
             p.cool-=dt;p.spark-=dt;
             p.yaw=c.yaw;p.pitch=c.pitch;
             if(carrier==id && c.drop){
@@ -318,8 +387,8 @@ namespace Pond
                 Bank(p);
             }else Seat(id).heading=p.yaw;
             if(Seat(id)==null){
-                float floor=Grove.Level(p.pos.y)*Grove.Depth;
-                StepVertical(p,c.jump,floor,dt);
+                int level=Grove.Level(p.pos.y);
+                StepVertical(p,c.jump,level==0?House.Ground(p.pos):level*Grove.Depth,dt);
             }
             if(c.drop && p.grounded && CanSend(p)){Depart(0,p);return;}
             bool deeper=c.build && p.pos.y< -6 && (p.pos.Flat-Grove.Dock).Len<3.65f;
@@ -334,26 +403,36 @@ namespace Pond
                 Research(2);
             }
             if(c.crank && (p.pos-Grove.Winch).Len<2.35f && Moving && goal==0)cranking=true;
-            if(p.cool>0)return;
             bool manual=Seat(id)!=null;
-            if(c.attack && !manual && p.pos.y< -6){
-                p.pick=true;p.shot++;p.cool=.32f;p.spark=.22f;p.hit=false;
-                int i=Face(p.Eye,c.Forward);
+            // Commit the blow at the contact frame, even on a single tap.
+            // Recheck position and aim so moving away cannot mine remotely.
+            if(strike && !manual && p.pos.y< -6){
+                p.shot++;p.spark=.22f;p.hit=false;
+                int i=Face(p.Eye,c.Forward,out var point);
                 if(i<0)return;
                 Rock r=g.rocks[i];
                 if(!Cuttable(r,p.pos) || (r.ore>0 && p.bag>=PackSize))return;
-                p.hit=true;p.beam=r.Pos.Up(1.5f);
+                p.hit=true;p.beam=point;
                 rock[i]=Math.Max(0,rock[i]-Power(r));
                 if(rock[i]==0){
                     // Keep the whole final gem with the miner until deposit.
                     p.bag+=r.ore;
                     if(HasTech(16)&&r.ore>0)ward=Math.Max(ward,4);
                 }
+            }
+            if(p.cool>0)return;
+            if(c.attack && !manual && p.pos.y< -6){
+                p.carryPose=p.pick?Motion.Recovery(p.cool+dt):0;
+                p.chop=(byte)(1+p.chop%3);
+                p.pick=true;p.cool=Motion.ChopTime;p.spark=0;p.hit=false;
             }else if(c.attack){
-                p.shot++;p.pick=false;p.cool=manual?.46f:.39f;p.spark=.13f;
-                var f=p.pos.y<0?null:Aim(p.Eye,c.Forward,manual);
+                if(!manual)p.cast=(byte)(1+p.cast%3);
+                p.shot++;p.pick=false;p.cool=manual?.46f:Motion.CastTime;p.spark=.13f;
+                // No sniping through the walls of the house.
+                bool indoors=House.Inside(p.pos);
+                var f=p.pos.y<0||indoors?null:Aim(p.Eye,c.Forward,manual);
                 p.hit=f!=null;
-                p.beam=f!=null?f.Target(g):p.Eye+c.Forward*23;
+                p.beam=f!=null?f.Target(g):p.Eye+c.Forward*(indoors?3:23);
                 if(f!=null)Damage(f,manual?(HasTech(12)?52:40):18);
             }
         }
@@ -373,17 +452,31 @@ namespace Pond
                 if(InArc(f,seat) && (target==null || f.z<target.z))target=f;
             if(target==null)return;
             seat.beam=target.Target(g);seat.shots++;seat.bolt=.16f;
-            seat.cool=(HasTech(3)||(HasTech(15)&&Moving)) ? .92f : 1.24f;
+            // Winch Alarm follows Quick Release, so each has to shorten the reload by itself.
+            const float faster=.92f/1.24f;
+            seat.cool=1.24f*(HasTech(3)?faster:1)*(HasTech(15)&&Moving?faster:1);
             Damage(target,12);
+        }
+        void Burst(int gate){
+            if(gate<0){if(ward<=0)hp=Math.Max(0,hp-Pest.MoonBurst);return;}
+            float before=gates[gate];
+            gates[gate]=Math.Max(0,before-Pest.GateBurst*(HasTech(0)?.65f:1)*(ward>0&&HasTech(13)?.55f:1));
+            if(before>0&&gates[gate]<=0&&HasTech(14))stone++;
         }
         public void Tick(Orders a,Orders b,float dt){
             if(result!=0){if(result==1)rise=Math.Min(1,rise+dt/5);return;}
+            if(Hushed){
+                cranking=false;
+                Act(0,a,dt);if(count==2)Act(1,b,dt);
+                if(carrier>=0)turnip=players[carrier].pos;
+                return;
+            }
             float beforeTick=time;
             time+=dt;ward=Math.Max(0,ward-dt);cranking=false;
             Act(0,a,dt);if(count==2)Act(1,b,dt);
             if(Moving){
                 bool loaded=cargo || (carrier>=0 && players[carrier].riding);
-                float duration=goal<0?3:cranking?3.5f:loaded?15:5;
+                float duration=count==2?PairTravel(loaded):SoloTravel(loaded);
                 if(HasTech(10))duration*=.78f;
                 if(cranking&&HasTech(11))duration*=.68f;
                 float step=dt*12/duration*(goal>lift?Pull:1f);
@@ -395,6 +488,10 @@ namespace Pond
                 }
                 if(lift==0){stone+=freight;freight=0;}
                 if(cargo){turnip.y=lift;cargo=Moving;}
+            }
+            if(Returning){
+                dwell=DeckBusy?ReturnDelay:dwell-dt;
+                if(dwell<=0)Depart(home);
             }
             if(carrier>=0)turnip=players[carrier].pos;
             while(next<g.knocks.Count && g.knocks[next].at<=time){
@@ -417,7 +514,7 @@ namespace Pond
                     f.age+=dt;
                     f.z=f.Pos(g).Flat.Len;
                     if(f.age>=Pest.Entry && f.Phase>=Pest.Impact && oldPhase<Pest.Impact && ward<=0)
-                        hp=Math.Max(0,hp-8);
+                        hp=Math.Max(0,hp-Pest.DiveHit);
                     continue;
                 }
                 if(f.kind==Pest.Witch){
@@ -428,21 +525,34 @@ namespace Pond
                     }
                     continue;
                 }
-                float speed=f.kind==2?1.47f:f.kind==1?2.38f:3.05f;
+                bool toad=f.kind==Pest.Toadstool;
+                // All of its ground is covered in the air, at the same average pace as a walk.
+                float speed=f.kind==2?1.47f:!toad?3.05f:f.Airborne?2.38f*Pest.Hop/(Pest.Hop-Pest.Rest):0;
+                int blocked=-1;
                 float dest=Math.Max(.85f,f.z-dt*speed);
                 for(int k=f.lane;k<4;k+=2){
-                    if(k<2 && f.kind==1 && f.lane==g.root)continue;
+                    if(k<2 && toad && f.lane==g.root)continue;
                     float stop=g.pads[k].z+(f.kind==2?1.35f:.72f);
                     if(gates[k]>0 && f.z>=stop && dest<=stop){
-                        dest=stop;
+                        dest=stop;blocked=k;
+                        if(toad)continue;
                 float gateDamage=(f.kind==2?48:9)*(HasTech(0) ? .65f : 1)*(f.kind==2&&HasTech(1) ? .55f : 1)*(ward>0&&HasTech(13) ? .55f : 1);
                         float before=gates[k];gates[k]=Math.Max(0,gates[k]-dt*gateDamage);
                         if(before>0&&gates[k]<=0&&HasTech(14))stone++;
                     }
                 }
                 f.z=dest;
+                if(toad){
+                    // Land before rooting. If the wicker in front falls first, hop on.
+                    bool held=blocked>=0 || f.z<=.86f;
+                    if(!held)f.fuse=0;
+                    if(!held || f.Airborne)f.age+=dt;
+                    else if((f.fuse+=dt)>=Pest.Fuse)Burst(blocked);
+                    continue;
+                }
                 if(f.z<=.86f && ward<=0)hp=Math.Max(0,hp-dt*(f.kind==2?12:3.6f));
             }
+            spent+=foes.RemoveAll(f=>f.fuse>=Pest.Fuse);
             if(hp<=0)result=-1;
             else if(time>=Finish && foes.Count==0)result=1;
         }

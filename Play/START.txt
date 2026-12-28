@@ -4,6 +4,9 @@ Extract the entire game folder. Open MoonBucket.exe and press H or gamepad A.
 You stole the moon. Keep it from the forest for 5 minutes 20 seconds
 and banish the remaining spirits to finish your spell.
 
+Acorns gnaw. Toadstools glow lime, hop, then swell and burst on your gates
+or the bucket. Shoot one in a crowd and it bursts on its friends instead.
+
 In co-op, take a sling each. Enemies are tougher. Stop the Acorn Witch
 before she summons a crowd. Shoot diving Songbirds manually with a wand
 or sling. Both players need the same game version.
@@ -17,11 +20,14 @@ F                 Help a rising lift from the surface winch
 B                 Build at gold posts or descend at a mine lift
 U                 Widen the sentry arc for 10 witchstone
 Tab               Map
-T                 Research
+T                 Research. Click a gold price to buy, or use the arrow
+                  keys and Enter.
 M                 Toggle sound for this window
 K                 Toggle music only, keeping effects and ambience
 N                 New seed (host)
 Esc               Release mouse. Click to resume or Esc again for menu.
+
+Space, E, click or Esc skips the opening and ending. Gamepad A also skips.
 
 The clock keeps running on the map and in research. Guard one approach with the sling.
 Point it down a path and dismount to leave it firing automatically.
@@ -31,6 +37,13 @@ deck to bank it. Bring the turnip to the bucket for a temporary ward.
 Research Tempered Pick to descend to B2. Mine a B2 gem and buy Deep Bore
 after Vein Sense and Counterweight to reach B3. Press B at the lift to
 go deeper or E to return to the surface. All gems bank as Witchstone.
+
+In co-op the lift rises slowly unless someone holds the surface winch.
+Research Homing Lift to send it back to the floor it left by itself.
+
+The house west of the lift is open. Press E at the door and on anything
+inside with a prompt. There are twelve pages to find and read. The night
+waits while every witch is indoors, and runs if one is still outside.
 
 WINDOWS XINPUT CONTROLLER
 

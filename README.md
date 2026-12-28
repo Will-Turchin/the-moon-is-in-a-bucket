@@ -6,10 +6,16 @@ You stole the moon. The forest is coming to set it free. Keep the bucket intact 
 
 ## Two witches
 
-When a second player joins, a second sling appears across from the first. Either witch can use either sling. Leave each aimed down a different lane for automatic fire. Research benefits both. Acorns, caps and stumps have more health in co-op. If your partner disconnects, surviving ground enemies keep their health percentage and the co-op reinforcements disappear.
+When a second player joins, a second sling appears across from the first. Either witch can use either sling. Leave each aimed down a different lane for automatic fire. Research benefits both. Acorns, toadstools and stumps have more health in co-op. If your partner disconnects, surviving ground enemies keep their health percentage and the co-op reinforcements disappear.
 
 - **Acorn Witch** stops beyond the outer gate. Watch for her glowing wand. She summons marching acorns every 3.6 seconds until defeated.
-- **Songbird** circles above the clearing and dives through the moon every five seconds. One wand or sling hit brings it down. Automatic fire ignores birds. Watch the dive warning and aim across its path.
+- **Songbird** circles above the clearing and dives through the moon every five seconds. One wand or sling hit brings it down. Automatic fire ignores birds. Watch the dive warning and aim across its path. Each dive that lands costs the bucket 2% of its health.
+
+## Know your spirits
+
+- **Acorn** marches in and gnaws. It wears down wicker, then the bucket, for as long as it lives.
+- **Toadstool** bounds along in great hops, glowing lime. It never gnaws. When wicker or the bucket stops it, it roots, swells for 1.6 seconds and bursts, taking a third of a gate or 7% of the bucket in one blow. Shoot it first and it pops over its own side instead, hurting every ground spirit within 2.8 metres. Wait until it is in a crowd. A ward swallows a burst on the bucket. On one lane it leaps the outer gate along the high root.
+- **Stump** is slow, tough and breaks wicker quickly.
 
 ## Start a game
 
@@ -25,7 +31,7 @@ When a second player joins, a second sling appears across from the first. Either
 | Move and look | WASD and mouse | Left and right sticks |
 | Jump | Space | RB |
 | Wand above ground, pickaxe in mine, sling while mounted | Hold left mouse | RT |
-| Mount or leave sling, ride or call lift, take or use turnip | E | A |
+| Mount or leave sling, ride or call lift, take or use turnip, use or read things in the house | E | A |
 | Drop turnip, or send loaded lift up without riding | Q | B |
 | Build between gold posts for 4 stone | B | X |
 | Descend at a mine lift when unlocked | B | X |
@@ -33,7 +39,7 @@ When a second player joins, a second sling appears across from the first. Either
 | Help a rising lift | Hold F at surface winch | LB |
 | Map | Tab | Start |
 | Open/close shared research anywhere | T | D-pad up or Back opens, B or Back closes |
-| Select and buy research | Click a node, then click BUY (U buys selection) | D-pad or left stick, LB/RB change columns, A or Y buys |
+| Select and buy research | Click a gold price, or arrow keys then U or Enter | D-pad or left stick, LB/RB change columns, A or Y buys |
 | Toggle all sound for this window | M | Options, then X |
 | Toggle music, keeping effects and ambience | K | Options, then LB |
 
@@ -45,18 +51,44 @@ Press **P** to assign the first free controller or release the current one. Afte
 
 **N** starts a fresh seed for both players. Only the host can restart. **Esc** frees the mouse. Click to return or press Esc again to leave. Time keeps running.
 
+## Measure a wave
+
+Run `WaveLab.cmd --open` to simulate every wave across accuracies, crews and upgrades, and see expected damage and time. It also tests waves you write yourself. See [Tools/WaveLab](Tools/WaveLab/README.md).
+
+## Opening and ending
+
+Every night opens on the theft: both witches rope the moon out of the sky, plunge it into the bucket, and the whole forest wakes. If the forest wins, its creatures dance around the bucket while the moon floats home. Each runs under ten seconds in the live game world. The night clock waits for the opening.
+
+Skip with **Space**, **E**, **click** or **Esc**, or **A** on a gamepad. In co-op, either witch can skip the opening for both. Each skips the ending alone. **N** starts a new seed straight from either one.
+
 ## First run
 
-1. The defender starts with enough stone for one barricade. Guard the exposed approach. Climbers use the high root to bypass the outer barrier. A stump breaks wicker quickly. Save space for an inner fallback.
+1. The defender starts with enough stone for one barricade. Guard the exposed approach. Toadstools use the high root to bypass the outer barrier. A stump breaks wicker quickly. Save space for an inner fallback.
 2. The miner heads south to the blue lift. Dig the shallow purple strip and walk back to the docked lift to deposit your bag of 12. Send it up with **Q / B** to fund early defenses, then call it back with **E / A**. Follow the north tunnel through the rich seam and back toward the turnip. Cut the blue wall from the chamber side to shorten later trips.
 3. Point the sling down a lane before dismounting. The mint lines show what it covers. Widening the arc from 38 to 114 degrees helps it watch both paths. Manual shots hit harder and fire faster.
-4. Carry the turnip up alone in 15 seconds or call for a short crank at the winch east of the lift. Use it at the bucket for a 26-second ward. Drop it if a climber gets through. There is only one turnip.
+4. Carry the turnip up in 22 seconds unaided in co-op (15 solo), or call for a 3.5-second crank at the winch east of the lift. Use it at the bucket for a 26-second ward. Drop it if a toadstool gets through. There is only one turnip.
+
+## Read the moon
+
+The moon floats in the bucket and reacts to the night. It never changes the rules, but it is worth a glance.
+
+| What you see | What it means |
+| --- | --- |
+| It drifts to one side and lights that lane | Spirits are on that side, or will knock there within seven seconds |
+| Cream turns to ember, silver veins pulse, motes stream out | The forest is close. The brighter it burns, the nearer they are |
+| Rings close in from the staves | A stump is walking |
+| It leaps in the water | A songbird is diving |
+| The water drops, and light leaks between the staves | The bucket is losing health |
+| Mint light and glassy water | The turnip ward is active |
+| Crescent growing to full | Time passed. A full moon means the binding is complete |
 
 ## Mining routes
 
 Use **E / A** to call the lift, ride from the surface to B1, or return directly to the clearing. Use **B / X** underground to ride down one floor. Hold **left click / RT** on a seam. Each mark below the crosshair is one swing with your current pick. The number beside the gem is its Witchstone yield. Return to the docked lift to deposit your bag automatically. You can keep mining and stack multiple bags. Ride up with **E / A** or send the batch up with **Q / B** while staying underground. If holding the turnip, the first press drops it. The team gets all the Witchstone when the lift reaches the surface.
 
 One load is 12 Witchstone. Pull stays at 100% through 18 stone, then decreases to 80% at 24 and about 57% at 36. Extra weight slows ascent only. The last gem stays intact even if it takes your bag over capacity.
+
+In co-op, an unattended lift climbs slowly: 9 seconds per floor empty and 22 with the turnip, against 5 and 15 solo. Holding the winch brings either down to 3.5, and a **Crank** marker shows the surface witch when it is needed. The co-op-only **Homing Lift** upgrade (10, after Counterweight) sends a raised lift back to the floor it left. It waits 2.5 seconds at the surface, and holds for a witch or turnip on the deck. Calling the lift elsewhere cancels the return.
 
 | Floor | Route and deposits | Access |
 | --- | --- | --- |
@@ -66,17 +98,54 @@ One load is 12 Witchstone. Pull stays at 100% through 18 stone, then decreases t
 
 Vein Sense shows gem colors and values on the current floor's map. Deep Bore and Moonsteel Pick each add one point of pick power below B1. A fresh ruby takes 7 or 8 swings with Deep Bore and 5 or 6 with both upgrades. The lift takes longer to return from deeper floors, so watch the wave timer before committing to a trip.
 
+## The witches' house
+
+The house west of the lift is open to walk into. Press **E / A** at the front door, then look at anything with a prompt and press **E / A** again. There is a hearth room, a kitchen, a workbench, a brewing corner and a loft with three beds. One room is hidden, and something on the shelves is not quite straight.
+
+**The night waits while every witch is indoors.** The clock, the forest and the lift all hold still, so it is a safe place to look around. In co-op, one witch still outside keeps the night running. Nothing in the house changes your odds, and you cannot cast at the forest from inside.
+
+The hearth burns for real. Bank it and the flames sink to coals that glow for a while, light it and they climb back. The fire throws the shadow of every chair, stair and witch across the room, and its smoke shows from the chimney outside.
+
+Eleven things can be used: the door, fire, candles, brewing pot, music box, clock, orrery, telescope, trunk, a cat called Thimble and one more. Both witches see what either has lit, opened or wound. Looking through the telescope and reading are private to each player.
+
+Twelve pages tell why the moon was stolen. Hold one up with **E / A** and press it again to put it back. Once you have found several, leaf through them with the **left and right arrows** or **D-pad**. A tin star lights in the loft for each page you have read. Pages stay found when you start a new night, until you close the game.
+
 ## Research
 
-Press **T** (D-pad up or Back on gamepad) anywhere to open the shared research board. Move the pointer over a node and click its **BUY** button to purchase; clicking elsewhere on a node selects it. Press T/Back again to return to gameplay; Tab/Start toggles the map during play. Use the D-pad or left stick to select an upgrade, LB/RB to change columns, A or Y to buy and B to close. Research spends shared Witchstone and is replicated to both players. Six combined upgrades each require two earlier discoveries. The old U/Y sling-arc purchase remains available at the sling outside the research screen.
+Press **T** (D-pad up or Back on gamepad) anywhere to open the shared research board. It is a tech tree that runs left to right. Lines join each upgrade to what it needs, and a **+** marks the six that need two. Every card shows its effect and price:
+
+| Card | Meaning |
+| --- | --- |
+| Green with a tick | Owned |
+| Gold price | You can buy it now |
+| Pink price | Unlocked, but you need more Witchstone |
+| Dark with a padlock | Something it needs is missing |
+
+Point at a card to light the whole route to it. The panel on the right gives the exact change, what it needs, what it leads to, its cost and the total for everything still missing. Click a gold price to buy at once, or click a card to select it and use the panel's button. The arrow keys also move the selection, and **U** or **Enter** buys. On a gamepad use the D-pad or left stick, LB/RB to change columns, A or Y to buy and B to close. Press T/Back again to return to gameplay; Tab/Start toggles the map during play. Research spends shared Witchstone and is replicated to both players. The old U/Y sling-arc purchase remains available at the sling outside the research screen.
 
 [Playtest results and verification](TESTS.md) include the two paired runs and the outstanding checks.
 
+### What upgrades look like
+
+Each upgrade adds a part to the item it improves, for both witches. Parts snap into place when the research board closes.
+
+| Item | Parts |
+| --- | --- |
+| Wand | Deep Ward: turning ring of ward crystals and mint bolts. Warden's Vessel: silver horns, a small moon and larger bolts. These mark the ward research and do not change wand damage. |
+| Pickaxe | Tempered Pick: wide steel blades with hot tips. Moonsteel Pick: pale crescent. Deep Bore: turning drill. Vein Sense: eyeglass showing the nearest seam's gem. |
+| Sling | Broad Arc: toothed ring and long horns. Quick Release: springs and turning cogs. Slingwright's Bench: steel plates, sight and golden bolts. Winch Alarm: bells that ring while the lift moves. |
+| Gates | Reinforced Wicker: iron straps and spikes. Rooted Posts: living roots. Warded Wicker: runes that flare under a ward. Deep Store: a coffer beside each post. |
+| Lift and winch | Counterweight: hanging iron weights. Winch Gears: meshed cogs. Quick Bank: glowing deposit line and corner hoppers. Homing Lift: compass and guide lights. |
+| Turnip and ward | Deep Ward: crystal girdle and a second ring of light. Warden's Vessel: silver cage and a third ring. |
+| Bag | Deep Satchel: a leather satchel that fills with gems. |
+
 ## Art and sound
 
-Eight original instrumental pieces follow the night. The title waltz gives way to a plucked preparation theme. Each knock has its own score, and the first only subsides when the lane is clear after 2:33. The first stump brings in the finale. Moonrise and defeat each play once, leaving the night ambience behind.
+Eight original instrumental pieces follow the night. The title waltz gives way to a plucked preparation theme. Each knock has its own score, and the first only subsides when the lane is clear after 2:33. The first stump brings in the finale. Moonrise plays once over either ending, leaving the night ambience behind.
 
 Ride the lift to crossfade from the clearing into the crystal mine. Each player hears their own surroundings. The surface music keeps its place underground, and team warnings still carry through the rock. Opening the map lowers the score. Listen for two knocks before a wave, cracking wicker, the turnip ward fading, and a warning when the bucket reaches one-third health.
+
+The clearing opens onto the forest: root arches over the lanes, a spring-fed pond to the west, a stone circle to the east, and a lookout behind the lift over a lake and its lamplit cottages. Each mine floor is one large cavern with its own light, water or lava, and crystals beyond the paths.
 
 The clearing and mine use a library of articulated Blender mesh parts. Mesh pivots, vertex pigments and light tags feed both renderers. The camera, character poses, attack curves, lift, winch, sling, moonrise, particles and sound cues run in the shared C# view. The menu shows a live scene with both witches. The map shows your location, partner and seed.
 

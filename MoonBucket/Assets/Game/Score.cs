@@ -25,6 +25,7 @@ namespace Pond
         readonly float[] weight=new float[Tracks.Length];
         float duck,depth,focus=1,music=1;
         public bool MusicOff;
+        public bool Celebrate;                 // The forest's ending is a party, not a lament.
         Night session;
         public void Duck(float seconds){duck=Math.Max(duck,seconds);}
         public delegate void Mix(Track track,float volume,float? startAt,bool stop);
@@ -40,7 +41,7 @@ namespace Pond
             value<target?Math.Min(target,value+step):Math.Max(target,value-step);
 
         public void Update(Night s,int me,bool notes,float dt,Mix mix){
-            Track theme=Surface(s);
+            Track theme=Celebrate?Track.Rise:Surface(s);
             if(session!=s){session=s;duck=0;}
             bool ending=!Loop(theme);
             float below=s==null || ending?0:Math.Min(1,Math.Max(0,(-s.players[me].pos.y-2)/8));

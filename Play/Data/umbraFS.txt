@@ -1,0 +1,10 @@
+#version 330
+in vec3 view;
+in float kind;
+uniform vec4 window1;
+out vec4 finalColor;
+void main(){
+    if(kind>.5&&kind<7.5||kind>12.5)discard;
+    if(max(abs(view.x),abs(view.y))*.985>view.z||length(view)<window1.w)discard;
+    finalColor=vec4(length(view)/32.,0.,0.,1.);
+}

@@ -8,7 +8,8 @@ using Pond;
 // Neither bot writes world state. Each side hashes its own view of every completed tick.
 class Pair
 {
-    public const int TestPort=27962;
+    // Set MOON_TEST_PORT to run separate suites side by side.
+    public static readonly int TestPort=int.Parse(Environment.GetEnvironmentVariable("MOON_TEST_PORT")??"27962");
     Play game=new Play();
     Night S=>game.s;
     Grove G=>S.g;
@@ -129,7 +130,7 @@ class Pair
         while(Me.riding)yield return new Orders();
         foreach(var a in Walk(At(0,-1.75f)))yield return a;
         yield return new Orders{use=true};
-        while(!hitWand && S.time<282)yield return Zap();
+        while(!hitWand && S.time<290)yield return Zap();
         foreach(var a in Walk(S.slings[1].pos+At(0,-1)))yield return a;
         yield return new Orders{use=true};
         while(true)yield return Zap();
@@ -210,14 +211,14 @@ class Pair
         if(!guest)WaitRemote();
         Desktop.EndTest();
         Console.WriteLine("PASS rendered frames="+frames);
-        Console.WriteLine("seed={0} ticks={1} trace={2:X8} result={3} hp={4:F1} kills={5} sentryShots={6} lift={7:F2}s cut={8}->{9}m side={10} outer={11} root={12}",
-            seed,ticks,trace,S.result,S.hp,S.kills,S.autoShots,land-launch,G.Before,G.After,G.side,Grove.Lane(G.first),Grove.Lane(G.root));
+        Console.WriteLine("seed={0} ticks={1} trace={2:X8} result={3} hp={4:F1} kills={5}+{13} burst sentryShots={6} lift={7:F2}s cut={8}->{9}m side={10} outer={11} root={12}",
+            seed,ticks,trace,S.result,S.hp,S.kills,S.autoShots,land-launch,G.Before,G.After,G.side,Grove.Lane(G.first),Grove.Lane(G.root),S.spent);
         if(lose){Check(S.result==-1 && S.hp==0,"loss");return;}
-        Check(S.result==1 && S.rise>=1 && S.foes.Count==0 && S.kills==G.knocks.Count+20+summons,"win");
+        Check(S.result==1 && S.rise>=1 && S.foes.Count==0 && S.kills+S.spent==G.knocks.Count+20+summons,"win");
         Check(built && widened && manual && sentry,"engineering "+built+" "+widened+" "+manual+" "+sentry);
         Check(opened && blocked && turned && parked && warded,"haul");
         Check(stump && cap && hitWand && dual,"combat "+stump+" "+cap+" "+hitWand);
-        Check(cranked==assist && Math.Abs(land-launch-(assist?3.5f:15))<.08f,"lift duration");
+        Check(cranked==assist && Math.Abs(land-launch-(assist?3.5f:22))<.08f,"lift duration");
         Console.WriteLine("PASS collision, banking, gate, arc, manual, sentry, lift, drop, ward, root, stump, wand, win");
     }
     static Process Launch(string role,int seed,string mode){
@@ -260,6 +261,7 @@ class Pair
                 }
                 return;
             }
+            if(args[0]=="pair"){TestPair(int.Parse(args[1]),args[2]);return;}
             var pair=new Pair();
             using(pair.game)pair.Run(int.Parse(args[1]),args[0]=="guest",args[2]=="help",args[2]=="loss");
         }catch(Exception ex){Console.Error.WriteLine(ex);Environment.ExitCode=1;}

@@ -18,3 +18,8 @@ Art/Checks/
 Play/shot*.png
 Tools/*Check.exe
 Play/*Check.exe
+Tools/WaveLab/bin/
+Tools/WaveLab/out/
+
+Play/*_MoonBucket.exe
+Tools/CartShots/

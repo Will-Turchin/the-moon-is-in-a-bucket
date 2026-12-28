@@ -7,7 +7,7 @@ namespace Pond {
         void BuildCart(){
             var points=new List<V>();var normals=new List<V>();var colors=new List<uint>();
             void Save(string id){
-                Upload(id,points.ToArray(),normals.ToArray(),colors.ToArray());
+                Keep(id,points.ToArray(),normals.ToArray(),colors.ToArray());
                 points.Clear();normals.Clear();colors.Clear();
             }
             void Tri(V a,V b,V c,V outside,int color,bool lit=false){

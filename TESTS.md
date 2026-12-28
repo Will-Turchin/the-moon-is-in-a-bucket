@@ -6,11 +6,11 @@
 
 | Seed | Guest route | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
 | --- | --- | --- | --- | --- | --- |
-| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 111 kills | 7D40558C |
-| 206 | West, 80 m to 24 m | West / east | 15.01 s solo | Win, 110 kills | 4B627CBC |
-| 206 | Both idle | No gate / east | — | Loss at 84 s | 36E2A44B |
+| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | 11E816FC |
+| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 121 kills, 95% health | F481B85C |
+| 206 | Both idle | No gate / east | — | Loss at 89 s | 844E69DC |
 
-Distances are grid centreline lengths before and after digging. Lift times exclude walking. Each win covered 19,505 ticks through the moon rise. Both sides finished with 100% bucket health under scripted aim.
+Distances are grid centreline lengths before and after digging. Lift times exclude walking. The wins covered 19,505 and 19,655 ticks through the moon rise. Skipping the winch still costs health: that run ends at 95% (189 of 200). It ended at 54% before the toadstool and songbird changes.
 
 - The guest mined the strip, banked stone, took the long route, dropped the turnip, tried to walk through sealed rock, dug the shortcut and walked through. A second trip supplied rich ore and the guest built an inner barricade.
 - The host built the first gate, widened the arc, left the sling firing unattended during probes and resumed manual fire. For seed 205 the host walked to the winch during the second knock. For 206 the host stayed at the sling. On both seeds the guest used the ward and landed wand hits before mounting the second sling. Both slings were staffed during the final attack. Separate checks exercise the summoner, repeat dives, ward immunity, swapped sling ownership and co-op health scaling on join and disconnect.
@@ -21,14 +21,73 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 **Still to playtest** — The bots follow scripts, use precise aim and spend some time waiting for the planned handoff. They establish that both strategies work. They cannot tell us whether people choose them naturally or spend about 80% of a run independently. Physical gamepad use, simultaneous human controls and real-time network feel remain untested.
 
+## House checks
+
+- [Tests/HouseChecks.cs](Tests/HouseChecks.cs) runs as part of Checks.cs. On four seeds it floods every place a witch can stand: the shut door keeps her out, the open one leads to the loft and all but the hidden room, and every fixture and page comes within reach once the bookcase and trunk are open. There is a way back out from the loft and the hidden room.
+- A scripted witch climbs the porch and stairs, jumps on the stairs, runs at the loft rail, and tries to shut the door on herself. While everyone is indoors, 15 seconds of casting at a nearby acorn changes nothing outside. The night resumes when she steps out, and never stops while a co-op partner is outside.
+- A host and guest over loopback share the bookcase. Reading, turning pages, closing one with Esc, the telescope and starting a new night are covered too.
+- The trace values above changed because snapshots now carry the state of the house. Ticks, kills, health and lift times did not.
+- One-off checks, not part of Verify.cmd: all 12 pages were viewed on screen, and on seeds 0-399 a walk from the lift reaches the porch, both sides of the house, the pond, stone circle, lookout, gates and lanes. The west arch was moved off the front of the house. Twelve seeds have a sliver of about 0.5 square metres behind the stone circle that nobody can walk into.
+- The house was viewed from 22 fixed positions on seed 205 in the Windows player. It has not been played by hand or run in a Unity Editor, and its sounds have not been judged by ear.
+
+## Light and fire checks
+
+- The hearth was viewed burning, banked, down to coals and catching again, along with its shadows, the candles, the chimney smoke and the open door at night, from 14 fixed positions on seed 205 in the Windows player. The clearing and all three mine floors were compared side by side with the previous lighting.
+- The hearth view, the heaviest in the house, takes about 3.2 ms per frame at 1280 x 800 on a Radeon RX 6900 XT, shadows included. Slower graphics hardware has not been measured.
+- The Lantern, Firefly, Lunar and Umbra shaders compile as HLSL with fxc against a stub of UnityCG.cginc, and the Unity scripts compile. The shadow atlas has not been run in a Unity Editor.
+
+## Toadstool checks
+
+- Checks.cs covers the hop and its average pace, rooting at wicker from every timing offset, the 1.6-second fuse, single bursts on a gate and the bucket, ward and research effects, hopping on through a fallen gate, and pops that hurt and chain through neighbours.
+- The paired bots shoot every toadstool before it bursts, so bursts are covered only by the focused checks. The pressure on a human player has not been judged.
+
+## Lift checks
+
+- Solo rises keep their 5 and 15 second timings. Co-op rises take 9 and 22 seconds unattended, and 3.5 with the winch in either mode.
+- Homing Lift returns to B1, B2 and B3 after a send. It waits for a witch or turnip on the deck, gives way to a manual call, and does nothing solo or before purchase.
+
+## Moon checks
+
+- On seeds 205 and 206 the moon stays inside the staves and the wave field stays bounded through calm, an undefended loss and a replay. It leans toward the next lane before the knock, brightens for a swarm, calms under a ward, and leaves the bucket on both endings. Two independent copies fed the same night agree.
+- The Lunar, Lantern and Firefly shaders compile as HLSL with fxc against a stub of UnityCG.cginc. They have not been run in a Unity Editor.
+
+## Research tree checks
+
+- Run the player with `--research` to write shot100.png to shot108.png into its working directory. They cover a poor start, partial and complete trees, solo and co-op, and the buy, preview, locked and too-expensive states. All were reviewed at 1280 x 800 in the Windows player. The tree has not been run in a Unity Editor.
+- Checks.cs covers every cost and prerequisite, card positions, route totals, pointing, clicking, the panel button, arrow keys and gamepad movement.
+
+## Opening and ending checks
+
+- The opening lasts 9.2 seconds and the ending 9.4. The night stays at zero during the opening. Host and guest both see a new night's opening, either can skip it, and a late guest goes straight to the game. A click left over from the fight does not skip the ending.
+- Frames of both were reviewed on seeds 205, 7777 and 31337 in the Windows player. They have not been run in a Unity Editor, and the sound has not been judged by ear.
+
+## Clearing and cavern checks
+
+- On seeds 0-399 a walk from the lift reaches the winch, sling, gate posts, both lanes, the pond, the stone circle and the lookout, and no solid prop closes off a pocket of the clearing. This check was a one-off and is not part of Verify.cmd.
+- The larger clearing leaves all three paired traces unchanged.
+- At 1280 x 800 on a Radeon RX 6900 XT, views took 0.5 to 1.4 ms per frame, and loading a new seed took about 0.65 seconds. Slower graphics hardware has not been measured.
+- Views of all three mine floors and the clearing were examined on seeds 205 and 7777 in the Windows player. Nothing has been run in a Unity Editor.
+- A one-off sweep on seeds 205, 7777 and 31337 cleared the screen to magenta and looked around from every open mine square, down the lift ride and into the shaft from each floor with the lift parked elsewhere. None of about 6,860 views showed undrawn background. It is not part of Verify.cmd.
+- On the same seeds, sampled planting heights stay within 0.6 m of the drawn ground out to 100 m.
+
+## Upgrade part checks
+
+- All 19 parts stay hidden until researched, wait while the board is open, then snap in and settle at full size. This was a one-off check of the fitting animation and is not part of Verify.cmd.
+- The pickaxe, wand, sling, gates, lift, winch, turnip and satchel were viewed with no upgrades, several partial sets and all upgrades on seed 205. The paired traces are unchanged.
+
 ## Art and animation checks
 
-- Reopened the saved Blender 5.3.1 library and inspected each mesh separately. The exported stream contains 62 meshes and 49,196 triangles. The generator rejects invalid meshes and zero-area triangles. The desktop copies match the Unity resources byte for byte.
-- Blender QA at 1 mm reported close parallel surfaces in Luna, Crag, Briar, Root, Lodge, Face and Stump. At 0.05 mm no overlapping coplanar pairs remained. Scree has intentionally disconnected pebbles. The source uses n-gons and some coincident leaf bases. No inward shells, missing UVs or missing material slots remained. The checks do not guarantee absence of flicker at all camera positions.
-- The Windows audio smoke run initialized WASAPI and loaded ten stereo streams and 34 mono effects. All 44 Ogg files decoded to finite, non-silent samples. Shared score tests check overlap during transitions, mine depth, return to the same surface stream, warning and field note levels, music mute, surviving pests, the first stump, late entry, replay and one-shot endings.
+- The exported stream contains 154 meshes and 154,044 triangles. The generator rejects invalid meshes and zero-area triangles. The desktop copies match the Unity resources byte for byte.
+- An earlier Blender QA pass, made before the clearing and cavern overhaul and not repeated on the new meshes, reported at 1 mm close parallel surfaces in Luna, Crag, Briar, Root, Lodge, Face and Stump. At 0.05 mm no overlapping coplanar pairs remained. Scree has intentionally disconnected pebbles. The source uses n-gons and some coincident leaf bases. No inward shells, missing UVs or missing material slots remained. The checks do not guarantee absence of flicker at all camera positions.
+- The Windows audio smoke run initialized WASAPI and loaded ten stereo streams and 34 mono effects, before the nine house sounds were added. Those 44 Ogg files decoded to finite, non-silent samples. Shared score tests check overlap during transitions, mine depth, return to the same surface stream, warning and field note levels, music mute, surviving pests, the first stump, late entry, replay and one-shot endings.
 - The Windows review run compiled both OpenGL shaders. The script samples three action curves at 301 times each and checks joint axes and the winch orbit at 361 angles.
 - [Moonrise](Art/Moonrise.mp4) contains 600 frames at 30 fps with AAC sound. The reel uses staged encounters and scripted camera moves. Its offline sound mix uses the gameplay cue log. Sampled frames were examined across wind-up, strike, recovery, lift travel, enemy attacks, sling fire and the finale. The animation checks cover representative poses. Physical controller play and exhaustive collision checks remain open.
 
 ## Reproduce
 
 Close any game sessions and run [Verify.cmd](Verify.cmd) on Windows x64 with Unity 6000.7.0f1 installed. If necessary set UNITY_DATA to the Editor's Data directory. The command recompiles the desktop player and checks, runs the smoke test, and prints both sides of each trace. [Tests/Pair.cs](Tests/Pair.cs) contains the paired scripts and [Tests/Checks.cs](Tests/Checks.cs) contains the isolated tests. The verification command does not launch the Unity Editor.
+
+## WaveLab checks
+
+- `WaveLab.cmd --test` plays 48 whole nights per crew through the fast simulator and through an unmodified night, and compares damage and time. It also checks that the seven waves hold every spawn, that skipped upgrade sets play out identically, and that shots land at the requested accuracy.
+- The simulated witches have not been compared with recordings of real players.
