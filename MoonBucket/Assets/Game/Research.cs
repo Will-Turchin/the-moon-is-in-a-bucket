@@ -292,7 +292,8 @@ namespace Pond
                 Hint("Point","Preview");Hint("Click","Select");Hint("Click price","Buy");
                 Hint("Arrows","Move");Hint(Bound(Act.Widen)+" / Enter","Buy");Hint(Bound(Act.Research),"Close");
             }
-            Text(1124-Measure("The night keeps going",16),683,"The night keeps going",16,Pink);
+            string note=app.lesson!=null?"The forest is waiting":"The night keeps going";
+            Text(1124-Measure(note,16),683,note,16,app.lesson!=null?Mint:Pink);
         }
     }
 }

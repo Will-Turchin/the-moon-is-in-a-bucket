@@ -111,6 +111,7 @@ namespace Pond
         public Grove g;
         public int round,count=1,stone=4,carrier=-1,result,next,kills,spent,tech;
         public bool wide,used,cranking,cargo;
+        public bool held;                      // The guided night stops the clock and calls its own spirits.
         public float time,hp=MaxHp,ward,lift,goal,rise,home,dwell;
         public V turnip;
         public readonly Sentry[] slings={new Sentry(),new Sentry()};
@@ -457,6 +458,7 @@ namespace Pond
         // Each pair opens with a summoner, followed by a flyer on the other lane.
         static readonly float[] raids={65,76,103,114,131,138,195,205,226,237,255,264,272,275,278,285,290,294,295,301};
         public int summonId=2000;
+        public void Summon(int id,int lane,int kind)=>Spawn(id,lane,kind);
         void Spawn(int id,int lane,int kind,float z=32,bool summoned=false){
             var f=new Pest{id=id,lane=lane,kind=kind,z=z,reinforced=count==2,summoned=summoned,cast=1.1f};
             f.hp=f.Max;foes.Add(f);
@@ -489,7 +491,8 @@ namespace Pond
                 return;
             }
             float beforeTick=time;
-            time+=dt;ward=Math.Max(0,ward-dt);cranking=false;
+            if(!held)time+=dt;
+            ward=Math.Max(0,ward-dt);cranking=false;
             Act(0,a,dt);if(count==2)Act(1,b,dt);
             if(Moving){
                 bool loaded=cargo || (carrier>=0 && players[carrier].riding);

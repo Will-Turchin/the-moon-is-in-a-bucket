@@ -2,6 +2,10 @@ THE MOON IS IN A BUCKET
 
 Extract the entire game folder. Open MoonBucket.exe and choose
 Single Player. The menu works with mouse, arrow keys and Enter, or gamepad.
+New here? Choose Learn to play for a guided night that waits for you.
+Backspace or D-pad right skips a step. Esc then N, or D-pad down then Y,
+skips to a real night.
+
 You stole the moon. Keep it from the forest for 5 minutes 20 seconds
 and banish the remaining spirits to finish your spell.
 

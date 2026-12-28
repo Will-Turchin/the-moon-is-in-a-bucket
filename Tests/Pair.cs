@@ -265,6 +265,7 @@ class Pair
                 return;
             }
             if(args[0]=="link"){LinkChecks.Run();return;}
+            if(args[0]=="guide"){Desktop.ReviewGuide(args.Length>1?args[1]:"");return;}
             if(args[0]=="pair"){TestPair(int.Parse(args[1]),args[2]);return;}
             var pair=new Pair();
             using(pair.game)pair.Run(int.Parse(args[1]),args[0]=="guest",args[2]=="help",args[2]=="loss");
