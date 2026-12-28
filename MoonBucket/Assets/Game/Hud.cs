@@ -341,7 +341,7 @@ namespace Pond
             if(s.result!=0){
                 Paper(220,473,712,189,false);
                 Text(576,508,s.result==1?s.rise<1?"YOUR SPELL TAKES HOLD":"THE MOON IS YOURS":"THE FOREST FREES THE MOON",34,Gold,true);
-                Text(576,559,"Seed "+g.seed+"     /     "+s.kills+" forest spirits banished",20,Cream,true);
+                Text(576,559,(app.newBest?"New best night     /     ":"")+"Seed "+g.seed+"     /     "+s.kills+" forest spirits banished",20,Cream,true);
                 Text(576,598,app.pad.active?(app.me==0?"A  Replay    /    Y  New seed    /    B  Menu":"Host can restart    /    B  Menu"):app.me==0?Bound(Act.Seed)+"  New seed    /    Esc  Menu":"Host can restart    /    Esc  Menu",19,Mint,true);
             }
         }

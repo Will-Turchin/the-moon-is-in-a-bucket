@@ -105,7 +105,7 @@ namespace Pond
         int round;
         Orders local;
         public void Dispose(){settings.Save();CloseSession();pad.Release();}
-        void CloseSession(){link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();solo=false;noticeTime=0;round=0;clock=0;menu.Open(TitleMenu.Page.Main);}
+        void CloseSession(){SaveNight();link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();leaving=Exit.None;solo=false;noticeTime=0;round=0;clock=0;menu.Open(TitleMenu.Page.Main);}
         public void LeaveLobby(){CloseSession();status="";}
         public void Begin(){
             s=new Night(seed);if(link.Connected)s.Join();
@@ -285,6 +285,7 @@ namespace Pond
                         else cast=true;
                     }
                 }
+                Keep(dt);
                 eye=s.players[me].Eye;dir=V.Aim(yaw,pitch);
                 if(scope){eye=ScopeEye;dir=V.Aim(scopeYaw,scopePitch);}
                 if(s.result==1){

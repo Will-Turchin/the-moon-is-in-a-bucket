@@ -108,6 +108,13 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 Close any game sessions and run [Verify.cmd](Verify.cmd) on Windows x64 with Unity 6000.7.0f1 installed. If necessary set UNITY_DATA to the Editor's Data directory. The command recompiles the desktop player and checks, runs the smoke test, and prints both sides of each trace. [Tests/Pair.cs](Tests/Pair.cs) contains the paired scripts and [Tests/Checks.cs](Tests/Checks.cs) contains the isolated tests. The verification command does not launch the Unity Editor.
 
+## Save checks
+
+- [Tests/SaveChecks.cs](Tests/SaveChecks.cs) runs as part of Checks.cs in a temporary folder. It fills every field of a night by reflection and fails if one does not survive saving, so a field added to Night later cannot be forgotten. A night saved at 75 seconds and continued for 60 more matches the uninterrupted one exactly.
+- Flipped bytes, truncated and oversized files, impossible values, newer versions and an unwritable folder are all refused without an exception. Backups, merging between two windows, best nights, autosave, continuing after a restart and a partner rejoining are covered too.
+- Run the player with `--saves` to write shot300.png to shot304.png into its working directory. They show the title without a save, with one, with best nights and with a damaged file, and a new best outcome.
+- In the Windows player, a saved night was continued with C from the title, autosaved, and saved again when the window closed. Saving has not been run in a Unity Editor.
+
 ## WaveLab checks
 
 - `WaveLab.cmd --test` plays 48 whole nights per crew through the fast simulator and through an unmodified night, and compares damage and time. It also checks that the seven waves hold every spawn, that gates with Warded Wicker regain as much health either way, that skipped upgrade sets play out identically, and that shots land at the requested accuracy.
