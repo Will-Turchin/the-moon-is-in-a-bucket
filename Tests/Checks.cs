@@ -371,7 +371,7 @@ static class Checks
             Step(s,10);Verify(s.gates[off]==100-Pest.GateBurst && s.foes.Count==0 && s.spent==1 && s.kills==0,"burst on wicker");
         }
         s=Fresh(1);s.gates[off]=100;Add(s,Pest.Toadstool,15.72f,off);Step(s,100);
-        Verify(Math.Abs(100-s.gates[off]-Pest.GateBurst*.65f)<.01f,"reinforced wicker blunts a burst");
+        Verify(Math.Abs(100-s.gates[off]-Pest.GateBurst*Night.WickerWear)<.01f,"reinforced wicker blunts a burst");
         s=Fresh(1<<14);s.stone=0;s.gates[off]=5;Add(s,Pest.Toadstool,15.72f,off);Step(s,100);
         Verify(s.gates[off]==0 && s.stone==1,"deep store refunds a burst gate");
         // Losing the gate mid-swell frees it to hop on.
@@ -453,7 +453,7 @@ static class Checks
         Verify(ResearchBoard.PathCost(route,17)==Night.TechCosts[8]+Night.TechCosts[9]+Night.TechCosts[10]+Night.TechCosts[17],"route cost");
         route.tech=1<<8|1<<9;Verify(ResearchBoard.PathCost(route,17)==Night.TechCosts[10]+Night.TechCosts[17],"route cost skips owned upgrades");
         Verify(new Night(205){tech=1<<2}.Arc==57,"broad arc");
-        Verify(GateLoss(1<<0)<GateLoss(0),"reinforced wicker");
+        Verify(Math.Abs(GateLoss(1<<0)-GateLoss(0)*Night.WickerWear)<.01f,"reinforced wicker");
         Verify(GateLoss(1<<1,2)<GateLoss(0,2),"rooted posts");
         Verify(GateLoss(1<<13,0,4)<GateLoss(0,0,4),"warded wicker");
         // Gate health after one second with nobody near.
