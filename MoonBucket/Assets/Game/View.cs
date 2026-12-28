@@ -144,6 +144,7 @@ namespace Pond {
             }
             // Spirits hold still while the night does.
             float real=clock;clock=outside;
+            if(film==3 && take is Siege siege)clock=siege.ActorClock(outside);
             if(film!=2)foreach(var f in s.foes)Enemy(f,s);
             clock=real;
             Homestead(s);
@@ -573,6 +574,7 @@ namespace Pond {
             if(eye.y< -3)foreach(var r in s.g.rocks){
                 if(Abs(r.Pos.y-eye.y)<8 && s.rock[s.g.Tile(r.x,r.z,r.level)]>0)Illuminate(r.Pos.Up(1.54f),5.6f,r.Color);
             }
+            if(film==3 && take is Siege siege)siege.StageLights(clock-100-take.start/(float)Reel.Fps);
             Dim();
             Light(eye,lights,Moonlight());
             Layer(0);
