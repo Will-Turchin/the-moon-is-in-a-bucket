@@ -2,52 +2,28 @@
 in vec3 vertexPosition,vertexNormal;
 in vec4 vertexColor;
 uniform mat4 mvp,matModel;
+uniform vec4 moonTint;
 out vec4 color;
-out vec3 air,local;
+out vec3 place,facing,local;
 out float kind;
-uniform vec3 eye; uniform vec4 lamps[12];
+flat out vec4 mid;
 void main(){
-    gl_Position=mvp*vec4(vertexPosition,1.);
     vec3 flip=vec3(1.,1.,-1.);
-    vec3 world=(matModel*vec4(vertexPosition,1.)).xyz*flip;
-    vec3 normal=(matModel*vec4(vertexNormal,0.)).xyz*flip;
-    vec3 base=vertexColor.rgb;
+    mid=vec4((matModel*vec4(0.,0.,0.,1.)).xyz*flip,length(matModel[0].xyz));
+    vec3 vertexAt=vertexPosition;
     float tag=vertexColor.a*255.;
-    local=vertexPosition*flip;kind=tag;
+    vec3 world=(matModel*vec4(vertexAt,1.)).xyz*flip;
 
-    float distanceToEye=length(world-eye);
-    vec3 N=normalize(normal);
-    vec3 look=normalize(eye-world);
-    float mine=clamp(-eye.y*.15,0.,1.);
-    float fog=1.-exp(-pow(distanceToEye*mix(.030,.066,mine),1.67));
-    float haze=clamp(.45-.6*look.y+.12*sin(world.x*.31+world.z*.32),0.,1.);
-    vec3 mist=mix(vec3(.20,.21,.37),vec3(.46,.5,.78),haze);
-    mist=mix(mist,vec3(.22,.135,.29),mine);
-    vec3 key=normalize(vec3(-.58,.82,.24));
-    float light=max(dot(N,key),0.);
-    float rim=pow(1.-max(0.,dot(N,look)),3.);
-    vec3 lit=vec3(.54,.53,.68)+vec3(.28,.31,.46)*light+vec3(.14,.145,.185)*N.y;
-    lit*=1.-mine*.27;
-    vec3 fire=vec3(0.,0.,0.);
-    for(int j=0;j<12;j++){
-        vec3 d=lamps[j].xyz-world;
-        float power=lamps[j].w;
-        float fall=max(0.,1.-length(d)/max(.01,abs(power)));
-        float incidence=max(0.,dot(N,normalize(d+vec3(.001,.001,.001))));
-        fire+=fall*fall*(.34+1.12*incidence)*(power<0.?vec3(.50,.31,1.02):vec3(1.53,.86,.34));
+    vec3 sway=vec3(0.,0.,0.);
+    if(tag>7.5&&tag<8.5){
+        float gust=.55+.45*sin(world.x*.07+world.z*.05+moonTint.w*.5);
+        float reach=.042*clamp(vertexAt.y,0.,1.)+.010*max(0.,vertexAt.y-1.);
+        sway=vec3(sin(world.x*.7+world.z*.45+moonTint.w*1.7),0.,cos(world.z*.8-world.x*.3+moonTint.w*1.3))*(reach*gust);
     }
-    fire+=mine*vec3(.38,.32,.29)*max(0.,1.-distanceToEye*.15);
-    vec3 rgb=base*(lit+fire)+vec3(.13,.16,.25)*rim*(.18+light)+fire*.033;
-    if(tag>.5)rgb=base*1.02+vec3(.057,.038,.027);
-    if(tag>1.5)rgb=base;
-    // Moonlit canopy shadows, with a soft toe in the foreground.
-    float dapple=.50+.21*sin(world.x*1.38+world.z*.49)+.22*cos(world.z*1.46-world.x*.77)+.07*sin(world.x*4.+world.y);
-    if(tag<.5){
-        rgb*=mix(.73,1.04,dapple);
-        rgb+=vec3(.039,.033,.043);
-        rgb=rgb/(1.+max(0.,max(rgb.r,max(rgb.g,rgb.b))-.81)*.67);
-    }
-    color=vec4(rgb,fog);
-    if(tag>3.5)mist=world-eye;
-    air=mist;
+
+    vertexAt+=sway;
+    gl_Position=mvp*vec4(vertexAt,1.);
+    place=(matModel*vec4(vertexAt,1.)).xyz*flip;
+    facing=(matModel*vec4(vertexNormal,0.)).xyz*flip;
+    color=vertexColor;local=vertexPosition*flip;kind=tag;
 }

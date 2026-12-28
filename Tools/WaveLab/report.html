@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WaveLab report</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--band:rgba(10,172,35,.10);
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--good:#0aac23;--bad:#dc3c3d;--warn:#fbb315}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--band:rgba(10,172,35,.18);
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:auto;padding:24px 20px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 2px}
+p{margin:0 0 12px;color:var(--soft)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+label{display:grid;gap:3px;font-size:12px;color:var(--soft)}
+select{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;max-width:300px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}.row>*{min-width:0}
+section{background:var(--card);border:1px solid var(--ring);border-radius:10px;padding:16px 18px;margin-bottom:16px;min-width:0}
+@media(max-width:900px){.row{grid-template-columns:1fr}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
+th{font-weight:500;color:var(--soft);font-size:12px}th:first-child,td:first-child{text-align:left}
+.key{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 6px;color:var(--soft);font-size:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-size:11px;fill:var(--soft)}
+.heat td,.heat th{border:0;text-align:center;padding:0}
+.heat table{border-collapse:separate;border-spacing:2px}
+.heat th:first-child{text-align:left;padding-right:10px}
+.heat td{height:30px;min-width:42px;border-radius:4px}
+.heat td:hover,.heat td:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.bar{height:14px;border-radius:0 4px 4px 0;background:var(--s1)}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--axis);border-radius:8px;padding:8px 11px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;z-index:9;max-width:320px}
+#tip b{font-size:13px}#tip div{white-space:nowrap}#tip .h{color:var(--soft);margin-bottom:3px}
+details summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:10px}
+</style></head><body><main>
+<h1>WaveLab report</h1>
+<p id="about"></p>
+<div class="filters" id="filters"></div>
+<section><h2 id="headline"></h2><p id="target"></p><div class="scroll"><table id="summary"></table></div></section>
+<div class="row">
+<section><h2>Damage by accuracy</h2><p>Mean share of the bucket lost, %</p><div class="legend"></div><div id="damage"></div></section>
+<section><h2>Time by accuracy</h2><p>Mean seconds from first spawn to clear, loss or stall</p><div class="legend"></div><div id="time"></div></section>
+</div>
+<section class="heat"><h2 id="heatname"></h2><p>Mean damage %. Rows are waves, columns are accuracy.</p><div class="scroll"><table id="heat"></table></div></section>
+<section id="upgrades"><h2 id="upname"></h2><p>Mean damage points saved by adding each upgrade, over every tested set that can take it</p><div class="scroll"><table id="gains"></table></div></section>
+<section><details><summary>All numbers for this selection</summary><div class="scroll"><table id="all"></table></div></details></section>
+</main><div id="tip"></div>
+<script>
+const D=/*DATA*/null;
+const names={t:"Turret",w:"Wand + auto turret",a:"Auto turret only",tt:"Both on turrets",tw:"Turret + wand",ta:"Turret + auto turret",ww:"Two wands + auto turrets",wa:"Wand + auto turrets",aa:"Auto turrets only"};
+const hue={t:1,w:2,a:3,tt:1,tw:2,ta:3,ww:4,wa:5,aa:6};
+const color=c=>`var(--s${hue[c]})`;
+const [N,DMG,MARGIN,P10,P50,P90,LOST,LOSTLO,LOSTHI,STALL,TIME,TMARGIN,CLEAR,LEAKS]=[...Array(14).keys()];
+const $=id=>document.getElementById(id);
+const pick={players:D.crew.some(c=>c.length==1)?"1":"2",wave:0,crew:0,tech:0,gates:0,stone:0,ward:0};
+// All DOM text goes through textContent. Wave names come from files.
+function el(tag,text,parent,style){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(style)e.style.cssText=style;if(parent)parent.append(e);return e}
+const NS="http://www.w3.org/2000/svg";
+function mark(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;parent.append(e);return e}
+const lineAt=(w,c)=>((((w*D.crew.length+c)*D.tech.length+pick.tech)*D.gates.length+pick.gates)*D.stone.length+pick.stone)*D.ward.length+pick.ward;
+const cell=(w,c,a)=>D.cells[D.index[lineAt(w,c)*D.accuracy.length+a]];
+const crews=()=>D.crew.map((c,i)=>({c,i})).filter(x=>x.c.length==pick.players);
+const f1=v=>v.toFixed(1),f0=v=>v.toFixed(0);
+const par=v=>v<0?"Never":v<=D.accuracy[0]+.01?"Any":f0(v)+"%";
+const mood={"on target":["✓","--good"],"too easy":["▽","--warn"],"too hard":["▲","--bad"]};
+
+function filters(){
+  const box=$("filters");box.textContent="";
+  const add=(key,label,options)=>{
+    if(options.length<2){return}
+    const l=el("label",label,box),s=el("select",null,l);
+    for(const [v,t] of options){const o=el("option",t,s);o.value=v}
+    s.value=pick[key];
+    s.onchange=()=>{pick[key]=key=="players"?s.value:+s.value;if(key=="players")pick.crew=crews()[0].i;draw()};
+  };
+  const list=a=>a.map((t,i)=>[i,t]);
+  add("wave","Wave",list(D.wave));
+  add("players","Players",[["1","Solo"],["2","Co-op"]].filter(p=>D.crew.some(c=>c.length==p[0])));
+  add("tech","Upgrades",list(D.tech));
+  add("gates","Gates",list(D.gates));
+  add("stone","Spare stone",list(D.stone));
+  add("ward","Turnip ward",list(D.ward));
+  add("crew","Crew for heat map and upgrades",crews().map(x=>[x.i,names[x.c]]));
+}
+function tip(e,head,rows){
+  const t=$("tip");t.textContent="";el("div",head,t).className="h";
+  for(const [c,value,label] of rows){const d=el("div",null,t);if(c)el("span",null,d,"background:"+c).className="key";el("b",value,d);el("span","  "+label,d,"color:var(--soft)")}
+  t.style.display="block";
+  const r=t.getBoundingClientRect(),b=e.target.getBoundingClientRect(),x=e.clientX??b.right,y=e.clientY??b.top;
+  t.style.left=Math.max(4,Math.min(innerWidth-r.width-8,x+16))+"px";t.style.top=Math.max(4,Math.min(innerHeight-r.height-8,y+14))+"px";
+}
+const hide=()=>$("tip").style.display="none";
+
+function chart(id,field,margin,percent){
+  const host=$(id);host.textContent="";
+  const W=560,H=300,L=38,R=12,T=10,B=34,A=D.accuracy,set=crews();
+  const svg=mark("svg",{viewBox:`0 0 ${W} ${H}`,role:"img",tabindex:0,"aria-label":(percent?"Damage":"Time")+" by accuracy. The table below has every value."},host);
+  let top=100;
+  if(!percent){top=Math.max(...set.flatMap(x=>A.map((_,a)=>cell(pick.wave,x.i,a)[field])));const p=10**Math.floor(Math.log10(top||1));top=[1,2,4,5,10].map(m=>m*p).find(v=>v>=top)}
+  const lo=A[0],hi=A[A.length-1],X=v=>L+(hi==lo?.5:(v-lo)/(hi-lo))*(W-L-R),Y=v=>H-B-v/top*(H-T-B);
+  if(percent)mark("rect",{x:L,width:W-L-R,y:Y(D.high),height:Y(D.low)-Y(D.high),fill:"var(--band)"},svg);
+  for(let i=0;i<=4;i++){const v=top*i/4;mark("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:i?"var(--grid)":"var(--axis)"},svg);mark("text",{x:L-7,y:Y(v)+4,"text-anchor":"end"},svg,+v.toFixed(1))}
+  const every=Math.ceil(A.length/11);
+  A.forEach((a,i)=>{if(i%every==0||i==A.length-1&&i%every>every/2)mark("text",{x:X(a),y:H-B+17,"text-anchor":"middle"},svg,a+"%")});
+  mark("text",{x:(L+W-R)/2,y:H-1,"text-anchor":"middle"},svg,"Accuracy");
+  for(const x of set){
+    mark("path",{d:A.map((a,i)=>(i?"L":"M")+X(a)+" "+Y(cell(pick.wave,x.i,i)[field])).join(""),fill:"none",stroke:color(x.c),"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+    if(A.length<13)A.forEach((a,i)=>mark("circle",{cx:X(a),cy:Y(cell(pick.wave,x.i,i)[field]),r:4,fill:color(x.c),stroke:"var(--card)","stroke-width":2},svg));
+  }
+  const hair=mark("line",{y1:T,y2:H-B,stroke:"var(--soft)",visibility:"hidden"},svg);
+  let at=D.at;
+  const show=e=>{
+    hair.setAttribute("x1",X(A[at]));hair.setAttribute("x2",X(A[at]));hair.setAttribute("visibility","visible");
+    tip(e,A[at]+"% accuracy",set.map(x=>{const c=cell(pick.wave,x.i,at);
+      return [color(x.c),f1(c[field])+(percent?"%":"s")+" ± "+f1(c[margin]),names[x.c]+(percent?", lost "+f0(c[LOST])+"%":c[STALL]>0?", stalled "+f0(c[STALL])+"%":"")]}));
+  };
+  const leave=()=>{hide();hair.setAttribute("visibility","hidden")};
+  svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width;at=A.reduce((m,a,i)=>Math.abs(X(a)-x)<Math.abs(X(A[m])-x)?i:m,0);show(e)};
+  svg.onpointerleave=svg.onblur=leave;
+  svg.onfocus=e=>{if(svg.matches(":focus-visible"))show(e)};
+  svg.onkeydown=e=>{const d=e.key=="ArrowRight"?1:e.key=="ArrowLeft"?-1:0;if(d){e.preventDefault();at=Math.max(0,Math.min(A.length-1,at+d));show({target:svg})}};
+}
+function head(table,cols){table.textContent="";const r=el("tr",null,el("thead",null,table));for(const c of cols)el("th",c,r).scope="col";return el("tbody",null,table)}
+
+function draw(){
+  hide();filters();
+  if(D.crew[pick.crew].length!=pick.players)pick.crew=crews()[0].i;
+  const ref=D.accuracy[D.at],me=D.crew[pick.crew];
+  $("headline").textContent=D.wave[pick.wave]+" at "+ref+"% accuracy";
+  $("target").textContent=`Target: ${D.low} to ${D.high}% damage. Par is the lowest accuracy that keeps damage within ${D.high}%. Skill gap is damage at ${D.accuracy[0]}% minus damage at ${D.accuracy[D.accuracy.length-1]}%.`;
+  const body=head($("summary"),["Crew","Verdict","Damage","Middle 80%","Bucket lost","Time","Time when cleared","Reached bucket","Par","Skill gap"]);
+  for(const x of crews()){
+    const c=cell(pick.wave,x.i,D.at),v=D.curves[lineAt(pick.wave,x.i)],r=el("tr",null,body),n=el("td",null,r);
+    el("span",null,n,"background:"+color(x.c)).className="key";n.append(names[x.c]);
+    const m=mood[v[2]],t=el("td",null,r);el("span",m[0]+" ",t,`color:var(${m[1]})`);t.append(v[2][0].toUpperCase()+v[2].slice(1));
+    for(const s of [f1(c[DMG])+"% ± "+f1(c[MARGIN]),c[P10]+" to "+c[P90]+"%",f1(c[LOST])+"%"+(c[STALL]>0?` (${f0(c[STALL])}% stalled)`:""),f0(c[TIME])+"s ± "+f1(c[TMARGIN]),c[CLEAR]<0?"–":f0(c[CLEAR])+"s",f1(c[LEAKS]),par(v[0]),f0(v[1])])el("td",s,r);
+  }
+  for(const l of document.querySelectorAll(".legend")){l.textContent="";for(const x of crews()){const s=el("span",null,l);el("span",null,s,"background:"+color(x.c)).className="key";s.append(names[x.c])}}
+  chart("damage",DMG,MARGIN,true);chart("time",TIME,TMARGIN,false);
+
+  $("heatname").textContent="Every wave: "+names[me];
+  const h=head($("heat"),["",...D.accuracy.map(a=>a+"%")]);
+  D.wave.forEach((w,i)=>{
+    const r=el("tr",null,h);el("th",w,r).scope="row";
+    D.accuracy.forEach((a,j)=>{
+      const c=cell(i,pick.crew,j),k=c[DMG]/100,t=el("td",f0(c[DMG]),r);
+      // One blue ramp. Near zero recedes into the card.
+      t.style.background=`color-mix(in oklab,#1757ac ${Math.round(k*100)}%,color-mix(in oklab,#338ced 14%,var(--card)))`;
+      t.style.color=k>.42?"#fff":"var(--ink)";t.tabIndex=0;
+      const s=e=>tip(e,w+", "+a+"% accuracy",[["",f1(c[DMG])+"% ± "+f1(c[MARGIN]),"damage"],["",f1(c[LOST])+"%","buckets lost"],["",f0(c[TIME])+"s","time"],["",c[N],"rounds"]]);
+      t.onpointermove=t.onfocus=s;t.onpointerleave=t.onblur=hide;
+    });
+  });
+
+  const g=D.gains.filter(g=>g[0]==pick.wave&&g[1]==pick.crew&&g[2]==pick.gates&&g[3]==pick.stone&&g[4]==pick.ward).sort((a,b)=>b[6]-a[6]);
+  $("upgrades").hidden=!D.gains.length;
+  if(D.gains.length){
+    $("upname").textContent="What upgrades are worth: "+names[me]+" at "+ref+"% accuracy";
+    const b=head($("gains"),["Upgrade","","Damage saved","Best case","Losses avoided","Time saved","Why zero"]),most=Math.max(1,...g.map(x=>x[6]));
+    for(const x of g){const r=el("tr",null,b);el("td",x[5],r);const t=el("td",null,r,"width:40%");el("div",null,t,`width:${Math.max(0,x[6])/most*100}%`).className="bar";
+      for(const s of [f1(x[6]),f1(x[7]),f1(x[8])+"%",f1(x[9])+"s",x[10]])el("td",s,r)}
+  }
+  const b=head($("all"),["Crew","Accuracy","Damage","±","10th","Median","90th","Lost","95% range","Stalled","Time","±","Reached bucket","Rounds"]);
+  for(const x of crews())D.accuracy.forEach((a,j)=>{const c=cell(pick.wave,x.i,j),r=el("tr",null,b);
+    for(const s of [names[x.c],a+"%",f1(c[DMG])+"%",f1(c[MARGIN]),c[P10],c[P50],c[P90],f1(c[LOST])+"%",f1(c[LOSTLO])+" to "+f1(c[LOSTHI])+"%",f1(c[STALL])+"%",f1(c[TIME])+"s",f1(c[TMARGIN]),f1(c[LEAKS]),c[N]])el("td",s,r)});
+}
+$("about").textContent=`Accuracy is the share of possible shots that hit, so hesitating counts as missing. Margins are 95%. Rounds end when the bucket is lost. While a witch is in the mine, the lift moves ${D.lift}% of the time and a gem breaks every ${D.gem}s.`;
+pick.wave=D.wave.length-1;pick.crew=crews()[0].i;draw();
+</script></body></html>

@@ -27,14 +27,17 @@ The game layers them with edits of the following sound libraries.
 
 50 RPG sound effects by Kenney.nl, CC0 1.0.
 https://opengameart.org/content/50-rpg-sound-effects
-Footsteps 00, 01, 02, 03, 04 and 07, chop, cloth1-3, bookOpen,
+Footsteps 00, 01, 02, 03, 04, 05, 07 and 08, doorOpen_1, doorClose_2, chop, cloth1-3, bookOpen,
 bookFlip2, bookPlace2, knifeSlice2, handleCoins2, metalLatch, beltHandle1,
 metalClick, dropLeather, creak1-3, metalPot1 and metalPot2.
 
 100 CC0 SFX by rubberduck, CC0 1.0.
 https://opengameart.org/content/100-cc0-sfx
-wooden_01-03, glass_01-02, gong_01, bell_02-03, plop_01-02, hit_02
-and slam_03.
+wooden_01-03, glass_01-02, gong_01, bell_02-03, plop_01-02, hit_02,
+slam_03 and splash_01.
+
+The cat's purr, the fire's crackle and the music box are synthesised for
+this game.
 
 Magic SFX Sample by ViRiX, Creative Commons Attribution 3.0 Unported.
 https://opengameart.org/content/magic-sfx-sample

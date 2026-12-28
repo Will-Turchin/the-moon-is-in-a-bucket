@@ -1,0 +1,14 @@
+#version 330
+in vec3 vertexPosition;
+in vec4 vertexColor;
+uniform mat4 matModel;
+uniform vec3 beam,beamX,beamY,beamZ;
+uniform vec4 window1;   // Berth corner, size, nearest caster
+out vec3 view;
+out float kind;
+void main(){
+    vec3 d=(matModel*vec4(vertexPosition,1.)).xyz*vec3(1.,1.,-1.)-beam;
+    view=vec3(dot(d,beamX),dot(d,beamY),dot(d,beamZ));kind=vertexColor.a*255.;
+    vec2 middle=(window1.xy+window1.z*.5)/2048.-1.;
+    gl_Position=vec4(middle*view.z+view.xy*(.985*window1.z/4096.),view.z*1.00401-.08016,view.z);
+}

@@ -72,9 +72,12 @@ def finish(name):
         span=max(max(v-low) for v in plane)
         for i,v in zip(face.loop_indices,plane):
             uv.data[i].uv=((v-low)*(.86/span)+V((face.index%side+.07,face.index//side+.07)))/side
+    old=objects.pop(name,None)
+    if old:
+        was=old.data;bpy.data.objects.remove(old);bpy.data.meshes.remove(was);m.name=name
     o=bpy.data.objects.new(name,m)
     scene.collection.objects.link(o)
-    k=len(objects)
+    k=sum(1 for _ in scene.collection.objects)-1
     o.location=((k%8)*11,(k//8)*12,0)
     objects[name]=o
     verts.clear();faces.clear();colors.clear()
@@ -535,6 +538,10 @@ for z in [-.377,.377]:
     plank((-.468,.079,z*1.08),(.467,.7,z*1.08),.139,.073,bark)
 for i in range(7):stone(U(-.39,.39),.78,U(-.25,.25),U(.14,.253),slate)
 finish('Orebin')
+exec(compile((Path(__file__).parent/'wilds.py').read_text(),'wilds.py','exec'))
+exec(compile((Path(__file__).parent/'charms.py').read_text(),'charms.py','exec'))
+exec(compile((Path(__file__).parent/'toadstool.py').read_text(),'toadstool.py','exec'))
+exec(compile((Path(__file__).parent/'house.py').read_text(),'house.py','exec'))
 # Export evaluated Blender triangle corners. Winding converts via (X,Z,Y) to Unity.
 out=root/'MoonBucket/Assets/Resources/Grove/folio.bytes'
 with out.open('wb') as f:

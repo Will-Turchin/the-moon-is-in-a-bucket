@@ -40,8 +40,8 @@ partial class Desktop : View
     static int Held(int code)=>IsKeyDown(code)!=0?1:0;
     static Keys Read(float scale,float ox,float oy){
         Mouse d=GetMouseDelta(),m=GetMousePosition();int ch=GetCharPressed();
-        return new Keys{controller=Key('P'),host=Key('H'),join=Key('J'),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U'),
-            techMove=(Key(264)?1:0)-(Key(265)?1:0),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,roll=Key('N'),
+        return new Keys{controller=Key('P'),host=Key('H'),join=Key('J'),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U')||Key(257),
+            techMove=Key(262)?6:Key(263)?-6:(Key(264)?1:0)-(Key(265)?1:0),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,roll=Key('N'),
             back=Key(259),digit=ch>=48 && ch<=57?ch-47:0,
             focus=IsWindowFocused()!=0,click=IsMouseButtonPressed(0)!=0,dx=d.x*.15f,dy=-d.y*.15f,
             controls=new Orders{x=Held('D')-Held('A'),z=Held('W')-Held('S'),jump=Key(32),attack=IsMouseButtonDown(0)!=0,
@@ -60,8 +60,13 @@ partial class Desktop : View
 #else
         Prepare(app,GetFrameTime());
 #endif
-        BeginDrawing();ClearBackground(Color(eye.y< -4?0x392447:0x747fc5));
-        BeginMode3D(new Camera{eye=Flip(eye),target=Flip(eye+dir),up=P(0,1,0),fov=65});
+        BeginDrawing();Shades(app);ClearBackground(Color(eye.y< -4?0x392447:0x747fc5));
+        if(Reflecting){
+            BeginTextureMode(probe);ClearBackground(Color(0x2b2a55));
+            BeginMode3D(new Camera{eye=Flip(ProbeEye),target=Flip(ProbeEye+P(0,1,0)),up=P(0,0,1),fov=140});
+            Reflect(app);EndMode3D();EndTextureMode();
+        }
+        BeginMode3D(new Camera{eye=Flip(eye),target=Flip(eye+dir),up=P(0,1,0),fov=lens});
         Scene(app);EndMode3D();
         hudHeight=GetScreenHeight()/scale;Hud(app);
 #if REEL
@@ -126,7 +131,86 @@ partial class Desktop : View
         }
         if(frame==28){s.result=1;s.rise=.56f;game.eye=new V(5,2,-7);game.dir=(new V(0,7,0)-game.eye).Unit;}
     }
+    // Renders the research tree in the states a player meets, without opening a visible window.
+    static void ReviewResearch(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Research review");
+        var view=new Desktop();
+        using(var game=new Play{seed=205}){
+            void Shot(int n,int stone,int select,int hover=-1,int count=1,int freight=0,params int[] owned){
+                var s=game.s=new Night(205){stone=stone,count=count,freight=freight,time=60};
+                game.help=game.researchPage=true;game.eye=s.players[0].Eye;game.dir=V.Aim(0);
+                view.Draw(game);
+                foreach(int i in owned)s.tech|=1<<i;
+                game.selectedTech=select;game.hoverTech=hover;
+                for(float end=view.clock+1;view.clock<end;)view.Draw(game);   // Let the purchase flash settle.
+                view.Draw(game,n);
+            }
+            Shot(100,4,0);
+            Shot(101,22,17,-1,1,12,8,0);
+            Shot(102,9,12,3,1,0,8,2,6);
+            Shot(103,60,10,-1,2,0,8,9,10,0,1,2,3,15);
+            Shot(104,40,18,-1,1,0,10);
+            Shot(105,3,16,-1,2,0,0);
+            Shot(107,25,4,-1,1,0,8);Shot(108,25,4,9,1,0,8);
+            Shot(106,0,17,-1,2,0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18);
+        }
+        view.Release();CloseWindow();
+    }
+    // Renders the witches' house from a standing witch's height in every room.
+    static void ReviewHouse(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"House review");
+        var view=new Desktop();
+        using(var game=new Play{seed=205}){
+            var s=game.s=new Night(205){time=60};
+            for(int i=0;i<4;i++)s.foes.Add(new Pest{id=i,kind=i%3,lane=i%2,z=9+i*2,hp=20});
+            void Shot(int n,float x,float z,float yaw,float pitch,float feet=House.Floor,float wait=1.2f){
+                s.players[0].pos=House.At+new V(x,feet,z);game.eye=s.players[0].Eye;game.dir=V.Aim(yaw,pitch);
+                if(game.scope){game.eye=Play.ScopeEye;game.dir=(new V(0,1,0)-game.eye).Unit;}
+                for(float end=view.clock+wait;view.clock<end;)view.Draw(game);
+                view.Draw(game,n);
+            }
+            Shot(200,2.5f,9.5f,195,4,0);
+            s.touch[House.Door]++;Shot(201,.2f,7.4f,181,2,0);
+            Shot(202,.6f,4.1f,190,2);Shot(203,-.2f,3.4f,235,-6);Shot(204,-1.6f,3.2f,285,-12);Shot(205,1.1f,-1.2f,205,4);
+            Shot(206,3.3f,1.6f,75,-12);Shot(207,1.4f,-1.7f,140,0);Shot(208,2.2f,2.6f,185,24,1.2f);
+            s.touch[House.Shelf]++;s.touch[House.MusicBox]++;Shot(209,2.9f,-1.8f,180,-4);Shot(210,2.4f,-3.9f,100,-10);
+            Shot(211,1.9f,-1.1f,235,-14,House.Loft);s.touch[House.Trunk]++;Shot(212,1.1f,-2.0f,140,-14,House.Loft);
+            game.found=Lore.All&~8;Shot(213,-.8f,-.9f,15,-4,House.Loft);Shot(214,3.4f,3.5f,330,-8);
+            s.touch[House.Cat]++;s.touch[House.Cauldron]++;s.touch[House.Hearth]++;Shot(215,-1.8f,-2.3f,300,-28,House.Floor,.8f);Shot(216,-1.4f,.9f,265,-4,House.Floor,2);
+            game.page=11;game.pageAge=1;Shot(217,2.4f,-3.9f,100,-10);game.page=1;Shot(218,3.3f,1.6f,75,-12);game.page=-1;
+            game.scope=true;Shot(219,1.5f,-1.4f,100,30,House.Loft);game.scope=false;
+            Shot(220,-1.4f,3.6f,20,2);game.help=true;Shot(221,0,3,0,0);
+        }
+        view.Release();CloseWindow();
+    }
+    // The hearth from kindling to coals, and what its light does in the house and out of the windows.
+    static void ReviewFire(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Fire review");
+        var view=new Desktop();
+        using(var game=new Play{seed=205}){
+            var s=game.s=new Night(205){time=20,count=2};s.players[1].pos=new V(9,0,20);
+            void Shot(int n,float x,float z,float yaw,float pitch,float feet=House.Floor,float wait=.35f){
+                s.players[0].pos=House.At+new V(x,feet,z);s.players[0].yaw=yaw;game.eye=s.players[0].Eye;game.dir=V.Aim(yaw,pitch);
+                for(float end=view.clock+wait;view.clock<end;)view.Draw(game);
+                view.Draw(game,n);
+            }
+            Shot(240,-1.9f,.6f,258,-16,House.Floor,1);for(int i=1;i<4;i++)Shot(240+i,-1.9f,.6f,258,-16,House.Floor,.12f);
+            Shot(244,.9f,-.6f,276,-6);Shot(245,-2.6f,0,90,-10);
+            s.players[1].pos=House.At+new V(-2.5f,House.Floor,-.45f);s.players[1].yaw=275;Shot(246,-2.2f,3.1f,140,-12);s.players[1].pos=new V(9,0,20);
+            Shot(247,-1.9f,2.9f,170,-22);
+            Shot(248,4.6f,10.5f,212,2,0);Shot(249,-8.4f,9.5f,152,24,0,3);s.touch[House.Door]++;Shot(250,1.4f,10.8f,187,0,0,.8f);
+            s.touch[House.Hearth]++;Shot(251,-1.9f,.6f,258,-16,House.Floor,1.2f);Shot(252,-1.9f,.6f,258,-16,House.Floor,2.4f);
+            s.touch[House.Hearth]++;Shot(253,-1.9f,.6f,258,-16,House.Floor,.7f);
+            int frames=0;var watch=System.Diagnostics.Stopwatch.StartNew();
+            while(watch.ElapsedMilliseconds<1500){view.Draw(game);frames++;}
+            Console.WriteLine("Hearth view "+(1500f/frames).ToString("0.00")+" ms a frame");
+        }
+        view.Release();CloseWindow();
+    }
     static void Main(string[] args){
+        if(Array.IndexOf(args,"--fire")>=0){ReviewFire();return;}
+        if(Array.IndexOf(args,"--house")>=0){ReviewHouse();return;}
+        if(Array.IndexOf(args,"--research")>=0){ReviewResearch();return;}
         bool review=Array.IndexOf(args,"--review")>=0;
         bool smoke=review||Array.IndexOf(args,"--smoke")>=0;
         SetConfigFlags(4u|0x40u|(smoke?0x80u:0));
@@ -135,6 +219,7 @@ partial class Desktop : View
         using(var game=new Play()){
             Desktop view=new Desktop(!smoke||Array.IndexOf(args,"--audio")>=0);bool locked=false;
             if(review)game.seed=205;
+            game.cinematics=true;
             int n=0;
             while(!game.quit&&WindowShouldClose()==0){
                 // Exercise both audio backends' shared state changes without
@@ -143,6 +228,9 @@ partial class Desktop : View
                 else if(n>0){
                     if(n==1 || n==30)game.s=new Night(game.seed);
                     var night=game.s;
+                    if(n==2)game.opening=2.2f;
+                    if(n==3)game.opening=8;
+                    if(n==4)game.opening=-1;
                     if(n==5)night.time=34;
                     if(n==8)night.players[0].pos=Grove.Cell(0,1);
                     if(n==10)night.Tick(new Orders{attack=true},default,1f/60);
@@ -156,7 +244,7 @@ partial class Desktop : View
                     if(n==12){game.help=true;game.researchPage=true;game.s.stone=200;}
                     if(n==14){game.help=false;game.researchPage=false;}
                     if(n==24)night.result=1;
-                    if(n==31)night.result=-1;
+                    if(n==31){night.result=-1;game.ending=5;}
                     game.eye=night.players[0].Eye;game.dir=V.Aim(0);
                 }
                 if(!smoke && game.CaptureMouse!=locked){
@@ -164,7 +252,7 @@ partial class Desktop : View
                 }
                 if(review)Review(game,n);
                 view.Draw(game,review && (n==0||n==4||n==6||n==11||n==14||n==15||n==18||n==23||n==26||n==10||n==13||n==19||n==21||n==22||n==25||n==27||n==28)?n:-1);
-                if(smoke && ++n==32){Console.WriteLine("PASS desktop menu, surface, research board, mine, peak, outcome");break;}
+                if(smoke && ++n==32){Console.WriteLine("PASS desktop menu, films, surface, research board, mine, peak, outcome");break;}
             }
             view.Release();
         }

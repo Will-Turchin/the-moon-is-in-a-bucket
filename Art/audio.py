@@ -13,7 +13,11 @@ rate = 48000
 def samples(t):
     return round(t * rate)
 
+# Name effects on the command line to rebuild only those.
+only = sys.argv[1:]
 def export(name, a, stream=False):
+    if only and name not in only:
+        return
     path = dest / (name+'.ogg')
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-y','-f','f32le',
                     '-ar',str(rate),'-ac',str(a.ndim),'-i','pipe:0','-c:a','libvorbis',
@@ -52,6 +56,8 @@ AudioImporter:
 
 # Lengths follow musical phrases. Fold the remaining tail onto the downbeat.
 def stream(name, period=None):
+    if only and 'score_'+name.lower() not in only:
+        return
     a,r = sf.read(src/'Sound'/(name+'.wav'))
     assert r==rate and a.shape[1]==2
     if name.endswith('Air'):
@@ -148,3 +154,32 @@ cue('splinter',1.72,L('wicker',1,.74,0,1.31,2),L('Fire impact 1',.76,.85),L('met
 cue('tread',.75,L('slam_03',.9,.61),L('creak2',.64,.58,.03),L('cloth1',.43,.66))
 cue('alarm',.85,L('metalPot2',.7,.76),L('wooden_02',.85,.58),L('metalPot2',.53,.69,.24))
 
+# The house. Boards, doors, a purr and a pot, with the fire and music box made from scratch.
+def grown(a,gain=1):
+    return gain*a/abs(a).max()
+rng=np.random.default_rng(4107)
+def purr():
+    t=np.arange(samples(2.3))/rate
+    breath=np.where(t<1.15,np.sin(np.pi*t/1.15),.72*np.sin(np.pi*(t-1.15)/1.15))**.7
+    beat=np.maximum(0,np.sin(2*np.pi*np.where(t<1.15,25,22.5)*t))**3
+    hum=sum(np.sin(2*np.pi*f*t+f)/k for k,f in enumerate((74,111,148,222,310),1))
+    fuzz=np.convolve(rng.normal(size=len(t)),np.ones(60)/60,'same')*6
+    return grown((hum+fuzz)*beat*breath,.8)
+def crackle():
+    a=np.zeros(samples(1.5))
+    for at in np.sort(rng.uniform(0,1.3,26)):
+        n=samples(rng.uniform(.003,.022));pop=rng.normal(size=n)*np.exp(-np.linspace(0,7,n))*rng.uniform(.12,1)**2
+        i=samples(at);a[i:i+n]+=pop[:len(a)-i]
+    bed=np.convolve(rng.normal(size=len(a)),np.ones(90)/90,'same')
+    return grown(a)+.35*bed*np.sin(np.linspace(0,np.pi,len(a)))
+def tine():
+    t=np.arange(samples(1.5))/rate
+    return grown(sum(g*np.sin(2*np.pi*1046.5*k*t)*np.exp(-t*d) for k,g,d in ((1,1,3.4),(2.0,.22,5),(3.01,.10,8),(5.42,.16,15),(8.9,.05,30))))
+cue('purr',2.3,purr())
+cue('crackle',1.5,crackle())
+cue('chime',1.5,tine(),L('metalClick',.05,1.9))
+cue('door',.95,L('doorOpen_1'),L('creak1',.7,.82,.10))
+cue('shut',.7,L('doorClose_2'),L('metalLatch',.35,.9,.12))
+cue('bubble',1.1,L('plop_01',.8,.8),L('plop_02',.7,1.1,.16),L('splash_01',.4,.8,.05),L('plop_01',.5,1.35,.34),L('plop_02',.5,1.5,.52),L('plop_01',.35,1.1,.7))
+for i in range(3):
+    cue('board'+str(i),.32,L('footstep0'+str([1,5,8][i]),1,.94),L('wooden_0'+str(i+1),.34,.72,.012))

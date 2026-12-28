@@ -64,10 +64,10 @@ namespace Pond
         static V Get(BinaryReader r)=>new V(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
         public static byte[] State(Night s)=>Message(w=>{
             w.Write(s.g.seed);w.Write(s.round);w.Write(s.count);w.Write(s.stone);w.Write(s.tech);
-            w.Write(s.carrier);w.Write(s.result);w.Write(s.next);w.Write(s.kills);
+            w.Write(s.carrier);w.Write(s.result);w.Write(s.next);w.Write(s.kills);w.Write(s.spent);
             w.Write(s.wide);w.Write(s.used);w.Write(s.cranking);w.Write(s.cargo);w.Write(s.freight);
             w.Write(s.time);w.Write(s.hp);w.Write(s.ward);w.Write(s.lift);w.Write(s.goal);
-            w.Write(s.rise);Put(w,s.turnip);
+            w.Write(s.rise);w.Write(s.home);w.Write(s.dwell);Put(w,s.turnip);
             foreach(var seat in s.slings){
                 w.Write(seat.mount);w.Write(seat.shots);w.Write(seat.heading);
                 w.Write(seat.cool);w.Write(seat.bolt);Put(w,seat.beam);
@@ -78,20 +78,24 @@ namespace Pond
             }
             foreach(float gate in s.gates)w.Write(gate);
             foreach(int hp in s.rock)w.Write((byte)hp);
+            w.Write(s.touch);
             w.Write(s.foes.Count);
             foreach(var f in s.foes){
                 w.Write(f.id);w.Write(f.lane);w.Write(f.kind);w.Write(f.z);w.Write(f.hp);w.Write(f.flash);
-                w.Write(f.age);w.Write(f.cast);w.Write(f.reinforced);w.Write(f.summoned);
+                w.Write(f.age);w.Write(f.cast);w.Write(f.fuse);w.Write(f.reinforced);w.Write(f.summoned);
             }
+            // Optional tail keeps the older snapshot layout intact.
+            foreach(var p in s.players){w.Write(p.chop);w.Write(p.cast);}
+            foreach(var p in s.players)w.Write(p.carryPose);
         });
         static void ReadState(BinaryReader r,ref Night s){
             int seed=r.ReadInt32(),round=r.ReadInt32();
             if(s==null || s.g.seed!=seed || s.round!=round)s=new Night(seed,round);
             s.count=r.ReadInt32();s.stone=r.ReadInt32();s.tech=r.ReadInt32();s.carrier=r.ReadInt32();
-            s.result=r.ReadInt32();s.next=r.ReadInt32();s.kills=r.ReadInt32();
+            s.result=r.ReadInt32();s.next=r.ReadInt32();s.kills=r.ReadInt32();s.spent=r.ReadInt32();
             s.wide=r.ReadBoolean();s.used=r.ReadBoolean();s.cranking=r.ReadBoolean();s.cargo=r.ReadBoolean();s.freight=r.ReadInt32();
             s.time=r.ReadSingle();s.hp=r.ReadSingle();s.ward=r.ReadSingle();s.lift=r.ReadSingle();s.goal=r.ReadSingle();
-            s.rise=r.ReadSingle();s.turnip=Get(r);
+            s.rise=r.ReadSingle();s.home=r.ReadSingle();s.dwell=r.ReadSingle();s.turnip=Get(r);
             foreach(var seat in s.slings){
                 seat.mount=r.ReadInt32();seat.shots=r.ReadInt32();seat.heading=r.ReadSingle();
                 seat.cool=r.ReadSingle();seat.bolt=r.ReadSingle();seat.beam=Get(r);
@@ -102,11 +106,16 @@ namespace Pond
             }
             for(int i=0;i<4;i++)s.gates[i]=r.ReadSingle();
             for(int i=0;i<s.rock.Length;i++)s.rock[i]=r.ReadByte();
+            for(int i=0;i<s.touch.Length;i++)s.touch[i]=r.ReadByte();
             s.foes.Clear();
             int n=r.ReadInt32();
             for(int i=0;i<n;i++)s.foes.Add(new Pest{id=r.ReadInt32(),lane=r.ReadInt32(),kind=r.ReadInt32(),
-                z=r.ReadSingle(),hp=r.ReadSingle(),flash=r.ReadSingle(),age=r.ReadSingle(),cast=r.ReadSingle(),
+                z=r.ReadSingle(),hp=r.ReadSingle(),flash=r.ReadSingle(),age=r.ReadSingle(),cast=r.ReadSingle(),fuse=r.ReadSingle(),
                 reinforced=r.ReadBoolean(),summoned=r.ReadBoolean()});
+            if(r.BaseStream.Length-r.BaseStream.Position>=2*s.players.Length)
+                foreach(var p in s.players){p.chop=r.ReadByte();p.cast=r.ReadByte();}
+            if(r.BaseStream.Length-r.BaseStream.Position>=4*s.players.Length)
+                foreach(var p in s.players)p.carryPose=r.ReadSingle();
         }
         public void Pump(ref Night state){
             var sock=peer.Client;

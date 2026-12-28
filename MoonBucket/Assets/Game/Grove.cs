@@ -62,6 +62,8 @@ namespace Pond
         public readonly List<Rock> rocks=new List<Rock>();
         readonly Dictionary<int,int> mine=new Dictionary<int,int>();
         public int Before,After;
+        Wilds land;
+        public Wilds Land=>land??(land=new Wilds(this));
         public int Tile(int x,int z,int level=1)=>mine.TryGetValue(Key(x,z,level),out int i)?i:-2;
         void Open(int x,int z,int level=1)=>mine[Key(x,z,level)]=-1;
         void Seam(int x,int z,int ore,int hits,int level=1,int gem=-1){
