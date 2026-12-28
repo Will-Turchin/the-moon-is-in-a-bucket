@@ -77,7 +77,7 @@ namespace Pond
 
     public class Night
     {
-        public const int Pack=12, GateCost=4, ArcCost=10;
+        public const int Pack=12, GateCost=4, ArcCost=10, GateRefund=3;
         public static readonly string[] TechNames={"Reinforced Wicker","Rooted Posts","Broad Arc","Quick Release","Deep Ward","Warden's Vessel","Deep Satchel","Quick Bank","Tempered Pick","Vein Sense","Counterweight","Winch Gears","Slingwright's Bench","Warded Wicker","Deep Store","Winch Alarm","Moonsteel Pick","Deep Bore","Homing Lift"};
         public static readonly int[] TechCosts={8,10,10,12,8,12,8,10,8,8,10,10,14,14,12,14,14,12,10};
         public static readonly string[] TechInfo={
@@ -95,7 +95,7 @@ namespace Pond
             "Holding the surface winch raises the lift even faster.",
             "Shots you fire yourself from a sling hit harder.",
             "While a ward is up, standing gates slowly mend and take 45% less damage.",
-            "Get 1 Witchstone back each time a gate is broken.",
+            "Get 3 Witchstone back each time a gate is broken.",
             "Unattended slings fire faster while the lift is moving. Stacks with Quick Release.",
             "Breaking a gem wards the bucket for 4 seconds. Also adds 1 pick power on B2 and B3.",
             "Opens B3, Ember Basin, once you have mined a B2 gem. Also adds 1 pick power on B2 and B3.",
@@ -471,7 +471,7 @@ namespace Pond
             if(gate<0){if(ward<=0)hp=Math.Max(0,hp-Pest.MoonBurst);return;}
             float before=gates[gate];
             gates[gate]=Math.Max(0,before-Pest.GateBurst*(HasTech(0)?WickerWear:1)*(ward>0&&HasTech(13)?.55f:1));
-            if(before>0&&gates[gate]<=0&&HasTech(14))stone++;
+            if(before>0&&gates[gate]<=0&&HasTech(14))stone+=GateRefund;
         }
         public void Tick(Orders a,Orders b,float dt){
             if(result!=0){if(result==1)rise=Math.Min(1,rise+dt/5);return;}
@@ -550,7 +550,7 @@ namespace Pond
                         if(toad)continue;
                 float gateDamage=(f.kind==2?48:9)*(HasTech(0) ? WickerWear : 1)*(f.kind==2&&HasTech(1) ? .55f : 1)*(ward>0&&HasTech(13) ? .55f : 1);
                         float before=gates[k];gates[k]=Math.Max(0,gates[k]-dt*gateDamage);
-                        if(before>0&&gates[k]<=0&&HasTech(14))stone++;
+                        if(before>0&&gates[k]<=0&&HasTech(14))stone+=GateRefund;
                     }
                 }
                 f.z=dest;

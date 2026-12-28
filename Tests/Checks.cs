@@ -373,7 +373,8 @@ static class Checks
         s=Fresh(1);s.gates[off]=100;Add(s,Pest.Toadstool,15.72f,off);Step(s,100);
         Verify(Math.Abs(100-s.gates[off]-Pest.GateBurst*Night.WickerWear)<.01f,"reinforced wicker blunts a burst");
         s=Fresh(1<<14);s.stone=0;s.gates[off]=5;Add(s,Pest.Toadstool,15.72f,off);Step(s,100);
-        Verify(s.gates[off]==0 && s.stone==1,"deep store refunds a burst gate");
+        Verify(s.gates[off]==0 && s.stone==Night.GateRefund,"deep store refunds a burst gate");
+        Verify(Night.GateRefund<Night.GateCost,"a rebuilt gate always costs something");
         // Losing the gate mid-swell frees it to hop on.
         s=Fresh();s.gates[off]=100;toad=Add(s,Pest.Toadstool,15.72f,off);Step(s,40);
         Verify(toad.fuse>0,"rooted");s.gates[off]=0;Step(s,80);Verify(toad.fuse==0 && toad.z<15,"hops through a fallen gate");
@@ -473,7 +474,12 @@ static class Checks
         var stumpRefund=new Night(205){tech=1<<14,stone=0,sentryCool=999};
         int lane=stumpRefund.g.first;float stop=stumpRefund.g.pads[lane].z+1.35f;
         stumpRefund.gates[lane]=.1f;stumpRefund.foes.Add(new Pest{lane=lane,kind=2,z=stop+.1f,hp=500});
-        stumpRefund.Tick(default,default,.1f);Verify(stumpRefund.gates[lane]==0&&stumpRefund.stone==1,"deep store refund");
+        stumpRefund.Tick(default,default,.1f);Verify(stumpRefund.gates[lane]==0&&stumpRefund.stone==Night.GateRefund,"deep store refund");
+        stumpRefund.foes.Add(new Pest{lane=lane,kind=2,z=stop+.1f,hp=500});
+        for(int i=0;i<30;i++)stumpRefund.Tick(default,default,.1f);
+        Verify(stumpRefund.stone==Night.GateRefund,"a fallen gate pays only once");
+        stumpRefund.foes.Clear();stumpRefund.gates[lane]=.1f;stumpRefund.foes.Add(new Pest{lane=lane,kind=2,z=stop+.1f,hp=500});
+        stumpRefund.Tick(default,default,.1f);Verify(stumpRefund.stone==2*Night.GateRefund,"a rebuilt gate pays again");
 
         float FireCooldown(int tech,bool moving=false){
             var s=new Night(205){tech=tech,sentryCool=0,heading=0};
