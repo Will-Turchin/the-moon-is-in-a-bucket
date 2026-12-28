@@ -12,7 +12,7 @@ namespace WaveLab
         static bool Same(Outcome a,Outcome b)=>a.damage==b.damage && a.time==b.time && a.end==b.end && a.leaks==b.leaks && a.shots==b.shots;
 
         public static void Run(List<int> techs,List<string> crews){
-            Cuts();Shortcuts(crews);Inert(techs,crews);Accuracy();
+            Cuts();Shortcuts(crews);Mending(crews);Inert(techs,crews);Accuracy();
         }
         static void Cuts(){
             float gap=99;
@@ -49,6 +49,24 @@ namespace WaveLab
                 Check(Math.Abs(df-dr)<5 && Math.Abs(tf-tr)<8,"fast path drifts from the real night for "+crew);
             }
             Console.WriteLine("PASS shortcuts agree with full nights");
+        }
+        // Skipping quiet moments must not skip the repairs Warded Wicker makes in them.
+        // Damage alone is too blunt to show that, so start with worn gates and compare the health regained.
+        static void Mending(List<string> crews){
+            var o=new Options();var wave=Shipped.Whole();
+            foreach(string crew in crews){
+                const int n=48;var fast=new Outcome[n];var real=new Outcome[n];
+                Parallel.For(0,n,i=>{
+                    var c=new Setup{crew=crew,accuracy=.6f+.4f*(i%8)/7,tech=1<<0|1<<1|1<<4|1<<13|(i%2==0?0:1<<5|1<<16),gates=i%3==0?"outer":"all",health=10,ward=i%4==0?Setup.WhenHurt:i%16*2};
+                    var bare=Sim.Prepare(i);var full=Sim.Prepare(i,true);
+                    fast[i]=Sim.Run(bare,wave.Roll(bare,c.Players,i),c,o,i);
+                    real[i]=Sim.Run(full,wave.Roll(full,c.Players,i),c,o,i,true);
+                });
+                double f=fast.Average(x=>x.mended),r=real.Average(x=>x.mended);
+                Console.WriteLine("{0,-3} fast mends {1,5:0.0}   real mends {2,5:0.0}",crew,f,r);
+                Check(r>20 && Math.Abs(f-r)<.05*r,"fast path mends gates differently from the real night for "+crew);
+            }
+            Console.WriteLine("PASS gates mend as much with shortcuts as without");
         }
         static void Inert(List<int> techs,List<string> crews){
             var waves=Shipped.All();int compared=0;

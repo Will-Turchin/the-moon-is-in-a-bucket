@@ -94,7 +94,7 @@ namespace Pond
             "The lift moves faster, up and down.",
             "Holding the surface winch raises the lift even faster.",
             "Shots you fire yourself from a sling hit harder.",
-            "While a ward is up, your gates take much less damage.",
+            "While a ward is up, standing gates slowly mend and take 45% less damage.",
             "Get 1 Witchstone back each time a gate is broken.",
             "Unattended slings fire faster while the lift is moving. Stacks with Quick Release.",
             "Breaking a gem wards the bucket for 4 seconds. Also adds 1 pick power on B2 and B3.",
@@ -105,6 +105,7 @@ namespace Pond
         public static readonly int[] TechCrossB={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,4,1,3,4,10,-1};
         public const float Finish=320, MaxHp=200;
         public const int Homing=18;             // Only matters with two witches.
+        public const float GateMend=5;          // Health a second, while Warded Wicker has a ward to draw on.
         public const float ReturnDelay=2.5f;    // Time to step on before the lift heads home.
         public Grove g;
         public int round,count=1,stone=4,carrier=-1,result,next,kills,spent,tech;
@@ -118,6 +119,8 @@ namespace Pond
         public int autoShots=>slings[0].shots+slings[1].shots;
         public Sentry Seat(int id)=>mount==id?slings[0]:count==2 && slings[1].mount==id?slings[1]:null;
         public Sentry Closest(V pos)=>count==2 && (pos-slings[1].pos).Len<(pos-g.sling).Len?slings[1]:slings[0];
+        // Only wicker still standing can mend. A broken gate has to be bought again.
+        public bool Mending(int k)=>ward>0 && HasTech(13) && gates[k]>0 && gates[k]<100;
         // How often each thing in the house has been used. Odd counts are lit, open or running.
         public readonly byte[] touch=new byte[House.Fixtures];
         // The fire and candles start lit.
@@ -511,6 +514,7 @@ namespace Pond
                         Spawn(1000+i,(g.first+i/2+i)%2,i%2==0?Pest.Witch:Pest.Bird);
             }
             for(int i=0;i<count;i++)Guard(slings[i],dt);
+            for(int k=0;k<4;k++)if(Mending(k))gates[k]=Math.Min(100,gates[k]+GateMend*dt);
             int minions=0;foreach(var foe in foes)if(foe.summoned)minions++;
             int initial=foes.Count;
             for(int j=0;j<initial;j++){

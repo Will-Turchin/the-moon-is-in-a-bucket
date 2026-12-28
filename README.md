@@ -125,6 +125,8 @@ Press **T** (D-pad up or Back on gamepad) anywhere to open the shared research b
 
 Point at a card to light the whole route to it. The panel on the right gives the exact change, what it needs, what it leads to, its cost and the total for everything still missing. Click a gold price to buy at once, or click a card to select it and use the panel's button. The arrow keys also move the selection, and **U** or **Enter** buys. On a gamepad use the D-pad or left stick, LB/RB to change columns, A or Y to buy and B to close. Press T/Back again to return to gameplay; Tab/Start toggles the map during play. Research spends shared Witchstone and is replicated to both players. The old U/Y sling-arc purchase remains available at the sling outside the research screen.
 
+Warded Wicker works for as long as any ward is up, from the turnip or from Moonsteel Pick. Standing gates take 45% less damage and mend 5 health a second, up to full. A broken gate stays broken. It has little to do if the outer gates have already fallen when the ward goes up.
+
 [Playtest results and verification](TESTS.md) include the two paired runs and the outstanding checks.
 
 ### What upgrades look like
@@ -136,7 +138,7 @@ Each upgrade adds a part to the item it improves, for both witches. Parts snap i
 | Wand | Deep Ward: turning ring of ward crystals and mint bolts. Warden's Vessel: silver horns, a small moon and larger bolts. These mark the ward research and do not change wand damage. |
 | Pickaxe | Tempered Pick: wide steel blades with hot tips. Moonsteel Pick: pale crescent. Deep Bore: turning drill. Vein Sense: eyeglass showing the nearest seam's gem. |
 | Sling | Broad Arc: toothed ring and long horns. Quick Release: springs and turning cogs. Slingwright's Bench: steel plates, sight and golden bolts. Winch Alarm: bells that ring while the lift moves. |
-| Gates | Reinforced Wicker: iron straps and spikes. Rooted Posts: living roots. Warded Wicker: runes that flare under a ward. Deep Store: a coffer beside each post. |
+| Gates | Reinforced Wicker: iron straps and spikes. Rooted Posts: living roots. Warded Wicker: runes that flare under a ward, with motes climbing a gate while it mends. Deep Store: a coffer beside each post. |
 | Lift and winch | Counterweight: hanging iron weights. Winch Gears: meshed cogs. Quick Bank: glowing deposit line and corner hoppers, and a pile of gems by the shaft while stone waits. Homing Lift: compass and guide lights. |
 | Turnip and ward | Deep Ward: crystal girdle and a second ring of light. Warden's Vessel: silver cage and a third ring. |
 | Bag | Deep Satchel: a leather satchel that fills with gems. |

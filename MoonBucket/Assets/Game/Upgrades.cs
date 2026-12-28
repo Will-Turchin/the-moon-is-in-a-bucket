@@ -95,6 +95,13 @@ namespace Pond {
             Part(Wicker,"GateIron",wattle,1.6f);
             if(Part(Warded,"GateRunes",wattle,1.6f))for(int i=-1;i<=1;i+=2)
                 Halo(wattle.Point(.93f*i,.75f,0),s.ward>0?2.3f+.35f*S(clock*4+i):1.0f,4);
+            // Motes climb the wicker while it knits back together.
+            if(s.Mending(k) && Fit(Warded)>0)for(int i=0;i<12;i++){
+                float rise=(clock*.55f+i*.37f)%1;
+                var p=wattle.Point(-1.32f+.24f*i,.15f+1.75f*rise,i%2==0?.42f:-.42f);
+                Stamp("Wisp",Pose.At(p).Scale(.12f*S(rise*3.141593f)));
+                Halo(p,.8f*S(rise*3.141593f),4);
+            }
         }
         // Each ward upgrade adds another turning ring of light about the bucket.
         void WardRings(float t){
