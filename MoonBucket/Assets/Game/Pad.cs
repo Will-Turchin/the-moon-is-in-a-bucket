@@ -55,8 +55,8 @@ namespace Pond
                         Release();missing=false;return false;
                     }
                     if(read(slot,out State current)==0){
-                        bool esc=k.menu,roll=k.roll;
-                        k=Map(current,dt);k.menu=esc;k.roll=roll;return true;
+                        bool esc=k.menu,roll=k.roll;int key=k.pressed;
+                        k=Map(current,dt);k.menu=esc;k.roll=roll;k.pressed=key;return true;
                     }
                     Release();missing=reconnecting=true;return false;
                 }
@@ -85,7 +85,8 @@ namespace Pond
             int nav=(edge&15)|(direction&~lastDirection);
             lastDirection=direction;
             return new Keys{focus=true,help=(edge&16)!=0,techPage=(edge&32)!=0,techBuy=(edge&32768)!=0,
-                padEdge=edge,techMove=(nav&2)!=0?1:(nav&1)!=0?-1:(nav&4)!=0?-6:(nav&8)!=0?6:0,
+                padEdge=edge,heldMove=(direction&1)!=0||(pad.buttons&1)!=0?-1:(direction&2)!=0||(pad.buttons&2)!=0?1:(direction&4)!=0||(pad.buttons&4)!=0?-6:(direction&8)!=0||(pad.buttons&8)!=0?6:0,
+                techMove=(nav&2)!=0?1:(nav&1)!=0?-1:(nav&4)!=0?-6:(nav&8)!=0?6:0,
                 dx=Axis(pad.rx)*dt*158,dy=Axis(pad.ry)*dt*115,
                 controls=new Orders{x=Axis(pad.lx),z=Axis(pad.ly),
                     attack=pad.rightTrigger>65,

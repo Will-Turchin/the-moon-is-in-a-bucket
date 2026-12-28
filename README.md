@@ -19,7 +19,7 @@ When a second player joins, a second sling appears across from the first. Either
 
 ## Start a game
 
-- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Single Player** to start. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
+- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Single Player** to start, or **Settings** to change the controls and display. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
 - **Unity** — Open [MoonBucket](MoonBucket) in a licensed Unity 6000.7.0f1 Editor. Open [Clearing.unity](MoonBucket/Assets/Clearing.unity) and press Play. The scene starts empty and [MoonGame.cs](MoonBucket/Assets/MoonGame.cs) creates the game at runtime. Use **Moon → Build Windows** for the Unity player. Editor startup was blocked here by a missing license.
 - **Menu** — Use the mouse, the arrow keys or W/S with **Enter**, or a gamepad's D-pad and **A**. **Esc** or **B** goes back.
 - **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
@@ -49,10 +49,13 @@ The host runs the night. The guest's own movement is predicted and everything el
 | Select and buy research | Click a gold price, or arrow keys then U or Enter | D-pad or left stick, LB/RB change columns, A or Y buys |
 | Toggle all sound for this window | M | Options, then X |
 | Toggle music, keeping effects and ambience | K | Options, then LB |
+| Settings, from the title menu or while paused | Settings in the menu; O while paused | Start while paused |
 
 In the menu, the D-pad or left stick moves, **A** selects, **B** goes back, **Y** rolls a seed where one is shown and **Back** opens quit confirmation. With the seed row selected, press **A**, then D-pad left/right to choose a digit and up/down to change it.
 
 Press **D-pad down** during play for controls and options. **A** resumes, **B** returns to the title and **Y** starts a new seed for the host. After a win or loss, the host can also press **A** to replay the same seed. **B** closes the map or research board.
+
+**Settings** has fullscreen, master, music and effects volume, mouse sensitivity, invert Y and every keyboard and mouse binding in the table above. Work it with the mouse, the arrow keys and Enter, or a gamepad. Choose an action and press its new key. If another action had that key, the two swap. Gamepad buttons are fixed. Invert Y applies to the right stick too. Settings are kept in `%APPDATA%\MoonBucket\settings.ini` and shared by every window you open. Mutes last until you close the window.
 
 Press **P** to assign the first free controller or release the current one. After releasing with **P**, press it again to enable the controller. A click or WASD switches back to mouse and keyboard. If the controller disconnects, reconnect and press **A** to resume. Losing the controller pauses you like **Esc** does.
 

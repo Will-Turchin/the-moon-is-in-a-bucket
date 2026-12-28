@@ -37,30 +37,30 @@ partial class Desktop : View
     static V Flip(V p)=>P(p.x,p.y,-p.z);
     static uint Color(int c)=>0xff000000u | (uint)((c>>16)|(c&0xff00)|((c&255)<<16));
     float scale=1,ox,oy;
-    static bool Key(int code)=>IsKeyPressed(code)!=0;
-    static int Held(int code)=>IsKeyDown(code)!=0?1:0;
-    static Keys Read(float scale,float ox,float oy){
-        Mouse d=GetMouseDelta(),m=GetMousePosition();int ch=GetCharPressed();
-        return new Keys{close=WindowShouldClose()!=0,accept=Key(257)||Key(335),controller=Key('P'),confirm=Key(257)||Key(335)||Key(32),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U')||Key(257),
-            techMove=Key(262)?6:Key(263)?-6:(Key(264)?1:0)-(Key(265)?1:0),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,roll=Key('N'),
-            back=Key(259),typed=(char)ch,paste=Held(341)+Held(345)>0 && Key('V')?Marshal.PtrToStringAnsi(GetClipboardText()):null,digit=ch>=48 && ch<=57?ch-47:0,
-            focus=IsWindowFocused()!=0,click=IsMouseButtonPressed(0)!=0,dx=d.x*.15f,dy=-d.y*.15f,
-            controls=new Orders{x=Held('D')-Held('A'),z=Held('W')-Held('S'),jump=Key(32),attack=IsMouseButtonDown(0)!=0,
-                build=Key('B'),use=Key('E'),upgrade=Key('U'),crank=Held('F')==1,drop=Key('Q')}};
+    [DllImport(Lib,CallingConvention=CC)] static extern int GetKeyPressed();
+    [DllImport(Lib,CallingConvention=CC)] static extern void ToggleBorderlessWindowed();
+    // Settings gives mouse buttons the codes from 1.
+    static bool Key(int code)=>code<8?IsMouseButtonPressed(code-1)!=0:IsKeyPressed(code)!=0;
+    static bool Held(int code)=>code<8?IsMouseButtonDown(code-1)!=0:IsKeyDown(code)!=0;
+    static Keys Read(Settings settings,float scale,float ox,float oy){
+        Mouse d=GetMouseDelta(),m=GetMousePosition();int ch=GetCharPressed(),any=GetKeyPressed();
+        for(int i=5;i>0;i--)if(Key(i))any=i;
+        var k=new Keys{close=WindowShouldClose()!=0,accept=Key(257)||Key(335),confirm=Key(257)||Key(335)||Key(32),menu=Key(256),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,
+            back=Key(259),typed=(char)ch,paste=(Held(341)||Held(345)) && Key('V')?Marshal.PtrToStringAnsi(GetClipboardText()):null,digit=ch>=48 && ch<=57?ch-47:0,
+            pressed=any,drag=Held(1),focus=IsWindowFocused()!=0,click=Key(1),dx=d.x*.15f,dy=-d.y*.15f};
+        settings.Read(ref k,Key,Held);
+        return k;
     }
     [DllImport(Lib,CallingConvention=CC)] static extern void rlDrawRenderBatchActive();
     public void Draw(Play app,int shot=-1){
         scale=Math.Min(GetScreenWidth()/1152f,GetScreenHeight()/720f);
         ox=(GetScreenWidth()-1152*scale)/2;oy=(GetScreenHeight()-720*scale)/2;
-        if(audio && !app.entering){
-            if(app.toggleMusic||Key('K'))score.MusicOff=!score.MusicOff;
-            if(app.toggleSound||Key('M')){muted=!muted;SetMasterVolume(muted?0:1);}
-        }
 #if REEL
         Prepare(app,1f/30);
 #else
         Prepare(app,GetFrameTime());
 #endif
+        if(audio)SetMasterVolume(settings.Master);
         BeginDrawing();Shades(app);ClearBackground(Color(eye.y< -4?0x392447:0x747fc5));
         if(Reflecting){
             BeginTextureMode(probe);ClearBackground(Color(0x2b2a55));
@@ -219,7 +219,7 @@ partial class Desktop : View
             Shot(300,game);
             game.menu.Open(TitleMenu.Page.Solo,1);game.menu.editing=true;game.menu.cursor=3;Shot(301,game);
             game.menu.Open(TitleMenu.Page.Multiplayer);Shot(302,game);
-            game.menu.Open(TitleMenu.Page.Settings);Shot(303,game);game.menu.Open(TitleMenu.Page.Quit);Shot(304,game);
+            game.options.Open();Shot(303,game);game.options.Shut(game.settings);game.menu.Open(TitleMenu.Page.Quit);Shot(304,game);
             game.HostAt(()=>new TcpGate(port,false));Shot(305,game);
             guest.Start(true,port);Run(20);Shot(306,game);Shot(307,guest);
             guest.LeaveLobby();Run(20);Shot(308,game);
@@ -228,8 +228,29 @@ partial class Desktop : View
         }
         view.Release();CloseWindow();
     }
+    // The Settings screen in the states a player meets.
+    static void ReviewSettings(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Settings review");
+        var view=new Desktop();
+        using(var game=new Play{seed=205}){
+            var set=game.settings;var o=game.options;
+            void Shot(int n){for(int i=0;i<3;i++)view.Draw(game);view.Draw(game,n);}
+            Shot(300);
+            o.Open();Shot(301);
+            set.master=70;set.music=35;set.sensitivity=145;set.invertY=true;set.musicOff=true;o.row=Options.Sensitivity;Shot(302);
+            o.row=Options.FirstKey+(int)Act.Jump;o.waiting=(int)Act.Jump;Shot(303);o.waiting=-1;
+            o.note=set.Bind(Act.Jump,'E');set.Bind(Act.Crank,341);set.Bind(Act.Cast,2);set.Bind(Act.Forward,265);Shot(304);
+            o.row=Options.Reset;o.sure=true;o.note="";Shot(305);
+            var s=game.s=new Night(205){time=5};game.eye=s.players[0].Eye;game.dir=V.Aim(0);Shot(306);
+            o.Shut(set);game.pause=true;game.link=new Link();Shot(307);
+            game.pause=false;Shot(308);
+            set.Bind(Act.Left,263);set.Bind(Act.Back,264);set.Bind(Act.Right,262);Shot(309);
+        }
+        view.Release();CloseWindow();
+    }
     static void Main(string[] args){
         if(Array.IndexOf(args,"--menu")>=0){ReviewMenu();return;}
+        if(Array.IndexOf(args,"--settings")>=0){ReviewSettings();return;}
         if(Array.IndexOf(args,"--fire")>=0){ReviewFire();return;}
         if(Array.IndexOf(args,"--house")>=0){ReviewHouse();return;}
         if(Array.IndexOf(args,"--research")>=0){ReviewResearch();return;}
@@ -238,15 +259,16 @@ partial class Desktop : View
         SetConfigFlags(4u|0x40u|0x100u|(smoke?0x80u:0));
         InitWindow(1280,800,"The Moon Is In A Bucket");
         SetTargetFPS(60);SetExitKey(0);
-        using(var game=new Play()){
-            Desktop view=new Desktop(!smoke||Array.IndexOf(args,"--audio")>=0);bool locked=false;
+        using(var game=new Play{settings=smoke?new Settings():Settings.Load()}){
+            Desktop view=new Desktop(!smoke||Array.IndexOf(args,"--audio")>=0);bool locked=false,full=false;
             if(review)game.seed=205;
             game.cinematics=true;game.smooth=true;
             int n=0;
             while(!game.quit){
+                if(full!=game.settings.fullscreen){full=!full;ToggleBorderlessWindowed();}
                 // Exercise both audio backends' shared state changes without
                 // taking the host port from a running game.
-                if(!smoke)game.Frame(Read(view.scale,view.ox,view.oy),GetFrameTime());
+                if(!smoke)game.Frame(Read(game.settings,view.scale,view.ox,view.oy),GetFrameTime());
                 else if(n>0){
                     if(n==1 || n==30)game.s=new Night(game.seed);
                     var night=game.s;

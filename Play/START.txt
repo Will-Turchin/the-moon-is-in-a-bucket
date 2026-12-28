@@ -26,6 +26,8 @@ T                 Research. Click a gold price to buy, or use the arrow
 M                 Toggle sound for this window
 K                 Toggle music only, keeping effects and ambience
 N                 New seed (host)
+O                 Settings while paused (also a row on the title menu):
+                  fullscreen, volume, mouse sensitivity, invert Y and keys
 Esc               Pause. Click to resume, or Esc again then Enter for menu.
 
 Alone, the night freezes while paused or while the window is in the
@@ -64,6 +66,7 @@ Start             Map. B closes either screen.
 D-pad up or Back  Open research. Back also closes research.
 Research          D-pad or left stick selects, LB/RB switch columns.
                   A or Y buys the selected upgrade.
+Start (paused)    Settings
 D-pad down        Options. A resumes, B then A returns to title, X toggles
                   sound, LB toggles music, Y starts a new seed as host.
 End of run        A replay or Y new seed as host, B return to title

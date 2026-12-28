@@ -66,6 +66,12 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - Run the player with `--research` to write shot100.png to shot108.png into its working directory. They cover a poor start, partial and complete trees, solo and co-op, and the buy, preview, locked and too-expensive states. All were reviewed at 1280 x 800 in the Windows player. The tree has not been run in a Unity Editor.
 - Checks.cs covers every cost and prerequisite, card positions, route totals, pointing, clicking, the panel button, arrow keys and gamepad movement.
 
+## Settings checks
+
+- Tests/SettingsChecks.cs drives the screen through the game session with mouse, keyboard and gamepad input, from the title and from pause. It covers sliders, dragging, held arrows, rebinding, key swaps, refused keys, reset, and closing back to where it opened.
+- It also saves and reloads the file, ignores damaged lines and reports a file it cannot write.
+- Run the player with `--settings` to write shot300.png to shot309.png into its working directory.
+
 ## Opening and ending checks
 
 - The opening lasts 9.2 seconds and the ending 9.4. The night stays at zero during the opening. Host and guest both see a new night's opening, either can skip it, and a late guest goes straight to the game. A click left over from the fight does not skip the ending.
