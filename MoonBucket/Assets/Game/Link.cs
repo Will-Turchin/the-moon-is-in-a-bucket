@@ -12,7 +12,7 @@ namespace Pond
         public TcpListener server;
         public TcpClient peer;
         public Orders remote;
-        public int received;
+        public int received,lobbySeed=-1;     // The host's seed, once a waiting guest hears it.
         public bool Connected=>peer!=null;
         readonly byte[] buffer=new byte[65536];
         int end;
@@ -25,7 +25,7 @@ namespace Pond
             peer.Connect(IPAddress.Loopback,port);
         }
         public bool Accept(){
-            if(peer!=null || !server.Pending())return false;
+            if(peer!=null || server==null || !server.Pending())return false;
             peer=server.AcceptTcpClient();peer.NoDelay=true;
             return true;
         }
@@ -51,6 +51,9 @@ namespace Pond
             w.Write(o.build);w.Write(o.upgrade);w.Write(o.crank);w.Write(o.jump);
             w.Write(o.research);
         });
+        // Told apart from a snapshot by its size.
+        const int LobbySize=6;
+        public static byte[] Lobby(int seed)=>Message(w=>w.Write(seed));
         static float Clamp(float value,float limit)=>float.IsNaN(value)?0:Math.Min(limit,Math.Max(-limit,value));
         void ReadInput(BinaryReader r){
             remote.x=Clamp(r.ReadSingle(),1);remote.z=Clamp(r.ReadSingle(),1);
@@ -134,7 +137,9 @@ namespace Pond
                     if(size<3 || (server!=null && size!=30))throw new InvalidDataException();
                     if(end-start<size)break;
                     using(var r=new BinaryReader(new MemoryStream(buffer,start+2,size-2))){
-                        if(server==null)ReadState(r,ref state);else ReadInput(r);
+                        if(server!=null)ReadInput(r);
+                        else if(size==LobbySize)lobbySeed=r.ReadInt32();
+                        else ReadState(r,ref state);
                     }
                     received++;start+=size;
                 }

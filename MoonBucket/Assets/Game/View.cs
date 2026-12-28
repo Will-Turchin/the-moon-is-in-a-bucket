@@ -583,7 +583,7 @@ namespace Pond {
             if(eye.y< -5)Motes(Grove.Level(eye.y));
             Lift(s);
             if(menu){
-                Company(s);
+                Company(s,app.Paired);
             }
             if(film!=0)Actors(s);
             for(int i=0;!menu && film==0 && i<s.count;i++){

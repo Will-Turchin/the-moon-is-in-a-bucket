@@ -72,6 +72,11 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - A one-off sweep on seeds 205, 7777 and 31337 cleared the screen to magenta and looked around from every open mine square, down the lift ride and into the shaft from each floor with the lift parked elsewhere. None of about 6,860 views showed undrawn background. It is not part of Verify.cmd.
 - On the same seeds, sampled planting heights stay within 0.6 m of the drawn ground out to 100 m.
 
+## Menu and lobby checks
+
+- Run the player with `--menu` to write shot300.png to shot310.png into its working directory. They cover every title page, both sides of the lobby and the join and leave notices. Set `MOON_TEST_PORT` to choose its port. All were reviewed at 1280 x 800 in the Windows player. The menu has not been run in a Unity Editor.
+- Checks.cs drives the menu by key, mouse and synthetic gamepad: seed entry, a solo night that opens no port, joining, leaving and closing a lobby, starting together, and leaving and rejoining a running night.
+
 ## Upgrade part checks
 
 - All 19 parts stay hidden until researched, wait while the board is open, then snap in and settle at full size. This was a one-off check of the fitting animation and is not part of Verify.cmd.

@@ -19,10 +19,12 @@ When a second player joins, a second sling appears across from the first. Either
 
 ## Start a game
 
-- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Press H to start. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
+- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Single Player** to start. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
 - **Unity** — Open [MoonBucket](MoonBucket) in a licensed Unity 6000.7.0f1 Editor. Open [Clearing.unity](MoonBucket/Assets/Clearing.unity) and press Play. The scene starts empty and [MoonGame.cs](MoonBucket/Assets/MoonGame.cs) creates the game at runtime. Use **Moon → Build Windows** for the Unity player. Editor startup was blocked here by a missing license.
-- **Host** — Press **H** to begin alone or accept a second player. Backspace clears digits in the menu. Try **205** or **206**, or press **N** to roll a seed.
-- **Join** — Launch a second instance and press **J**. The host listens only on 127.0.0.1 port 27961. Press **X** on a free Windows XInput controller to join directly. Each window keeps its assigned controller in the background. For keyboard plus controller, start with **H**, join with **X** in the second window, then click back into the host. Keep both windows visible. Without a gamepad, switch focus for one-at-a-time testing.
+- **Menu** — Use the mouse, the arrow keys or W/S with **Enter**, or a gamepad's D-pad and **A**. **Esc** or **B** goes back.
+- **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
+- **Host** — Choose **Multiplayer**, then **Host a game**. The lobby shows the seed and who is there. Press **Start the night** when your partner has joined, or start alone and let them join later. A notice appears whenever a partner joins or leaves. The host listens only on 127.0.0.1 port 27961.
+- **Join** — Launch a second instance and choose **Multiplayer**, then **Join a game**. You wait in the lobby until the host starts, or go straight into a night that is already running. Each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host. Keep both windows visible. Without a gamepad, switch focus for one-at-a-time testing.
 
 ## Controls
 
@@ -43,7 +45,7 @@ When a second player joins, a second sling appears across from the first. Either
 | Toggle all sound for this window | M | Options, then X |
 | Toggle music, keeping effects and ambience | K | Options, then LB |
 
-On the title screen, **A** hosts or plays solo, **X** joins, **Y** rolls a seed and **Back** opens quit confirmation. Use D-pad left/right to choose a digit, up to append it and **B** to erase.
+In the menu, the D-pad or left stick moves, **A** selects, **B** goes back, **Y** rolls a seed where one is shown and **Back** opens quit confirmation. With the seed row selected, press **A**, then D-pad left/right to choose a digit and up/down to change it.
 
 Press **D-pad down** during play for controls and options. **A** resumes, **B** returns to the title and **Y** starts a new seed for the host. After a win or loss, the host can also press **A** to replay the same seed. **B** closes the map or research board.
 

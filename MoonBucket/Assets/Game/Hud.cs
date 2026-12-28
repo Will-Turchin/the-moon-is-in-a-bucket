@@ -12,31 +12,6 @@ namespace Pond
         void Caption(float x,float y,string t,int size,int color,bool center=false){
             Text(x+1,y+2,t,size,Ink,center);Text(x,y,t,size,color,center);
         }
-        public void Menu(Play app){
-            Blit(1280,400,256,256,-250,-200,1580,1120,0xffffff);
-            Blit(1280,400,256,256,-165,-200,1220,1120,0xffffff);
-            Caption(79,99,"T H E",23,Gold);
-            Caption(72,111,"MOON",103,Cream);
-            Caption(78,221,"IS  IN  A  BUCKET",43,Cream);
-            Rect(81,294,343,2,0xb88552);
-            Caption(81,320,"You stole the moon, witch.",23,Gold);
-            Caption(81,352,"The forest wants it back.",21,Cream);
-            bool pad=app.pad.active;
-            if(app.confirmQuit||app.link!=null){
-                Caption(81,445,app.confirmQuit?"Quit the game?":app.status,24,Gold);
-                Caption(81,496,app.confirmQuit?"A   Quit      B   Cancel":pad?"B   Cancel":"Esc   Cancel",20,Cream);
-                return;
-            }
-            Paper(69,412,366,69);
-            Text(252,431,(pad?"A":"H")+"     Host or play solo",26,Ink,true);
-            Paper(69,482,366,65,false);
-            Text(252,501,(pad?"X":"J")+"     Join local game",23,Cream,true);
-            Caption(82,577,"Seed   "+app.seed+"      /      "+(pad?"Y":"N")+"   Random",20,Cream);
-            Caption(82,610,pad?"D-pad L/R   Digit "+app.seedDigit+"     Up   Add     B   Erase":"0-9   Edit seed     Backspace   Erase",16,0xd6c4b5);
-            Caption(82,636,pad?"Back   Quit":"Gamepad   A to host / X to join",16,Mint);
-            Caption(82,666,app.pad.missing?"No free controller. Press P to retry.":app.status,18,Pink);
-        }
-
         void Radar(Night s,Goblin p,bool pad){
             Grove g=s.g;
             Panel(374,142,404,430,Mint);
@@ -299,8 +274,9 @@ namespace Pond
         public void Hud(Play app){
             Blit(1024,400,256,256,-85,-31,1322,782,0xffffff);
             Screen(app);
-            if(app.s==null){Menu(app);return;}
-            if(app.Filming)return;
+            if(app.s==null)Menu(app);
+            Notice(app);
+            if(app.s==null || app.Filming)return;
             var s=app.s;var g=s.g;var p=s.players[app.me];
             int t=(int)s.time;
             string title=t<34?"PREPARE":t<153 || (t<178 && s.foes.Count>0)?"FIRST KNOCK":

@@ -1,6 +1,7 @@
 THE MOON IS IN A BUCKET
 
-Extract the entire game folder. Open MoonBucket.exe and press H or gamepad A.
+Extract the entire game folder. Open MoonBucket.exe and choose
+Single Player. The menu works with mouse, arrow keys and Enter, or gamepad.
 You stole the moon. Keep it from the forest for 5 minutes 20 seconds
 and banish the remaining spirits to finish your spell.
 
@@ -47,8 +48,9 @@ waits while every witch is indoors, and runs if one is still outside.
 
 WINDOWS XINPUT CONTROLLER
 
-Title             A host or solo, X join, Y random seed, Back quit
-Seed              D-pad left/right choose digit, up append, B erase
+Menu              D-pad or left stick moves, A selects, B goes back,
+                  Y random seed, Back quit
+Seed              A on the seed row, then D-pad changes its digits
 Left/right sticks Move and look
 RB / RT           Jump / hold to cast, mine or fire
 A / B             Use / drop or send lift
@@ -62,9 +64,10 @@ D-pad down        Options. A resumes, B returns to title, X toggles
                   sound, LB toggles music, Y starts a new seed as host.
 End of run        A replay or Y new seed as host, B return to title
 
-Local co-op uses two windows on the same PC. Start with H or gamepad A.
-Open another instance and press J or X on a second, unassigned pad.
-For keyboard plus pad, start with H, join with X and click back into
-the host. Assigned pads work in the background. P assigns the first
+Local co-op uses two windows on the same PC. Choose Multiplayer,
+then Host a game. Open another instance and choose Multiplayer, then
+Join a game. The host presses Start the night once both are in the lobby.
+For keyboard plus pad, host with the keyboard, join with the pad in the
+second window and click back into the host. Assigned pads work in the background. P assigns the first
 free pad or releases it. Press P again to re-enable it. After a lost
 connection, reconnect and press A to resume. The night keeps running.

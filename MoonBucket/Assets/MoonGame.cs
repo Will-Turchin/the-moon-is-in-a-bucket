@@ -29,7 +29,7 @@ public sealed class MoonGame : MonoBehaviour
         float uiX=(Screen.width-1152*uiScale)*.5f,uiY=(Screen.height-720*uiScale)*.5f;
         int digit=0;
         foreach(char c in Input.inputString)if(c>='0' && c<='9')digit=c-'0'+1;
-        var k=new Keys{controller=Down(KeyCode.P),host=Down(KeyCode.H),join=Down(KeyCode.J),menu=Down(KeyCode.Escape),
+        var k=new Keys{controller=Down(KeyCode.P),confirm=Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)||Down(KeyCode.Space),menu=Down(KeyCode.Escape),
             roll=Down(KeyCode.N),back=Down(KeyCode.Backspace),digit=digit,
             focus=Application.isFocused,click=Input.GetMouseButtonDown(0),mouseX=(mouse.x-uiX)/uiScale,mouseY=(Screen.height-mouse.y-uiY)/uiScale,
             help=Down(KeyCode.Tab),techPage=Down(KeyCode.T),techBuy=Down(KeyCode.U)||Down(KeyCode.Return),
