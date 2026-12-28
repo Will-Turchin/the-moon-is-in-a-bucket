@@ -92,4 +92,5 @@ Close any game sessions and run [Verify.cmd](Verify.cmd) on Windows x64 with Uni
 ## WaveLab checks
 
 - `WaveLab.cmd --test` plays 48 whole nights per crew through the fast simulator and through an unmodified night, and compares damage and time. It also checks that the seven waves hold every spawn, that gates with Warded Wicker regain as much health either way, that skipped upgrade sets play out identically, and that shots land at the requested accuracy.
+- Checks.cs confirms that Deep Store pays 3 stone when a burst or a stump breaks a gate, once per break, and again only after the gate is rebuilt.
 - The simulated witches have not been compared with recordings of real players.

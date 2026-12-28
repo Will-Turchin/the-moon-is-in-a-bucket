@@ -58,6 +58,7 @@ namespace WaveLab
         public int end;                    // 1 cleared, -1 bucket lost, 0 stalled.
         public int leaks,shots,hits,broken;
         public float mended;               // Gate health regained under a ward.
+        public int refunded;               // Stone handed back by the rules for broken gates.
     }
 
     // Plays a wave through Night.Tick, the game's own rules. Only the witches' choices live here.
@@ -66,6 +67,7 @@ namespace WaveLab
         public const float Step=1f/60;     // Same as Play.cs. Reload times round up to whole steps.
         // Reach in Night.Aim and walking speed in Night.Act. Update these if those change.
         const float TurretReach=26,WandReach=24,Walk=5.45f;
+        const float Settle=6;              // Seconds a witch wants in hand after a trip to a gate.
 
         static readonly Func<object,object> copy=(Func<object,object>)Delegate.CreateDelegate(typeof(Func<object,object>),
             typeof(object).GetMethod("MemberwiseClone",BindingFlags.Instance|BindingFlags.NonPublic));
@@ -231,7 +233,10 @@ namespace WaveLab
                 if(!plain && !fighting && next==wave.knocks.Length && s.foes.TrueForAll(f=>f.kind==Pest.Bird)){stride=.1f;skipped+=stride-Step;}
                 int standing=0;for(int k=0;k<4;k++)if(s.gates[k]>0)standing++;
                 for(int k=0;k<4;k++)health[k]=s.gates[k];
+                int purse=s.stone;
                 s.Tick(a,b,stride);tick++;
+                for(int k=0;k<4;k++)if(health[k]<=0 && s.gates[k]>0)purse-=Night.GateCost;
+                done.refunded+=s.stone-purse;
                 for(int k=0;k<4;k++)if(health[k]>0 && s.gates[k]>health[k])done.mended+=s.gates[k]-health[k];
                 for(int k=0;k<4;k++)if(s.gates[k]>0)standing--;
                 if(standing>0)done.broken+=standing;
@@ -278,7 +283,7 @@ namespace WaveLab
                 p.riding=false;
                 return order;
             }
-            // A witch with a wand walks out to replace broken wicker, once nothing is at the bucket.
+            // A witch with a wand walks out to replace broken wicker, once the lanes are quiet enough.
             bool Rebuild(Witch w,Goblin p,out Orders order){
                 order=default;
                 if(w.gate<0){
@@ -286,8 +291,9 @@ namespace WaveLab
                     int broken=-1;
                     for(int k=0;k<4;k++)if(kit[k] && s.gates[k]<=0 && !crew.Any(x=>x.gate==k)){broken=k;break;}
                     if(broken<0)return false;
-                    foreach(var f in s.foes)if(f.kind<Pest.Witch && f.z<=.86f)return false;
                     float walk=(g.pads[broken]-w.post).Flat.Len/Walk;
+                    // Shooting comes first. Go only if nobody could reach the bucket before the witch is back and settled.
+                    foreach(var f in s.foes)if(f.kind!=Pest.Witch && Urgency(f,g)<2*walk+Settle)return false;
                     w.gate=broken;w.target=null;w.arrive=clock+walk;w.back=w.arrive+walk;
                 }
                 if(clock>=w.back){w.gate=-1;return false;}
