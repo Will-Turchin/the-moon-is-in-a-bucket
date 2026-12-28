@@ -5,6 +5,7 @@ Times on the dub chart are film frames, including fractional frames. A beat is
 binary from imageio_ffmpeg are needed. No generated intermediate files.
 """
 import argparse
+from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
 import re
@@ -22,6 +23,15 @@ rng = np.random.default_rng(1951)
 mix = np.zeros((FRAME * FRAMES, 2), 'f')
 room = np.zeros_like(mix)
 actions = np.zeros_like(mix)
+
+
+@contextmanager
+def aside():
+    # Later layers draw their own chances, so the rest of the score never shifts.
+    global rng
+    kept, rng = rng, np.random.default_rng(3525)
+    yield
+    rng = kept
 
 
 def sample(frame):
@@ -79,6 +89,13 @@ def colour(t, low, high):
     band = np.minimum(1, (f/low)**2) / (1+(f/high)**4)
     x = np.fft.irfft(np.fft.rfft(rng.standard_normal(len(t))) * band, n=len(t))
     return x / rms(x)
+
+
+def shelf(x, corner, floor):
+    # Leave everything under the corner alone and turn the rest down to floor.
+    f = np.fft.rfftfreq(len(x), 1/SR)
+    g = floor+(1-floor)/(1+(f/corner)**4)
+    return np.fft.irfft(np.fft.rfft(x, axis=0)*g[:, None], n=len(x), axis=0).astype('f')
 
 
 def rush(start, end, gain, low=180, high=2200, startpan=0, endpan=0, peak=.8):
@@ -190,7 +207,7 @@ def stretch(y, beats):
     return out
 
 
-def edit(at, name, start, frames, level, lead=5, tail=4):
+def edit(at, name, start, frames, level, lead=5, tail=4, hold=0):
     # The lead is a pre-lap, so source time 'start' always falls on 'at'.
     # Stump's late section plays syncopated groups of three eighths. Keep
     # those intact instead of trying to snap every stick to a quarter note.
@@ -202,7 +219,12 @@ def edit(at, name, start, frames, level, lead=5, tail=4):
         x = np.vstack((y[i-sample(lead):i], stretch(y[i:end+2048], n), y[end:end+sample(tail)]))
     else:
         x = y[i-sample(lead):i+sample(frames+tail)]
-    put(at-lead, x, level/rms(x), 0, .10, lead, tail if tail else 1.6)
+    gain = level/rms(x)
+    if hold:
+        # Only the bottom of the band plays until the hold is over.
+        u = np.clip((np.arange(len(x))-sample(lead+hold-3))/sample(3), 0, 1)[:, None]
+        x = x*u + shelf(x, 210, .035)*(1-u)
+    put(at-lead, x, gain, 0, .10, lead, tail if tail else 1.6)
 
 
 def lake():
@@ -225,10 +247,14 @@ def lake():
     for i, note in enumerate([50,57,55,57]):
         bell(425+i*100, note, .035, -.23, 135)
         voice(412+i*100, note, 132, .011, .12, 26)
+    # Clockwork, cat and hearth sit 5 dB under the tune, with their edge taken off.
+    works = np.zeros_like(mix)
     for i in range(4):
-        fx(478+i*79, 'crackle', .16, rng.uniform(.88,1.14), -.45)
-    fx(557, 'purr', .26, 1, .23)
-    fx(686, 'purr', .13, 1.08, .31, length=108)
+        fx(478+i*79, 'crackle', .16 if i == 0 else .09, rng.uniform(.88,1.14), -.45, .07, bus=works)
+    fx(557, 'purr', .146, 1, .23, .07, bus=works)
+    fx(686, 'purr', .073, 1.08, .31, .07, length=108, bus=works)
+    span = slice(sample(470), sample(830))
+    mix[span] += shelf(works[span], 1500, .45)
     rush(738, 806, .013, 220, 3100)
 
 
@@ -261,6 +287,12 @@ def heist():
     put(1400, np.sin(TAU*1050*(1-np.exp(-2.9*t))/2.9), .052, 0, .15, 16, 15)
     rush(1390, 1476, .071, 70, 3000, .8, -.43, .86)
     foot(1475, .39, 33, 23)
+    with aside():
+        # The moon's own weight going in: a body of water shoved aside, a hair late.
+        t = clock(26)
+        p = TAU*(37*t + 58*(1-np.exp(-9*t))/9)
+        put(1475.5, np.tanh(1.5*(np.sin(p)+.36*np.sin(2.02*p)))*np.exp(-6.5*t), .40, 0, .05, .9, 7)
+        put(1475.8, colour(t, 48, 260)*np.exp(-9*t), .17, 0, .12, 1.4, 7)
     fx(1475, 'bubble', .77, .76, 0, .07, 26)
     water(1475, .32, 23)
     water(1517, .017, 49)
@@ -278,7 +310,16 @@ def heist():
 
 
 def march():
-    edit(1800, 'stump', 26.661, 300, .133, .16, 7)
+    # The army steps before it sings. One stomp from everybody, and a beat of
+    # nothing but the low end before the bouncing parts are let in.
+    edit(1800, 'stump', 26.661, 300, .133, .16, 7, hold=25)
+    with aside():
+        for i, late in enumerate([0, .22, .5, .85, 1.3]):
+            foot(1800+late, .17, [26,33,38,31,36][i], 40)
+            fx(1800+late, 'thud', .20, .52+.05*i, .5*(-1)**i, .16)
+        t = clock(34)
+        put(1800, np.tanh(1.7*np.sin(TAU*(36.7*t+1.6*(1-np.exp(-40*t)))))*np.exp(-5*t), .27, 0, .04, .1, 8)
+        put(1800, colour(t, 60, 420)*np.exp(-13*t), .16, 0, .2, .1, 8)
     edit(2100, 'quartz', 26.652, 350, .104, 6, 0)
     edit(2500, 'quartz', 33.318, 100, .106, .16, 6)
     edit(2600, 'stump', 39.978, 288, .127, 5, 0)
@@ -297,11 +338,24 @@ def march():
                 foot(f+gap, .32*strength, 38, 22)
         if not mine:
             for gap in (25,75):
+                if f == 1800 and gap == 25:
+                    fx(1825, 'thud', .3, .6)
                 wood(f+gap, .094, rng.uniform(1.35,1.55), .35 if gap==25 else -.35)
     rush(1800, 1890, .042, 320, 5900, 0, -.42, .02)
     for f, pan in ((2000,-.45), (2025,.45)):
         fx(f, 'weave', .51, 1+pan*.26, pan)
         wood(f, .18, 1-pan*.18, pan)
+    with aside():
+        # Heads against wicker, half a beat behind each gate.
+        for f, pan in [(2009,-.4), (2012.5,-.25), (2016,-.45), (2034,.4), (2037.5,.22), (2041,.45), (2050,.3)]:
+            fx(f, 'board0', .24, .82+.3*abs(pan), pan)
+            fx(f, 'thud', .2, 1.1, pan)
+        # Upstairs, while the witch is in the mine.
+        for i, f in enumerate([2350,2362.5,2375,2387.5]):
+            wood(f, .34 if i%2 == 0 else .2, .74+.05*i, .18*(-1)**i, .12)
+            fx(f, 'strain', .3, .74+.06*i, -.2*(-1)**i, length=22)
+        fx(2375, 'splinter', .46, .92, .15)
+        fx(2630, 'pick', .3, .7, -.1)
     fx(2050, 'scatter', .36, 1.16, -.25)
     fx(2075, 'spell', .34, .91, .26)
     # Quartz reflections descend in octaves against the lift's D/A ostinato.
@@ -375,6 +429,25 @@ def breach():
     for i, n in enumerate([74,81,86,93]):
         bell(3525+i*1.8, n, .036/(1+i*.29), (-1)**i*.45, 173, .83)
     voice(3525, 62, 172, .013, 0, 32, .63)
+    with aside():
+        # The ward itself. A bronze-deep bloom opens under the contact, and its
+        # glass spreads outward, higher and wider, over the cut at 3700.
+        t = clock(150)
+        p = TAU*(36.7*t + .9*(1-np.exp(-22*t)))
+        bloom = (np.sin(p) + .62*np.sin(2*p+.4) + .30*np.sin(2.997*p) + .20*np.sin(4.01*p))*np.exp(-1.9*t)
+        put(3525, np.tanh(1.3*bloom), .33, 0, .22, .7, 40)
+        put(3525, colour(t, 70, 520)*np.exp(-7*t), .085, 0, .4, .5, 40)
+        fx(3525, 'protect', .34, .62, 0, .5)
+        for i, n in enumerate([74,81,86,90,93,98,102,105]):
+            at, life = 3526+i*i*.9+i*2.2, 205-i*7
+            t = clock(life)
+            side = (.12+.12*i)*(-1)**i
+            for detune, pos in ((1,side), (1.0017,-side*.6)):
+                f = hz(n)*detune
+                x = (np.sin(TAU*f*t)+.33*np.sin(TAU*2.756*f*t)*np.exp(-5*t)+.10*np.sin(TAU*5.404*f*t)*np.exp(-11*t))
+                put(at, x*np.exp(-1.45*t)*(.86+.14*np.sin(TAU*(2.1+.37*i)*t)), .030/(1+.16*i), pos, .75, 1.2, 60)
+        for side in (-1,1):
+            rush(3526, 3735, .012, 2400, 9800, side*.05, side*.9, .05)
     rush(3525, 3667, .007, 610, 6300, 0, -.5, .16)
     bell(3700, 69, .047, -.23, 124)
     bell(3750, 74, .051, .26, 114)
@@ -447,15 +520,18 @@ def cues(path):
         events[key] = max(events.get(key,0), min(gain,1))
     for (f, name, speed, pan), level in events.items():
         fx(f, name, level*.33, speed, pan, 0, bus=actions)
+    # The toy's own clicks go the way of the clockwork in lake().
+    a, b = sample(540), sample(800)
+    actions[a:b] = shelf(actions[a:b], 1500, .45)
     # One RMS budget per 50 ms for the whole log, including tails crossing
     # shot boundaries. Lower it another 10 dB around scripted contacts.
     frames = np.arange(FRAMES)
     budget = np.interp(frames,
-        [0,795,800,1474,1475,1799,1800,2449,2450,2499,2500,2888,2900,
+        [0,535,540,795,800,1474,1475,1799,1800,2449,2450,2499,2500,2888,2900,
          3099,3100,3524,3525,3799,3800,4100,4120,4550,4775],
-        [.002,.003,.011,.012,.0005,.0005,.017,.017,.002,.002,.016,.014,.001,
+        [.002,.0026,.0015,.0017,.011,.012,.0005,.0005,.017,.017,.002,.002,.016,.014,.001,
          .001,.015,.015,.0003,.0003,.008,.007,.001,.001,.001])
-    for f in [1000,1150,1475,1625,1650,1800,2000,2025,2100,2200,2300,2450,
+    for f in [1000,1150,1475,1625,1650,1800,2000,2025,2100,2200,2300,2350,2375,2450,
               *range(2500,2800,25),2888,3100,3125,3225,3525,3800,4350,4650,4675,4725]:
         budget[f-2:f+12] *= .3
     block = actions.reshape(FRAMES,-1)
