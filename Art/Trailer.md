@@ -8,7 +8,7 @@
 
 **The forest's motif is two knocks.** Knock, knock. It returns in the hush, on the Stump, and as the last joke.
 
-**Words on screen, and no others:** "The moon was getting smaller." / "So we stole it." / "The forest wants it back." / "Hold on until morning." / the title.
+**Words on screen, and no others:** "The moon was getting smaller." / "So we stole it." / "The forest wants it back." / "We only meant to mend it." / the title.
 
 **Colour.** I: ink blue, one warm window. II: silver and violet. Hush: black, with cream from the bucket. III: teal night against amber lamps and violet spells, then the mine floors in order: violet, jade, ember. IV: the moon turns ember red as the forest closes in, mint for the ward, then clean moon-white. Title: deep night, cream and gold.
 
@@ -37,7 +37,7 @@
 | 3100-3300 | Stump | Knock, knock, at 3100 and 3125. The Stump fills the frame. It walks through a gate as if it were paper on 3225. |
 | 3300-3500 | Breach | It is going wrong. Shots shorten: 1 bar, then half, then beats. Acorns at the rim. The staves split and leak light. The moon burns ember red. The witches are back to back. |
 | 3500-3700 | Wards | A witch plants the turnip on 3525. A mint dome slams outward through the whole forest in near-silence, knocking every spirit off its feet. |
-| 3700-3800 | Stand | Stillness. Everyone looks at the bucket: it is full, round and white. Line 4. The two witches look at each other, and let go. |
+| 3700-3800 | Stand | Stillness. The moon lies hurt between the two witches. Its last dark cracks close and its missing edge fills in, until it is round and white. Line 4, "We only meant to mend it." They look at each other, open their hands, and the threads holding it dissolve. |
 | 3800-4100 | Moonrise | The moon bursts up out of the bucket on 3800 with the whole orchestra. White light races over the forest. Every spirit looks up. The Stump sits down. Hazel stands beside her sisters. The camera climbs with the moon. |
 | 4100-4550 | Title | The moon glides into place as the first O of MOON, and the rest of the title is struck out of its light around it. Hold it. This is the poster. |
 | 4550-4800 | Sting | Quiet. The empty bucket. One small acorn waddles up, looks in, and knocks. Knock, knock. A hat rises out of the water: one witch, dripping. Black on 4775. |
