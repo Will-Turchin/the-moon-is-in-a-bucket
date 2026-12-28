@@ -62,6 +62,7 @@ namespace Pond {
         bool Live=>film==0||film==3;            // The night is really being played.
         protected bool Rolling=>film==3;
         protected bool Unseen=>unseen;
+        protected bool cuesOnly;
         protected int TakeStart(int frame)=>TakeAt(frame).start;
         protected string TakeName(int frame)=>TakeAt(frame).id;
         Take TakeAt(int frame){foreach(var o in Cutlist)if(frame<o.start+o.length)return o;return Cutlist[Cutlist.Length-1];}
@@ -109,7 +110,7 @@ namespace Pond {
             toads.Clear();lastTime=0;lastResult=0;
             Set(-next.Preroll/(float)Reel.Fps);
             next.Build();stage.s=next.s;stage.me=0;
-            if(next.s.g.seed!=seed)Landscape(next.s.g);
+            if(!cuesOnly && next.s.g.seed!=seed)Landscape(next.s.g);
         }
         void Set(float t){clock=100+take.start/(float)Reel.Fps+t;outside=clock;}
         void Advance(int i){
@@ -120,13 +121,22 @@ namespace Pond {
             Point(t,0,0);
             Events(take.s,Max(0,take.Pov),false);
             cue=take.Orb(t);Tide(take.s);
+            // The cottage normally winds its toys and steps its sparks while drawing.
+            // Run that clock even on a seek, collecting the moving shadow casters once.
+            if(!cuesOnly){
+                movers.Clear();
+                if((eye-House.At).Len<27){
+                    noting=true;Homestead(take.s);noting=false;casters.Clear();glow.Clear();
+                    if(indoors)Array.Clear(settled,0,settled.Length);
+                }
+            }
         }
         // Aim for one sample of the current frame. Shift is in frames, 0 to 1. The offsets move the
         // eye across the lens, in units of its radius, while the plane of focus stays put.
         // Only the first sample of a frame may move time on.
         public void Sample(float shift,float u,float w,bool first){
             float t=(rolled-take.start+shift)/Reel.Fps;
-            dt=first?1f/Reel.Fps:0;
+            dt=0;probed=false;
             Set(t);cue=take.Orb(t);
             if(cue.HasValue){moon.p=cue.Value.p;moon.size=cue.Value.size;moon.phase=cue.Value.phase;}
             Point(t,u,w);

@@ -1,0 +1,31 @@
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0,depthMap;
+uniform vec4 lens; // pixels per inverse metre, reciprocal focus, sample weight, disc angle
+
+void main(){
+    vec2 uv=fragTexCoord;
+    vec3 c=texture(texture0,uv).rgb;
+    // The Grove paints in display values. Integrate light, including over-range lamps.
+    vec3 light=c*c;
+    if(lens.x>0.){
+        float z=mix(25.,1./420.,texture(depthMap,uv).r);
+        // Fill the gaps between aperture samples only where the lens is out of focus.
+        float radius=min(12.,lens.x*abs(z-lens.y));
+        if(radius>.45){
+            vec2 d=vec2(cos(lens.w),sin(lens.w))*radius;
+            float sum=1.;
+            for(int i=0;i<8;i++){
+                vec2 at=uv+d*sqrt((float(i)+.5)/8.)/vec2(textureSize(texture0,0));
+                float nearZ=mix(25.,1./420.,texture(depthMap,at).r);
+                float w=1.-smoothstep(.12,.45,abs(z-nearZ)/z);
+                vec3 a=texture(texture0,at).rgb;
+                light+=a*a*w;sum+=w;
+                d=mat2(-.73737,.67549,-.67549,-.73737)*d;
+            }
+            light/=sum;
+        }
+    }
+    finalColor=vec4(light*lens.z,1.);
+}
