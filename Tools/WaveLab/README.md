@@ -34,12 +34,13 @@ Every round calls `Night.Tick`, the game's own rules, at the game's 60 steps per
 `--upgrades` plays the same seeds with and without each upgrade. It tests each one **early**, with only what it needs, and **late**, with everything that does not build on it.
 
 - **upgrade-fights.csv** has damage saved in every wave and crew, with outer gates, 8 spare stone and a turnip used at the first damage. `applies` is no when the crew cannot use the upgrade.
-- **upgrade-mining.csv** has stone banked after 60, 120, 200 and 300 seconds by a simulated miner who walks, digs, banks and sends the lift through the real controls. The miner takes the best paying seam for the time it costs and works the floors in the best order for the kit.
+- **upgrade-refunds.csv** has the stone Deep Store returns over whole nights, for crews with a wand, at three accuracies and four gate and stone presets. `least_returned_then` is the worst return among nights where 5 or more gates broke.
+- **upgrade-mining.csv** has stone banked after 60, 120, 200 and 300 seconds by a simulated miner who walks, digs, banks and sends the lift through the real controls. The miner takes the best paying seam for the time it costs and works the floors in the best order for the kit. With Quick Bank the miner deposits, calls and sends from as far off as the rules allow. They also use the best of three habits: wait for the lift, call it and go back to digging, or do that and break off to send it once it has loaded.
 
 ## What is assumed
 
 - Witches shoot whatever would reach the bucket soonest, and split targets when they can.
-- Witches stay at their posts. Only wand witches leave, to rebuild gates with `--stone`.
+- Witches stay at their posts. Only wand witches leave, to rebuild gates with `--stone`. They go only when nobody could reach the bucket until 6 seconds after they are back.
 - One automatic sling points at the wave's busier lane. Two take a lane each. Broad Arc points them up the middle.
 - A miner keeps the lift moving 45% of the time and breaks a gem every 8 seconds, close to what the simulated miner in `--upgrades` does. Change them with `--lift` and `--gem`.
 - Each wave starts with a full bucket and fresh gates. Use `--waves night` for the whole night in one go.

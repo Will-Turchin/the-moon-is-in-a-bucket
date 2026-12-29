@@ -84,6 +84,15 @@ namespace Pond {
             }
         }
         static readonly string[] CartGems={"CartBlue","CartViolet","CartGold","CartJade","CartIce","CartRuby"};
+        // Quick Bank: stone heaped beside the shaft until the lift comes.
+        void DrawPile(V at,int amount){
+            if(amount<=0 || !Visible(at,2))return;
+            for(int i=0;i<Math.Min(amount,30);i++){
+                float ring=.12f*(float)Math.Sqrt(i%20);
+                Stamp(CartGems[(i*5+1)%CartGems.Length],Pose.At(at+P(ring*C(i*2.4f),i<20?.01f:.16f,ring*S(i*2.4f)),i*137.5f).Scale(.13f+.03f*C(i*7)));
+            }
+            Halo(at.Up(.3f),1.5f+.15f*S(clock*3),2);
+        }
         void DrawCart(V deck,int amount){
             if(!Visible(deck,3))return;
             V bin=deck+P(0,0,-1.19f);

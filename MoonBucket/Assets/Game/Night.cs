@@ -77,25 +77,25 @@ namespace Pond
 
     public class Night
     {
-        public const int Pack=12, GateCost=4, ArcCost=10;
+        public const int Pack=12, GateCost=4, ArcCost=10, GateRefund=3;
         public static readonly string[] TechNames={"Reinforced Wicker","Rooted Posts","Broad Arc","Quick Release","Deep Ward","Warden's Vessel","Deep Satchel","Quick Bank","Tempered Pick","Vein Sense","Counterweight","Winch Gears","Slingwright's Bench","Warded Wicker","Deep Store","Winch Alarm","Moonsteel Pick","Deep Bore","Homing Lift"};
         public static readonly int[] TechCosts={8,10,10,12,8,12,8,10,8,8,10,10,14,14,12,14,14,12,10};
         public static readonly string[] TechInfo={
-            "Every forest spirit wears down your gates more slowly.",
+            "Every forest spirit does less than a third of its usual damage to your gates.",
             "Stumps hit your gates far less hard. Stacks with Reinforced Wicker.",
             "A wider arc lets an unattended sling watch both lanes.",
             "Unattended slings reload faster.",
             "The turnip ward protects the bucket for longer.",
             "Stretches the turnip ward further still.",
             "Carry more Witchstone before returning to the lift.",
-            "Bank your bag from any corner of the lift deck, not just near the middle.",
+            "Bank, call and send from up to 10 m away. Stone waits on the floor if the lift is gone.",
             "Hit ore twice as hard and ride the lift down to B2, Jade Galleries.",
             "The mine map shows the color and value of every gem.",
             "The lift moves faster, up and down.",
             "Holding the surface winch raises the lift even faster.",
             "Shots you fire yourself from a sling hit harder.",
-            "While a ward is up, your gates take much less damage.",
-            "Get 1 Witchstone back each time a gate is broken.",
+            "While a ward is up, standing gates slowly mend and take 45% less damage.",
+            "Get 3 Witchstone back each time a gate is broken.",
             "Unattended slings fire faster while the lift is moving. Stacks with Quick Release.",
             "Breaking a gem wards the bucket for 4 seconds. Also adds 1 pick power on B2 and B3.",
             "Opens B3, Ember Basin, once you have mined a B2 gem. Also adds 1 pick power on B2 and B3.",
@@ -104,7 +104,9 @@ namespace Pond
         public static readonly int[] TechCrossA={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3,1,6,10,8,9,-1};
         public static readonly int[] TechCrossB={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,4,1,3,4,10,-1};
         public const float Finish=320, MaxHp=200;
+        public const float WickerWear=.3f;      // Gate damage that gets past Reinforced Wicker.
         public const int Homing=18;             // Only matters with two witches.
+        public const float GateMend=5;          // Health a second, while Warded Wicker has a ward to draw on.
         public const float ReturnDelay=2.5f;    // Time to step on before the lift heads home.
         public Grove g;
         public int round,count=1,stone=4,carrier=-1,result,next,kills,spent,tech;
@@ -118,6 +120,8 @@ namespace Pond
         public int autoShots=>slings[0].shots+slings[1].shots;
         public Sentry Seat(int id)=>mount==id?slings[0]:count==2 && slings[1].mount==id?slings[1]:null;
         public Sentry Closest(V pos)=>count==2 && (pos-slings[1].pos).Len<(pos-g.sling).Len?slings[1]:slings[0];
+        // Only wicker still standing can mend. A broken gate has to be bought again.
+        public bool Mending(int k)=>ward>0 && HasTech(13) && gates[k]>0 && gates[k]<100;
         // How often each thing in the house has been used. Odd counts are lit, open or running.
         public readonly byte[] touch=new byte[House.Fixtures];
         // The fire and candles start lit.
@@ -154,6 +158,13 @@ namespace Pond
             return (need<0||HasTech(need))&&(a<0||(HasTech(a)&&HasTech(b)));
         }
         public int freight;
+        // Quick Bank: stone set down on each mine floor while the lift is elsewhere. It loads when the lift docks there.
+        public readonly int[] pile=new int[Grove.Levels];
+        public const float QuickReach=10;
+        bool Quick(Goblin p)=>HasTech(7) && Grove.Level(p.pos.y)>0;
+        public float BankReach(Goblin p)=>Quick(p)?QuickReach:2.7f;
+        // Calling and sending only. Riding always means standing beside the deck.
+        public float CallReach(Goblin p)=>Quick(p)?QuickReach:3.65f;
         public float Pull=>1f/(1f+.5f*Math.Max(0,freight/(float)Pack-1.5f));
         public int PackSize=>HasTech(6)?18:Pack;
         public float Arc=>wide||HasTech(2)?57:19;
@@ -271,17 +282,16 @@ namespace Pond
                 if(o.kind!=Pest.Bird && foes.Contains(o) && (o.Target(g)-at).Len<Pest.BurstReach)Damage(o,Pest.SporeHit);
         }
         public void Bank(Goblin p){
-            bool atDock=(p.pos.Flat-Grove.Dock).Len<2.7f;
-            bool onDeck=HasTech(7)&&OnDeck(p.pos)&&Math.Abs(p.pos.y-lift)<.12f;
-            if(p.bag<=0 || p.riding || !(atDock||onDeck))return;
+            if(p.bag<=0 || p.riding || (p.pos.Flat-Grove.Dock).Len>=BankReach(p))return;
             float floor=Grove.Level(p.pos.y)*Grove.Depth;
             if(floor==0)stone+=p.bag;
             else if(!Moving && lift==floor)freight+=p.bag;
+            else if(HasTech(7))pile[Grove.Level(floor)-1]+=p.bag;
             else return;
             p.bag=0;
         }
         public bool CanSend(Goblin p)=>freight>0 && !Moving && lift<0 &&
-            Grove.Level(p.pos.y)*Grove.Depth==lift && (p.pos.Flat-Grove.Dock).Len<3.65f;
+            Grove.Level(p.pos.y)*Grove.Depth==lift && (p.pos.Flat-Grove.Dock).Len<CallReach(p);
         void Depart(float destination,Goblin sender=null){
             for(int j=0;j<count;j++){
                 var b=players[j];
@@ -335,8 +345,8 @@ namespace Pond
             if(!used && carrier<0 && !cargo && (p.pos-turnip).Len<2.45f){
                 carrier=id;turnip=p.pos;return;
             }
-            if((p.pos.Flat-Grove.Dock).Len<3.65f && !Moving){
-                float floor=Grove.Level(p.pos.y)*Grove.Depth;
+            float floor=Grove.Level(p.pos.y)*Grove.Depth;
+            if((p.pos.Flat-Grove.Dock).Len<(lift!=floor?CallReach(p):3.65f) && !Moving){
                 if(lift!=floor)Depart(floor);
                 else {
                     int level=Grove.Level(floor);
@@ -460,8 +470,8 @@ namespace Pond
         void Burst(int gate){
             if(gate<0){if(ward<=0)hp=Math.Max(0,hp-Pest.MoonBurst);return;}
             float before=gates[gate];
-            gates[gate]=Math.Max(0,before-Pest.GateBurst*(HasTech(0)?.65f:1)*(ward>0&&HasTech(13)?.55f:1));
-            if(before>0&&gates[gate]<=0&&HasTech(14))stone++;
+            gates[gate]=Math.Max(0,before-Pest.GateBurst*(HasTech(0)?WickerWear:1)*(ward>0&&HasTech(13)?.55f:1));
+            if(before>0&&gates[gate]<=0&&HasTech(14))stone+=GateRefund;
         }
         public void Tick(Orders a,Orders b,float dt){
             if(result!=0){if(result==1)rise=Math.Min(1,rise+dt/5);return;}
@@ -487,6 +497,7 @@ namespace Pond
                     p.riding=Moving;
                 }
                 if(lift==0){stone+=freight;freight=0;}
+                else if(!Moving){int k=Grove.Level(lift)-1;freight+=pile[k];pile[k]=0;}
                 if(cargo){turnip.y=lift;cargo=Moving;}
             }
             if(Returning){
@@ -504,6 +515,7 @@ namespace Pond
                         Spawn(1000+i,(g.first+i/2+i)%2,i%2==0?Pest.Witch:Pest.Bird);
             }
             for(int i=0;i<count;i++)Guard(slings[i],dt);
+            for(int k=0;k<4;k++)if(Mending(k))gates[k]=Math.Min(100,gates[k]+GateMend*dt);
             int minions=0;foreach(var foe in foes)if(foe.summoned)minions++;
             int initial=foes.Count;
             for(int j=0;j<initial;j++){
@@ -536,9 +548,9 @@ namespace Pond
                     if(gates[k]>0 && f.z>=stop && dest<=stop){
                         dest=stop;blocked=k;
                         if(toad)continue;
-                float gateDamage=(f.kind==2?48:9)*(HasTech(0) ? .65f : 1)*(f.kind==2&&HasTech(1) ? .55f : 1)*(ward>0&&HasTech(13) ? .55f : 1);
+                float gateDamage=(f.kind==2?48:9)*(HasTech(0) ? WickerWear : 1)*(f.kind==2&&HasTech(1) ? .55f : 1)*(ward>0&&HasTech(13) ? .55f : 1);
                         float before=gates[k];gates[k]=Math.Max(0,gates[k]-dt*gateDamage);
-                        if(before>0&&gates[k]<=0&&HasTech(14))stone++;
+                        if(before>0&&gates[k]<=0&&HasTech(14))stone+=GateRefund;
                     }
                 }
                 f.z=dest;
