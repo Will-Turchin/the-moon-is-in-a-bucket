@@ -8,7 +8,7 @@ namespace Pond
     // selection. Play owns the session, so each row only asks it to host, join, begin or close.
     public sealed class TitleMenu
     {
-        public enum Page { Main, Solo, Multiplayer, Join, Lobby, Settings, Quit }
+        public enum Page { Main, Solo, Multiplayer, Join, Lobby, Quit }
         public enum Act { Solo, Multiplayer, Settings, Quit, Host, Join, Connect, Begin, Seed, Random, Back, Exit }
         public struct Item { public Act act; public string label; }
         public const float X=69,Top=404,Width=366;
@@ -37,7 +37,6 @@ namespace Pond
                 case Page.Lobby:
                     if(app.me==0){Add(Act.Begin,"Start the night");Add(Act.Seed,"Seed   ");Add(Act.Random,"Random seed");}
                     Add(Act.Back,app.me==0?"Close lobby":"Leave lobby");break;
-                case Page.Settings:Add(Act.Back,"Back");break;
                 case Page.Quit:Add(Act.Exit,"Quit");Add(Act.Back,"Cancel");break;
             }
             return rows;
@@ -112,14 +111,14 @@ namespace Pond
             if(page==Page.Main)Open(Page.Quit);
             else if(page==Page.Join)Open(Page.Multiplayer,1);
             else if(page==Page.Lobby){int row=app.me;app.LeaveLobby();Open(Page.Multiplayer,row);}
-            else Open(Page.Main,page==Page.Solo?0:page==Page.Multiplayer?1:page==Page.Settings?2:3);
+            else Open(Page.Main,page==Page.Solo?0:page==Page.Multiplayer?1:3);
         }
         void Do(Play app,Act act){
             app.status="";
             switch(act){
                 case Act.Solo:Open(Page.Solo);break;
                 case Act.Multiplayer:Open(Page.Multiplayer);break;
-                case Act.Settings:Open(Page.Settings);break;
+                case Act.Settings:app.options.Open();break;
                 case Act.Quit:Open(Page.Quit);break;
                 case Act.Host:app.HostOpen();break;
                 case Act.Join:Open(Page.Join);break;
@@ -148,7 +147,6 @@ namespace Pond
                 case TitleMenu.Page.Solo:Heading("Single Player","One witch against the forest.");break;
                 case TitleMenu.Page.Multiplayer:Heading("Multiplayer","Two witches, on your network or by address.");break;
                 case TitleMenu.Page.Join:AddressBox(app);break;
-                case TitleMenu.Page.Settings:Heading("Settings","M   Sound          K   Music");break;
                 case TitleMenu.Page.Quit:Heading("Quit the game?","The moon will keep.");break;
                 case TitleMenu.Page.Lobby:Lobby(app);break;
             }
@@ -175,11 +173,11 @@ namespace Pond
                 Caption(82,561,"The host sees the address in their lobby.",16,0xd6c4b5);
             }
             bool seeded=rows.Exists(r=>r.act==TitleMenu.Act.Seed);
-            Caption(82,656,app.pad.missing?"No free controller. Press P to retry.":app.status,18,Pink);
+            Caption(82,656,app.pad.missing?"No free controller. Press "+Bound(Act.Controller)+" to retry.":app.status,18,Pink);
             Caption(82,683,menu.page==TitleMenu.Page.Join?(pad?"A   Select     B   Erase or back":"Enter   Join     Ctrl+V   Paste     Esc   Back"):
                 menu.editing?(pad?"D-pad   Change digits     A   Done":"Arrows   Change digits     Enter   Done"):
                 pad?"D-pad   Choose     A   Select     B   Back"+(seeded?"     Y   Random":""):
-                "Arrows   Choose     Enter   Select     Esc   Back"+(seeded?"     0-9   Type seed     N   Random":""),16,Mint);
+                "Arrows   Choose     Enter   Select     Esc   Back"+(seeded?"     0-9   Type seed     "+Bound(Act.Seed)+"   Random":""),16,Mint);
         }
         void Heading(string name,string line){
             Caption(81,303,name,27,Gold);Caption(81,343,line,20,Cream);

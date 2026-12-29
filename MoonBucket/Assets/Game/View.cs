@@ -29,7 +29,10 @@ namespace Pond {
         }
         public void Prepare(Play app,float delta){
             dt=Min(.1f,Max(.001f,delta));clock+=dt;
-            score.Celebrate=app.Freed;
+            settings=app.settings;
+            if(app.toggleSound)settings.soundOff=!settings.soundOff;
+            if(app.toggleMusic)settings.musicOff=!settings.musicOff;
+            score.MusicOff=settings.musicOff;score.Celebrate=app.Freed;
             score.Update(app.s,app.me,app.s!=null && (app.help || app.pause || House.Inside(app.s.players[app.me].pos)),dt,MixTrack);
             if(app.Frozen){clock-=dt;dt=1e-5f;}   // Hold the forest still too. Not zero, since motion divides by it.
             Dwell(app);

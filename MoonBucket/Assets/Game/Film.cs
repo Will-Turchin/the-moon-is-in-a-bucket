@@ -283,7 +283,7 @@ namespace Pond {
                 Caption(576,540,"THE MOON IS IN A BUCKET",46,Cream,true);
                 if(reel>7.6f)Caption(576,598,"The forest wants it back.",22,Gold,true);
             }
-            if(!app.pause)Text(1120-86,679,app.pad.active?"A   Skip":"Space   Skip",16,0xb09bad,true);
+            if(!app.pause)Text(1120-86,679,app.pad.active?"A   Skip":Bound(Act.Jump)+"   Skip",16,0xb09bad,true);
         }
     }
 }

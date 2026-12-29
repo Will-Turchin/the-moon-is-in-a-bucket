@@ -8,6 +8,8 @@ namespace Pond
         public float dx,dy,mouseX,mouseY;
         public bool confirm,roll,replay,menu,help,back,focus,click,controller,techPage,techBuy,close,accept;
         public int techMove,padEdge;
+        public bool sound,music,drag;           // drag is the left button held, whatever Cast is bound to.
+        public int heldMove,pressed;            // pressed is a Settings key code, for rebinding.
         public int digit;
         public char typed;public string paste;     // For the address page.
     }
@@ -16,6 +18,8 @@ namespace Pond
     {
         public Night s;
         public Pad pad=new Pad();
+        public Settings settings=new Settings();
+        public readonly Options options=new Options();
         public Link link;
         public int me,seed=new Random().Next(1000,99999);
         public string status="";
@@ -100,7 +104,7 @@ namespace Pond
         public bool moved,cast,mined,fired;
         int round;
         Orders local;
-        public void Dispose(){CloseSession();pad.Release();}
+        public void Dispose(){settings.Save();CloseSession();pad.Release();}
         void CloseSession(){link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();solo=false;noticeTime=0;round=0;clock=0;menu.Open(TitleMenu.Page.Main);}
         public void LeaveLobby(){CloseSession();status="";}
         public void Begin(){
@@ -122,16 +126,20 @@ namespace Pond
             }catch(Exception ex) when(Link.Broken(ex)){Lost(ex);}
         }
         public void Frame(Keys k,float dt){
-            toggleSound=toggleMusic=false;
+            bool rebinding=options.waiting>=0,typing=entering;
+            toggleSound=k.sound&&!rebinding&&!typing;toggleMusic=k.music&&!rebinding&&!typing;
+            if(rebinding||typing&&!pad.active)k.controller=false;     // P may be part of a computer's name.
             bool hadPad=pad.active;Keys window=k;
-            if(entering && !pad.active)k.controller=false;     // P may be part of a computer's name.
             bool mapped=pad.Poll(ref k,dt);
             if(hadPad && pad.missing && s!=null)pause=true;
+            if(window.close && options.open)options.Shut(settings);    // The question has to be seen.
             if(Interrupt(ref k,window,ref mapped))return;
+            settings.Look(ref k,mapped);
+            options.Frame(this,ref k,mapped,dt);
             noticeTime-=dt;
             if(s==null){
                 if(link!=null)Wait(dt);
-                if(s==null)menu.Frame(this,k,mapped);
+                if(s==null && !options.open)menu.Frame(this,k,mapped);
                 if(s==null)return;
                 k=new Keys{focus=k.focus};mapped=false;      // The press that began the night is spent.
             }
@@ -150,7 +158,7 @@ namespace Pond
                 }else if(pause){
                     k.click=k.controls.use||(k.padEdge&2)!=0;
                     k.menu|=k.controls.drop;
-                    toggleSound=k.controls.build;toggleMusic=(k.padEdge&256)!=0;
+                    toggleSound|=k.controls.build;toggleMusic|=(k.padEdge&256)!=0;
                     k.roll|=k.controls.upgrade;
                     k.controls=default;k.dx=k.dy=0;k.help=k.techPage=false;
                 }else if(help){
@@ -225,7 +233,7 @@ namespace Pond
                 if(round!=s.round){
                     moved=cast=mined=fired=false;failedTime=fullPulse=bankPulse=missPulse=0;
                     if(round!=0)help=researchPage=false;
-                    if(round!=0)pause=false;
+                    if(round!=0)pause=options.open;
                     round=s.round;seed=s.g.seed;yaw=pitch=0;status="";
                     opening=cinematics && s.time<.05f && s.result==0?0:-1;ending=0;
                 }

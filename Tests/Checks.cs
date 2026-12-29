@@ -615,7 +615,7 @@ static class Checks
             h.Frame(new Keys{focus=true,controls=new Orders{z=-1}},dt);h.Frame(new Keys{focus=true,controls=new Orders{z=-1}},dt);
             Verify(h.menu.focus==0,"held S moves one row and wraps");
             h.Frame(new Keys{focus=true,click=true,mouseX=900,mouseY=300},dt);Verify(h.menu.page==TitleMenu.Page.Main,"clicking the scene does nothing");
-            Click(h,TitleMenu.Act.Settings);Verify(h.menu.page==TitleMenu.Page.Settings,"settings entry");Click(h,TitleMenu.Act.Back);
+            Click(h,TitleMenu.Act.Settings);Verify(h.options.open,"settings entry");h.Frame(esc,dt);Verify(!h.options.open&&h.menu.page==TitleMenu.Page.Main,"settings closes to the menu");
             Click(h,TitleMenu.Act.Solo);Type(h,"4711");Verify(h.seed==4711,"typed seed replaces the old one");
             h.Frame(new Keys{focus=true,back=true},dt);Verify(h.seed==471,"backspace");
             h.Frame(enter,dt);
@@ -863,7 +863,7 @@ static class Checks
         Console.WriteLine("PASS score transitions, lift, alerts, mute, survivor, late join, replay and endings");
     }
     public static void Run(){
-        HouseChecks.Run();
+        HouseChecks.Run();SettingsChecks.Run();
         Freight();QuickBank();Lunar();LiftJumps();PairLift();
         Mining();
         Research();
