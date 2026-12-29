@@ -283,7 +283,7 @@ namespace Pond
         Night watched;bool shared;float saveClock;
         public void Remember(Saves store){saves=store;found|=store.found;}
 
-        public bool Keeps=>saves!=null && me==0 && s!=null && s.time>=SaveEvery;   // Leaving now loses nothing.
+        public bool Keeps=>saves!=null && me==0 && lesson==null && s!=null && s.time>=SaveEvery;   // Leaving now loses nothing.
         // The saved night, alone or with a gate open so a partner can join it again.
         // It starts paused, so nobody is dropped into the middle of a fight.
         public void Continue(Func<IGate> gate=null){
@@ -305,13 +305,14 @@ namespace Pond
             if(saves==null)return;
             saves.Flush();
             // A new night takes the save slot only once it is under way, so a stray start loses nothing.
-            if(me!=0 || s==null || s.result!=0 || s.time<SaveEvery)return;
+            if(me!=0 || lesson!=null || s==null || s.result!=0 || s.time<SaveEvery)return;
             saves.SaveRun(new Run{night=s,shared=shared||s.count>1,lessons=(byte)((moved?1:0)|(cast?2:0)|(mined?4:0)|(fired?8:0))});
         }
         // Follow the current night from the end of every frame.
         void Keep(float dt){
             if(saves==null)return;
             saves.AddPages(found);
+            if(lesson!=null)return;         // A lesson is neither a best night nor one to continue.
             if(s.result==0){
                 if(watched!=s){watched=s;shared=newBest=false;saveClock=0;}
                 shared|=s.count>1;

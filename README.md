@@ -19,7 +19,7 @@ When a second player joins, a second sling appears across from the first. Either
 
 ## Start a game
 
-- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Single Player** to start, or **Settings** to change the controls and display. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
+- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Learn to play** for the guided night, **Single Player** to start, or **Settings** to change the controls and display. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
 - **Unity** — Open [MoonBucket](MoonBucket) in a licensed Unity 6000.7.0f1 Editor. Open [Clearing.unity](MoonBucket/Assets/Clearing.unity) and press Play. The scene starts empty and [MoonGame.cs](MoonBucket/Assets/MoonGame.cs) creates the game at runtime. Use **Moon → Build Windows** for the Unity player. Editor startup was blocked here by a missing license.
 - **Menu** — Use the mouse, the arrow keys or W/S with **Enter**, or a gamepad's D-pad and **A**. **Esc** or **B** goes back.
 - **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
@@ -85,6 +85,11 @@ Leave a night whenever you like. **Continue**, the top row of the title menu, re
 The title also shows your best night alone and together. A win beats a loss, then bucket health and spirits banished decide. Between losses, the longest wins.
 
 Saves live in `%APPDATA%\MoonBucket`: `profile.sav` holds pages and best nights, `night.sav` the night in progress. Each keeps its previous copy as `.bak`. A damaged file is renamed to `.bad` and the copy is used instead. Files from a newer version are left untouched. Set `MOON_SAVE_DIR` to use another folder.
+## Guided night
+
+Choose **Learn to play** on the title menu. Eight steps cover moving, defending with the wand, aiming the sling, mining, banking, building, researching and one last mixed wave. The clock is stopped: spirits only come when a step calls them, and the next step waits until this one is done. The bucket cannot be lost.
+
+**Backspace** or **D-pad right** skips one step. To skip the whole thing, press **Esc** then **N** (the New seed key), or **D-pad down** then **Y**, which starts a real night. At the end you can play a real night, go through it again or return to the title. The guided night is solo, always uses the same layout and leaves your seed alone.
 
 ## First run
 

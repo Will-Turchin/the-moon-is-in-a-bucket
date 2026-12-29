@@ -256,7 +256,7 @@ namespace Pond
                 else Action(post,pad?"X":Bound(Act.Build),s.stone<Night.GateCost?"Need 4":"Build  4",s.stone<Night.GateCost?Pink:Gold);
                 return;
             }
-            if(!app.moved&&s.time<9){
+            if(!app.moved&&(s.time<9||app.lesson!=null)){
                 if(pad)Key(576,454,"LS",Cream);
                 else{
                     string left=Bound(Act.Left),back=Bound(Act.Back),right=Bound(Act.Right);
@@ -266,6 +266,7 @@ namespace Pond
                 }
             }
             else if(!app.cast&&s.foes.Count>0)Primary(pad,"Cast");
+            if(app.lesson!=null)return;         // The lesson points at one thing at a time.
             if(s.time<34||s.stone<Night.GateCost)Guide(lift,"Lift",Blue,s.time<18);
             if(s.time<34)for(int n=0;n<s.count;n++)Guide(s.slings[n].pos.Up(2.03f),"Sling",Mint);
             for(int i=0;i<4;i++){
@@ -287,6 +288,7 @@ namespace Pond
                 t<178?"QUIET":t<308?"SECOND KNOCK":"LAST STAND";
             if(t>=34 && t<49)title=Grove.Lane(g.first)+" IN "+(49-t);
             if(t>=178 && t<194)title=Grove.Lane(g.last)+" IN "+(194-t);
+            if(app.lesson!=null)title="GUIDED NIGHT";
             if(s.result==0 && app.scope)Eyepiece(app);
             if(s.result==0){
                 Paper(440,4,272,55);
@@ -297,7 +299,7 @@ namespace Pond
                     if(f.lane==0)west++;else east++;
                     stump|=f.kind==2;swell|=f.fuse>0;witch|=f.kind==Pest.Witch;
                 }
-                Caption(576,58,(t/60)+":"+(t%60).ToString("00")+"  /  5:20"+(stump?"     STUMP!":t>=249 && t<269?"     STUMP SOON":""),17,stump?Pink:Cream,true);
+                Caption(576,58,app.lesson!=null?s.foes.Count>0?"":"The forest waits for you":(t/60)+":"+(t%60).ToString("00")+"  /  5:20"+(stump?"     STUMP!":t>=249 && t<269?"     STUMP SOON":""),17,stump?Pink:Cream,true);
                 if(west+east>0&&!app.researchPage)Caption(576,81,"West  "+west+"     East  "+east,16,Cream,true);
                 for(int i=0;i<3;i++)
                     Blit(803,405,128,128,1002+i*42,14,40,40,s.Health>i*100f/3?0xffffff:0x655263);
@@ -316,6 +318,7 @@ namespace Pond
                         Caption(576+6*S(app.failedTime*52)*Sat(5*(app.failedTime-.65f)),308,app.failedAction,20,Pink,true);
                 }
             }
+            if(s.result==0 && app.lesson!=null&&!app.pause&&!app.Rapt)Coach(app);
             if(s.result==0 && app.pause && app.leaving!=Play.Exit.None)Leaving(app);
             else if(s.result==0 && app.pause){
                 bool pad=app.pad.active;
@@ -333,16 +336,16 @@ namespace Pond
                 Text(576,355,pad?"B   Menu":"Esc   Menu",19,Cream,true);
                 Gear(app);
                 Text(576,405,pad?"X   Sound      LB   Music":Bound(Act.Sound)+"   Sound      "+Bound(Act.Music)+"   Music",17,Mint,true);
-                Text(576,433,app.me==0?(pad?"Y   New seed":Bound(Act.Seed)+"   New seed"):pad?"Host can restart":Bound(Act.Controller)+"   Controller",17,Mint,true);
+                Text(576,433,app.lesson!=null?(pad?"Y   Skip tutorial":Bound(Act.Seed)+"   Skip tutorial"):app.me==0?(pad?"Y   New seed":Bound(Act.Seed)+"   New seed"):pad?"Host can restart":Bound(Act.Controller)+"   Controller",17,Mint,true);
             }else if(s.result==0 && app.help){
                 if(app.researchPage)Research(app);
                 else Radar(s,p,app.pad.active);
             }
             if(s.result!=0){
                 Paper(220,473,712,189,false);
-                Text(576,508,s.result==1?s.rise<1?"YOUR SPELL TAKES HOLD":"THE MOON IS YOURS":"THE FOREST FREES THE MOON",34,Gold,true);
-                Text(576,559,(app.newBest?"New best night     /     ":"")+"Seed "+g.seed+"     /     "+s.kills+" forest spirits banished",20,Cream,true);
-                Text(576,598,app.pad.active?(app.me==0?"A  Replay    /    Y  New seed    /    B  Menu":"Host can restart    /    B  Menu"):app.me==0?Bound(Act.Seed)+"  New seed    /    Esc  Menu":"Host can restart    /    Esc  Menu",19,Mint,true);
+                Text(576,508,app.lesson!=null?"YOU ARE READY, WITCH":s.result==1?s.rise<1?"YOUR SPELL TAKES HOLD":"THE MOON IS YOURS":"THE FOREST FREES THE MOON",34,Gold,true);
+                Text(576,559,app.lesson!=null?"A real night lasts 5:20, and the forest will not wait.":(app.newBest?"New best night     /     ":"")+"Seed "+g.seed+"     /     "+s.kills+" forest spirits banished",20,Cream,true);
+                Text(576,598,app.lesson!=null?(app.pad.active?"A  Play a real night    /    Y  Learn again    /    B  Menu":Bound(Act.Seed)+"  Play a real night    /    Backspace  Learn again    /    Esc  Menu"):app.pad.active?(app.me==0?"A  Replay    /    Y  New seed    /    B  Menu":"Host can restart    /    B  Menu"):app.me==0?Bound(Act.Seed)+"  New seed    /    Esc  Menu":"Host can restart    /    Esc  Menu",19,Mint,true);
             }
         }
     }

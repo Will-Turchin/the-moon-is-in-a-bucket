@@ -37,6 +37,7 @@ static class SaveChecks
         var s=new Night(205,7);int n=0;
         for(int i=0;i<3;i++)s.foes.Add(new Pest());
         Fill(s,ref n);
+        s.held=false;                          // Only the guided night sets it, and that is never saved.
         foreach(var list in new object[][]{s.slings,s.players,s.foes.ToArray()})foreach(var o in list)Fill(o,ref n);
         for(int i=0;i<4;i++)s.gates[i]=11.5f*(i+1);
         for(int i=0;i<s.pile.Length;i++)s.pile[i]=i+5;

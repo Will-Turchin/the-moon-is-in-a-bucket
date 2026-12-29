@@ -47,7 +47,7 @@ namespace Pond
             bool pad=app.pad.active;
             Panel(403,243,346,228,Gold);
             Text(576,264,app.leaving==Play.Exit.Desktop?"Quit the game?":"Leave for the menu?",24,Gold,true);
-            Text(576,307,app.Alone?app.Keeps?"You can continue this night later.":"This night will be lost.":
+            Text(576,307,app.lesson!=null?"The lesson can be taken again.":app.Alone?app.Keeps?"You can continue this night later.":"This night will be lost.":
                 app.me==0?app.Keeps?"Saved. It ends for both witches.":"The night ends for both witches.":"Your partner will fight on alone.",20,Cream,true);
             Text(576,342,app.Alone?"The night waits for your answer.":"The night is still running.",17,app.Alone?Mint:Pink,true);
             void Answer(float x,string label,string key,int color){

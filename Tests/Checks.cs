@@ -610,8 +610,8 @@ static class Checks
             void Type(Play app,string digits){foreach(char c in digits)app.Frame(new Keys{focus=true,digit=c-'0'+1},dt);}
             void Exchange(int n=30){for(int i=0;i<n;i++){h.Frame(focus,dt);j.Frame(focus,dt);System.Threading.Thread.Sleep(1);}}
 
-            Down(h,3);h.Frame(enter,dt);Verify(h.menu.page==TitleMenu.Page.Quit&&!h.quit,"quit asks first");
-            h.Frame(esc,dt);Verify(h.menu.page==TitleMenu.Page.Main&&h.menu.focus==3,"Esc cancels quit");
+            Down(h,4);h.Frame(enter,dt);Verify(h.menu.page==TitleMenu.Page.Quit&&!h.quit,"quit asks first");
+            h.Frame(esc,dt);Verify(h.menu.page==TitleMenu.Page.Main&&h.menu.focus==4,"Esc cancels quit");
             h.Frame(new Keys{focus=true,controls=new Orders{z=-1}},dt);h.Frame(new Keys{focus=true,controls=new Orders{z=-1}},dt);
             Verify(h.menu.focus==0,"held S moves one row and wraps");
             h.Frame(new Keys{focus=true,click=true,mouseX=900,mouseY=300},dt);Verify(h.menu.page==TitleMenu.Page.Main,"clicking the scene does nothing");
@@ -1002,6 +1002,6 @@ static class Checks
             Press(32);Press(4096);Verify(game.quit,"pad quit");
         }
         Console.WriteLine("PASS synthetic XInput, slot ownership, menus, research, reconnect and replay");
-        Combat();Toadstools();CooperativeCombat();Menus();Session();Films();Pausing();Pressure(205);Pressure(206);
+        GuideChecks.Run();Combat();Toadstools();CooperativeCombat();Menus();Session();Films();Pausing();Pressure(205);Pressure(206);
     }
 }

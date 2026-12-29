@@ -9,7 +9,7 @@ namespace Pond
     public sealed class TitleMenu
     {
         public enum Page { Main, Solo, Multiplayer, Join, Lobby, Quit }
-        public enum Act { Solo, Multiplayer, Settings, Quit, Host, Join, Connect, Begin, Seed, Random, Back, Exit, Continue, HostSaved }
+        public enum Act { Solo, Multiplayer, Settings, Quit, Host, Join, Connect, Begin, Seed, Random, Back, Exit, Continue, HostSaved, Learn }
         public struct Item { public Act act; public string label; }
         public const float X=69,Top=404,Width=366;
         public const int Digits=6,Seeds=1000000;
@@ -27,7 +27,7 @@ namespace Pond
             switch(page){
                 case Page.Main:
                     if(app.CanContinue)Add(Act.Continue,"Continue   "+Saves.Clock(app.Saved.runTime));
-                    Add(Act.Solo,"Single Player");Add(Act.Multiplayer,"Multiplayer");
+                    Add(Act.Solo,"Single Player");Add(Act.Multiplayer,"Multiplayer");Add(Act.Learn,"Learn to play");
                     Add(Act.Settings,"Settings");Add(Act.Quit,"Quit");break;
                 case Page.Solo:
                     Add(Act.Begin,"Begin the night");Add(Act.Seed,"Seed   ");Add(Act.Random,"Random seed");Add(Act.Back,"Back");break;
@@ -114,12 +114,13 @@ namespace Pond
             if(page==Page.Main)Open(Page.Quit);
             else if(page==Page.Join)Open(Page.Multiplayer,1);
             else if(page==Page.Lobby){int row=app.me;app.LeaveLobby();Open(Page.Multiplayer,row);}
-            else Open(Page.Main,(app.CanContinue?1:0)+(page==Page.Solo?0:page==Page.Multiplayer?1:3));
+            else Open(Page.Main,(app.CanContinue?1:0)+(page==Page.Solo?0:page==Page.Multiplayer?1:4));
         }
         void Do(Play app,Act act){
             app.status="";
             switch(act){
                 case Act.Continue:app.Continue();break;
+                case Act.Learn:app.StartLesson();break;
                 case Act.HostSaved:app.Continue(()=>new TcpGate(Link.Port,true));break;
                 case Act.Solo:Open(Page.Solo);break;
                 case Act.Multiplayer:Open(Page.Multiplayer);break;

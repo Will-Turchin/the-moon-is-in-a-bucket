@@ -105,7 +105,7 @@ namespace Pond
         int round;
         Orders local;
         public void Dispose(){settings.Save();CloseSession();pad.Release();}
-        void CloseSession(){SaveNight();link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();leaving=Exit.None;solo=false;noticeTime=0;round=0;clock=0;menu.Open(TitleMenu.Page.Main);}
+        void CloseSession(){SaveNight();EndLesson();link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();leaving=Exit.None;solo=false;noticeTime=0;round=0;clock=0;menu.Open(TitleMenu.Page.Main);}
         public void LeaveLobby(){CloseSession();status="";}
         public void Begin(){
             s=new Night(seed);if(link.Connected)s.Join();
@@ -193,7 +193,10 @@ namespace Pond
             if(k.menu && help && !pause){help=researchPage=false;k.menu=false;}
             if(k.menu){
                 if(!AtStake){CloseSession();status="";return;}
-                if(pause)leaving=Exit.Menu;
+                if(pause){
+                    if(lesson!=null){CloseSession();status="";return;}     // Nothing to lose, so no question.
+                    leaving=Exit.Menu;
+                }
                 pause=true;
             }else if(k.click && k.focus && pause){pause=false;k.controls.attack=k.click=false;}
             if(!k.focus)pause=true;
@@ -215,6 +218,7 @@ namespace Pond
                     if(ResearchBoard.BuyAt(hit,k.mouseX,k.mouseY))k.techBuy=true;
                 }else if(ResearchBoard.BuyButton(k.mouseX,k.mouseY))k.techBuy=true;
             }
+            if(Guided(ref k,mapped))return;
             if(me==0 && (k.replay || k.roll)){
                 if(k.roll)seed=new Random().Next(1000,99999);
                 s=new Night(seed,s.round+1){count=link.Connected?2:1};
@@ -226,7 +230,7 @@ namespace Pond
             int shot=s==null?0:s.players[me].shot;
             failedTime-=dt;fullPulse-=dt;bankPulse-=dt;missPulse-=dt;
             try{
-                if(me==0 && link.Accept()){s.Join();Notify("Your partner joined",View.Mint);}
+                if(me==0 && lesson==null && link.Accept()){s.Join();Notify("Your partner joined",View.Mint);}
                 link.Pump(ref s);
                 if(s==null)return;
                 link.glide?.Advance(dt);link.glide?.Apply(s,me);
@@ -268,7 +272,7 @@ namespace Pond
                     while(clock>=step){
                         clock-=step;changed=true;link.ticks++;
                         if(Opening)continue;
-                        s.Tick(local,link.remote,step);
+                        s.Tick(local,link.remote,step);lesson?.After(s,step);
                         local.Consume();link.remote.Consume();
                     }
                     if(changed && link.Connected)link.Send(s);

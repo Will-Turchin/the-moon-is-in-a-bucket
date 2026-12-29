@@ -104,6 +104,11 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - The Windows review run compiled both OpenGL shaders. The script samples three action curves at 301 times each and checks joint axes and the winch orbit at 361 angles.
 - [Moonrise](Art/Moonrise.mp4) contains 600 frames at 30 fps with AAC sound. The reel uses staged encounters and scripted camera moves. Its offline sound mix uses the gameplay cue log. Sampled frames were examined across wind-up, strike, recovery, lift travel, enemy attacks, sling fire and the finale. The animation checks cover representative poses. Physical controller play and exhaustive collision checks remain open.
 
+## Guided night checks
+
+- [Tests/GuideChecks.cs](Tests/GuideChecks.cs) plays the whole guided night from the title through the normal input path, once with keyboard and mouse and once with a synthetic XInput pad. It idles on steps to confirm nothing attacks, ignores a wave for a minute without losing, leaves the sling facing the wrong way, replays, skips every step and skips the lesson. It is part of Verify.cmd.
+- `Pair.exe guide key` and `Pair.exe guide pad` run the same script with the Windows renderer and save a screenshot of each step. No physical controller was used.
+
 ## Reproduce
 
 Close any game sessions and run [Verify.cmd](Verify.cmd) on Windows x64 with Unity 6000.7.0f1 installed. If necessary set UNITY_DATA to the Editor's Data directory. The command recompiles the desktop player and checks, runs the smoke test, and prints both sides of each trace. [Tests/Pair.cs](Tests/Pair.cs) contains the paired scripts and [Tests/Checks.cs](Tests/Checks.cs) contains the isolated tests. The verification command does not launch the Unity Editor.
