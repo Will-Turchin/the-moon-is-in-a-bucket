@@ -78,6 +78,14 @@ Every night opens on the theft: both witches rope the moon out of the sky, plung
 
 Skip with **Space**, **E**, **click** or **Esc**, or **A** on a gamepad. In co-op, either witch can skip the opening for both. Each skips the ending alone. **N** starts a new seed straight from either one.
 
+## Saves
+
+Leave a night whenever you like. **Continue**, the top row of the title menu, resumes it alone, paused until you click. To bring a partner back, choose **Multiplayer**, then **Host saved night**. The host's game saves every ten seconds, when you return to the title and when you close the window. A new night replaces the saved one once it has lasted ten seconds, and a finished night clears it. A co-op night continues with one witch, and the other can join again.
+
+The title also shows your best night alone and together. A win beats a loss, then bucket health and spirits banished decide. Between losses, the longest wins.
+
+Saves live in `%APPDATA%\MoonBucket`: `profile.sav` holds pages and best nights, `night.sav` the night in progress. Each keeps its previous copy as `.bak`. A damaged file is renamed to `.bad` and the copy is used instead. Files from a newer version are left untouched. Set `MOON_SAVE_DIR` to use another folder.
+
 ## First run
 
 1. The defender starts with enough stone for one barricade. Guard the exposed approach. Toadstools use the high root to bypass the outer barrier. A stump breaks wicker quickly. Save space for an inner fallback.
@@ -127,7 +135,7 @@ The hearth burns for real. Bank it and the flames sink to coals that glow for a 
 
 Eleven things can be used: the door, fire, candles, brewing pot, music box, clock, orrery, telescope, trunk, a cat called Thimble and one more. Both witches see what either has lit, opened or wound. Looking through the telescope and reading are private to each player.
 
-Twelve pages tell why the moon was stolen. Hold one up with **E / A** and press it again to put it back. Once you have found several, leaf through them with the **left and right arrows** or **D-pad**. A tin star lights in the loft for each page you have read. Pages stay found when you start a new night, until you close the game.
+Twelve pages tell why the moon was stolen. Hold one up with **E / A** and press it again to put it back. Once you have found several, leaf through them with the **left and right arrows** or **D-pad**. A tin star lights in the loft for each page you have read. Pages stay found for good.
 
 ## Research
 

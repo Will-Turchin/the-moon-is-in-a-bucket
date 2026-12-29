@@ -26,6 +26,8 @@ T                 Research. Click a gold price to buy, or use the arrow
 M                 Toggle sound for this window
 K                 Toggle music only, keeping effects and ambience
 N                 New seed (host)
+Continue          Top row of the title menu when a night is saved. To bring a
+                  partner back, use Multiplayer, then Host saved night.
 O                 Settings while paused (also a row on the title menu):
                   fullscreen, volume, mouse sensitivity, invert Y and keys
 Esc               Pause. Click to resume, or Esc again then Enter for menu.
@@ -35,6 +37,9 @@ background. With a partner it keeps running, so agree before you step away.
 Leaving or closing the window during a night asks first.
 
 Space, E, click or Esc skips the opening and ending. Gamepad A also skips.
+
+Your night saves every ten seconds and when you leave. Pages and best
+nights are kept too. Saves are in %APPDATA%\MoonBucket.
 
 The clock keeps running on the map and in research. Guard one approach with the sling.
 Point it down a path and dismount to leave it firing automatically.

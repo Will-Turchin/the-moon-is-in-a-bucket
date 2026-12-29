@@ -456,7 +456,7 @@ namespace Pond
 
         // Each pair opens with a summoner, followed by a flyer on the other lane.
         static readonly float[] raids={65,76,103,114,131,138,195,205,226,237,255,264,272,275,278,285,290,294,295,301};
-        int summonId=2000;
+        public int summonId=2000;
         void Spawn(int id,int lane,int kind,float z=32,bool summoned=false){
             var f=new Pest{id=id,lane=lane,kind=kind,z=z,reinforced=count==2,summoned=summoned,cast=1.1f};
             f.hp=f.Max;foes.Add(f);

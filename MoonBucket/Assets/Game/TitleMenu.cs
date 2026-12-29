@@ -9,7 +9,7 @@ namespace Pond
     public sealed class TitleMenu
     {
         public enum Page { Main, Solo, Multiplayer, Join, Lobby, Quit }
-        public enum Act { Solo, Multiplayer, Settings, Quit, Host, Join, Connect, Begin, Seed, Random, Back, Exit }
+        public enum Act { Solo, Multiplayer, Settings, Quit, Host, Join, Connect, Begin, Seed, Random, Back, Exit, Continue, HostSaved }
         public struct Item { public Act act; public string label; }
         public const float X=69,Top=404,Width=366;
         public const int Digits=6,Seeds=1000000;
@@ -26,12 +26,15 @@ namespace Pond
             void Add(Act act,string label)=>rows.Add(new Item{act=act,label=label});
             switch(page){
                 case Page.Main:
+                    if(app.CanContinue)Add(Act.Continue,"Continue   "+Saves.Clock(app.Saved.runTime));
                     Add(Act.Solo,"Single Player");Add(Act.Multiplayer,"Multiplayer");
                     Add(Act.Settings,"Settings");Add(Act.Quit,"Quit");break;
                 case Page.Solo:
                     Add(Act.Begin,"Begin the night");Add(Act.Seed,"Seed   ");Add(Act.Random,"Random seed");Add(Act.Back,"Back");break;
                 case Page.Multiplayer:
-                    Add(Act.Host,"Host a game");Add(Act.Join,"Join a game");Add(Act.Back,"Back");break;
+                    Add(Act.Host,"Host a game");Add(Act.Join,"Join a game");
+                    if(app.CanContinue)Add(Act.HostSaved,"Host saved night");
+                    Add(Act.Back,"Back");break;
                 case Page.Join:
                     Add(Act.Connect,"Join");Add(Act.Back,"Back");break;
                 case Page.Lobby:
@@ -111,11 +114,13 @@ namespace Pond
             if(page==Page.Main)Open(Page.Quit);
             else if(page==Page.Join)Open(Page.Multiplayer,1);
             else if(page==Page.Lobby){int row=app.me;app.LeaveLobby();Open(Page.Multiplayer,row);}
-            else Open(Page.Main,page==Page.Solo?0:page==Page.Multiplayer?1:3);
+            else Open(Page.Main,(app.CanContinue?1:0)+(page==Page.Solo?0:page==Page.Multiplayer?1:3));
         }
         void Do(Play app,Act act){
             app.status="";
             switch(act){
+                case Act.Continue:app.Continue();break;
+                case Act.HostSaved:app.Continue(()=>new TcpGate(Link.Port,true));break;
                 case Act.Solo:Open(Page.Solo);break;
                 case Act.Multiplayer:Open(Page.Multiplayer);break;
                 case Act.Settings:app.options.Open();break;
@@ -172,12 +177,21 @@ namespace Pond
                 Caption(82,536,pad?"D-pad L/R   Pick  "+app.Letter+"      Up   Add":"Leave it empty to join a window on this PC.",16,0xd6c4b5);
                 Caption(82,561,"The host sees the address in their lobby.",16,0xd6c4b5);
             }
+            if(menu.page==TitleMenu.Page.Main||menu.page==TitleMenu.Page.Solo)Records(app);
             bool seeded=rows.Exists(r=>r.act==TitleMenu.Act.Seed);
-            Caption(82,656,app.pad.missing?"No free controller. Press "+Bound(Act.Controller)+" to retry.":app.status,18,Pink);
+            Caption(82,656,app.pad.missing?"No free controller. Press "+Bound(Act.Controller)+" to retry.":app.status!=""?app.status:app.Saved?.trouble??"",18,Pink);
             Caption(82,683,menu.page==TitleMenu.Page.Join?(pad?"A   Select     B   Erase or back":"Enter   Join     Ctrl+V   Paste     Esc   Back"):
                 menu.editing?(pad?"D-pad   Change digits     A   Done":"Arrows   Change digits     Enter   Done"):
                 pad?"D-pad   Choose     A   Select     B   Back"+(seeded?"     Y   Random":""):
                 "Arrows   Choose     Enter   Select     Esc   Back"+(seeded?"     0-9   Type seed     "+Bound(Act.Seed)+"   Random":""),16,Mint);
+        }
+        // The best nights, in the far corner.
+        void Records(Play app){
+            var saves=app.Saved;if(saves==null)return;
+            float y=656;
+            for(int i=1;i>=0;i--)if(saves.best[i].any){
+                Caption(690,y,(i==0?"Best alone      ":"Best together   ")+saves.best[i].Summary,16,Cream);y-=26;
+            }
         }
         void Heading(string name,string line){
             Caption(81,303,name,27,Gold);Caption(81,343,line,20,Cream);

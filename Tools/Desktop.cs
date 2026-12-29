@@ -248,7 +248,30 @@ partial class Desktop : View
         }
         view.Release();CloseWindow();
     }
+    // The title and outcome with each kind of save, using files in a temporary folder.
+    static void ReviewSaves(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Saves review");
+        var view=new Desktop();
+        string folder=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"MoonBucketReview"+System.Diagnostics.Process.GetCurrentProcess().Id);
+        void Shot(int n,Action<Play> set){
+            using(var game=new Play{seed=205}){
+                game.Remember(new Saves(folder));set(game);
+                for(float end=view.clock+.5f;view.clock<end;)view.Draw(game);
+                view.Draw(game,n);
+            }
+        }
+        Shot(300,g=>{});
+        var store=new Saves(folder);
+        store.SaveRun(new Run{night=new Night(4207){time=187,stone=9}});Shot(301,g=>{});
+        store.Finish(new Best(new Night(205){result=1,time=323,hp=168,kills=110}),false);
+        store.Finish(new Best(new Night(206){result=-1,time=291,kills=74}),true);Shot(302,g=>{});
+        System.IO.File.WriteAllText(System.IO.Path.Combine(folder,"night.sav"),"not a night");Shot(303,g=>{});
+        Shot(304,g=>{g.s=new Night(205){result=1,rise=1,kills=118,hp=188};g.newBest=true;g.eye=new V(6,2,-8);g.dir=(new V(0,13,0)-g.eye).Unit;});
+        System.IO.Directory.Delete(folder,true);
+        view.Release();CloseWindow();
+    }
     static void Main(string[] args){
+        if(Array.IndexOf(args,"--saves")>=0){ReviewSaves();return;}
         if(Array.IndexOf(args,"--menu")>=0){ReviewMenu();return;}
         if(Array.IndexOf(args,"--settings")>=0){ReviewSettings();return;}
         if(Array.IndexOf(args,"--fire")>=0){ReviewFire();return;}
@@ -263,6 +286,7 @@ partial class Desktop : View
             Desktop view=new Desktop(!smoke||Array.IndexOf(args,"--audio")>=0);bool locked=false,full=false;
             if(review)game.seed=205;
             game.cinematics=true;game.smooth=true;
+            if(!smoke)game.Remember(new Saves());
             int n=0;
             while(!game.quit){
                 if(full!=game.settings.fullscreen){full=!full;ToggleBorderlessWindowed();}

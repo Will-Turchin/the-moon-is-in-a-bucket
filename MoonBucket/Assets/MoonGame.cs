@@ -23,6 +23,7 @@ public sealed class MoonGame : MonoBehaviour
         gameObject.AddComponent<AudioListener>();
         view=new UnityView(eyes,gameObject);
         Application.wantsToQuit+=MayQuit;
+        session.Remember(new Saves());
     }
     // Closing the window goes through the session, which asks first if a night would be lost.
     bool MayQuit(){if(session.quit)return true;closing=true;return false;}
