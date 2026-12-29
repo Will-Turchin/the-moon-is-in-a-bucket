@@ -51,7 +51,7 @@ namespace Pond
             if(disabled || (!active&&!k.focus&&!reconnecting))return false;
             try{
                 if(active){
-                    if(k.focus&&(k.click||k.host||k.join||k.controls.x!=0||k.controls.z!=0)){
+                    if(k.focus&&(k.click||k.confirm||k.techMove!=0||k.controls.x!=0||k.controls.z!=0)){
                         Release();missing=false;return false;
                     }
                     if(read(slot,out State current)==0){

@@ -182,7 +182,7 @@ namespace Pond {
             DrawProps(forest,3.5f);
             if(film!=2)foreach(var f in s.foes)Enemy(f,s);
             for(int k=0;k<s.count;k++)Bow(Pose.At(s.slings[k].pos.Up(1.29f),s.slings[k].heading),0,s.slings[k].cool);
-            if(menu){Company(s);}
+            if(menu){Company(s,app.Paired);}
             else if(film!=0)Actors(s);
             else for(int i=0;i<s.count;i++){
                 Goblin b=s.players[i];
@@ -192,8 +192,8 @@ namespace Pond {
             Layer(1);DrawProps(glow);glow.Clear();
             eye=e;dir=d;camera=c;Layer(0);
         }
-        void Company(Night s){
-            GoblinModel(Pose.At(P(.92f,0,.86f),158),1,s.players[1],false);
+        void Company(Night s,bool pair){
+            if(pair)GoblinModel(Pose.At(P(.92f,0,.86f),158),1,s.players[1],false);
             GoblinModel(Pose.At(P(-1.32f,0,.12f),139),0,s.players[0],false);
         }
         void Bucket(Night s){

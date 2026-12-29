@@ -595,6 +595,53 @@ static class Checks
         }
         Console.WriteLine("PASS all 19 research costs/prerequisites, board controls and gameplay effects");
     }
+    // The title by keyboard and mouse, then a lobby from both sides.
+    static void Menus(){
+        const float dt=1f/60;
+        Keys focus=new Keys{focus=true},enter=new Keys{focus=true,confirm=true},esc=new Keys{focus=true,menu=true};
+        using(var h=new Play{cinematics=true,seed=205})
+        using(var j=new Play{cinematics=true}){
+            void Down(Play app,int n=1){for(int i=0;i<n;i++)app.Frame(new Keys{focus=true,techMove=1},dt);}
+            void Click(Play app,TitleMenu.Act act){
+                var rows=app.menu.Items(app);int i=rows.FindIndex(r=>r.act==act);
+                Verify(i>=0,"row "+act);
+                app.Frame(new Keys{focus=true,click=true,mouseX=TitleMenu.X+20,mouseY=TitleMenu.Y(i,rows.Count)+9},dt);
+            }
+            void Type(Play app,string digits){foreach(char c in digits)app.Frame(new Keys{focus=true,digit=c-'0'+1},dt);}
+            void Exchange(int n=30){for(int i=0;i<n;i++){h.Frame(focus,dt);j.Frame(focus,dt);System.Threading.Thread.Sleep(1);}}
+
+            Down(h,3);h.Frame(enter,dt);Verify(h.menu.page==TitleMenu.Page.Quit&&!h.quit,"quit asks first");
+            h.Frame(esc,dt);Verify(h.menu.page==TitleMenu.Page.Main&&h.menu.focus==3,"Esc cancels quit");
+            h.Frame(new Keys{focus=true,controls=new Orders{z=-1}},dt);h.Frame(new Keys{focus=true,controls=new Orders{z=-1}},dt);
+            Verify(h.menu.focus==0,"held S moves one row and wraps");
+            h.Frame(new Keys{focus=true,click=true,mouseX=900,mouseY=300},dt);Verify(h.menu.page==TitleMenu.Page.Main,"clicking the scene does nothing");
+            Click(h,TitleMenu.Act.Settings);Verify(h.menu.page==TitleMenu.Page.Settings,"settings entry");Click(h,TitleMenu.Act.Back);
+            Click(h,TitleMenu.Act.Solo);Type(h,"4711");Verify(h.seed==4711,"typed seed replaces the old one");
+            h.Frame(new Keys{focus=true,back=true},dt);Verify(h.seed==471,"backspace");
+            h.Frame(enter,dt);
+            Verify(h.s!=null&&h.solo&&h.s.g.seed==471&&h.Opening&&h.link.server==null,"solo night opens no port");
+            h.Frame(focus,dt);h.pause=true;h.Frame(esc,dt);Verify(h.link==null&&!h.solo&&h.menu.page==TitleMenu.Page.Main,"back to title");
+
+            j.Open(true,Pair.TestPort);
+            Verify(j.link==null&&j.menu.page==TitleMenu.Page.Multiplayer&&j.status!="","no host to join");
+            h.seed=206;h.Open(false,Pair.TestPort);h.Frame(focus,dt);
+            Verify(h.s==null&&h.menu.page==TitleMenu.Page.Lobby,"host waits in the lobby");
+            j.Open(true,Pair.TestPort);Exchange();
+            Verify(h.link.Connected&&h.noticeTime>0&&h.notice.Contains("joined")&&j.HostSeed==206&&h.s==null&&j.s==null,"partner joins the lobby");
+            Type(h,"777");Type(j,"123");Exchange();Verify(h.seed==777&&j.HostSeed==777,"host sets the seed for both");
+            Down(j,2);Click(j,TitleMenu.Act.Back);Exchange(5);
+            Verify(j.link==null&&!h.link.Connected&&h.notice.Contains("left")&&h.menu.page==TitleMenu.Page.Lobby,"partner leaves the lobby");
+            j.Open(true,Pair.TestPort);Exchange();
+            h.Frame(esc,dt);j.Frame(focus,dt);System.Threading.Thread.Sleep(5);j.Frame(focus,dt);
+            Verify(h.link==null&&j.link==null&&j.status!="","closing the lobby tells the guest");
+            h.Open(false,Pair.TestPort);j.Open(true,Pair.TestPort);Exchange();
+            Click(h,TitleMenu.Act.Begin);Exchange();
+            Verify(h.s.count==2&&j.s!=null&&j.s.g.seed==777&&h.Opening&&j.Opening,"start brings both to the opening");
+            j.LeaveLobby();Exchange(5);Verify(h.s.count==1&&h.notice.Contains("left"),"partner leaves the night");
+            j.Open(true,Pair.TestPort);Exchange();Verify(h.s.count==2&&j.s!=null&&h.notice.Contains("joined"),"partner joins a running night");
+        }
+        Console.WriteLine("PASS title menu by key and mouse, solo, lobby join, leave, close, start and notices");
+    }
     static void Session(){
         const float dt=1f/60;
         Keys focus=new Keys{focus=true};
@@ -849,8 +896,12 @@ static class Checks
             void Press(ushort b,bool focus=true){
                 buttons=b;game.Frame(new Keys{focus=focus},1f/60);
             }
-            Press(8);Press(1);
-            Verify(game.seed==201&&game.pad.active,"pad seed entry on slot 3");
+            Press(4096);Press(0);
+            Verify(game.menu.page==TitleMenu.Page.Solo&&game.pad.active,"pad menu on slot 3");
+            Press(2);Press(8);Press(4);Press(1);Press(0);Press(1);Press(4096);
+            Verify(game.seed==40&&!game.menu.editing,"pad seed digits");
+            Press(8192);Verify(game.menu.page==TitleMenu.Page.Main&&game.menu.focus==0,"B backs out");
+            game.seed=201;
             using(var other=new Play{pad=new Pad(ReadPad)}){
                 other.Frame(new Keys{focus=true},1f/60);
                 Verify(!other.pad.active,"single owner per controller");
@@ -886,6 +937,6 @@ static class Checks
             Press(32);Press(4096);Verify(game.quit,"pad quit");
         }
         Console.WriteLine("PASS synthetic XInput, slot ownership, menus, research, reconnect and replay");
-        Combat();Toadstools();CooperativeCombat();Session();Films();Pressure(205);Pressure(206);
+        Combat();Toadstools();CooperativeCombat();Menus();Session();Films();Pressure(205);Pressure(206);
     }
 }

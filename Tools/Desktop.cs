@@ -40,7 +40,7 @@ partial class Desktop : View
     static int Held(int code)=>IsKeyDown(code)!=0?1:0;
     static Keys Read(float scale,float ox,float oy){
         Mouse d=GetMouseDelta(),m=GetMousePosition();int ch=GetCharPressed();
-        return new Keys{controller=Key('P'),host=Key('H'),join=Key('J'),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U')||Key(257),
+        return new Keys{controller=Key('P'),confirm=Key(257)||Key(335)||Key(32),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U')||Key(257),
             techMove=Key(262)?6:Key(263)?-6:(Key(264)?1:0)-(Key(265)?1:0),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,roll=Key('N'),
             back=Key(259),digit=ch>=48 && ch<=57?ch-47:0,
             focus=IsWindowFocused()!=0,click=IsMouseButtonPressed(0)!=0,dx=d.x*.15f,dy=-d.y*.15f,
@@ -207,7 +207,28 @@ partial class Desktop : View
         }
         view.Release();CloseWindow();
     }
+    // Every title page, then both sides of a lobby and the notices a partner causes.
+    static void ReviewMenu(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Menu review");
+        var view=new Desktop();var still=new Keys{focus=true};
+        int port=int.Parse(Environment.GetEnvironmentVariable("MOON_TEST_PORT")??"27963");
+        using(var game=new Play{seed=205})using(var guest=new Play()){
+            void Shot(int n,Play app){for(float end=view.clock+.6f;view.clock<end;)view.Draw(app);view.Draw(app,n);}
+            void Run(int frames){for(int i=0;i<frames;i++){game.Frame(still,1f/60);guest.Frame(still,1f/60);System.Threading.Thread.Sleep(2);}}
+            Shot(300,game);
+            game.menu.Open(TitleMenu.Page.Solo,1);game.menu.editing=true;game.menu.cursor=3;Shot(301,game);
+            game.menu.Open(TitleMenu.Page.Multiplayer);Shot(302,game);
+            game.menu.Open(TitleMenu.Page.Settings);Shot(303,game);game.menu.Open(TitleMenu.Page.Quit);Shot(304,game);
+            game.Open(false,port);Shot(305,game);
+            guest.Open(true,port);Run(20);Shot(306,game);Shot(307,guest);
+            guest.LeaveLobby();Run(20);Shot(308,game);
+            game.Begin();Run(20);guest.Open(true,port);Run(20);Shot(309,game);
+            guest.LeaveLobby();Run(20);Shot(310,game);
+        }
+        view.Release();CloseWindow();
+    }
     static void Main(string[] args){
+        if(Array.IndexOf(args,"--menu")>=0){ReviewMenu();return;}
         if(Array.IndexOf(args,"--fire")>=0){ReviewFire();return;}
         if(Array.IndexOf(args,"--house")>=0){ReviewHouse();return;}
         if(Array.IndexOf(args,"--research")>=0){ReviewResearch();return;}

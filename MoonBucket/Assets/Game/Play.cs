@@ -6,7 +6,7 @@ namespace Pond
     {
         public Orders controls;
         public float dx,dy,mouseX,mouseY;
-        public bool host,join,roll,replay,menu,help,back,focus,click,controller,techPage,techBuy;
+        public bool confirm,roll,replay,menu,help,back,focus,click,controller,techPage,techBuy;
         public int techMove,padEdge;
         public int digit;
     }
@@ -18,8 +18,15 @@ namespace Pond
         public Link link;
         public int me,seed=new Random().Next(1000,99999);
         public string status="";
-        public bool pause,help,toggleSound,toggleMusic,quit,confirmQuit;
-        public int seedDigit;
+        public bool pause,help,toggleSound,toggleMusic,quit;
+        public readonly TitleMenu menu=new TitleMenu();
+        public bool solo;                      // No port is open, so nobody can join.
+        public bool Paired=>link==null || me==1 || link.Connected;   // Who stands by the bucket on the title.
+        public string notice="";               // A partner came or went.
+        public int noticeColor;
+        public float noticeTime;
+        float beat;
+        public int HostSeed=>link==null?-1:link.lobbySeed;
         public bool researchPage;
         public int selectedTech,hoverTech=-1;   // Pointing previews a card. Clicking or steering selects it.
         public int ShownTech=>hoverTech>=0?hoverTech:selectedTech;
@@ -93,41 +100,52 @@ namespace Pond
         int round;
         Orders local;
         public void Dispose(){CloseSession();pad.Release();}
-        void CloseSession(){link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();}
-        public void Start(bool guest,int port=Link.Port){
+        void CloseSession(){link?.Dispose();link=null;s=null;opening=-1;ending=0;pause=help=researchPage=false;local=default;Leave();solo=false;noticeTime=0;round=0;clock=0;menu.Open(TitleMenu.Page.Main);}
+        // Host or join, then wait in the lobby. A guest leaves it when the first snapshot arrives.
+        public void Open(bool guest,int port=Link.Port){
             CloseSession();
             link=new Link();me=guest?1:0;
             try{
-                if(guest){link.Join(port);status="Waiting for a clearing...";}
-                else{link.Host(port);s=new Night(seed);eye=s.players[0].Eye;dir=V.Aim(0);status="";opening=cinematics?0:-1;}
-                pause=help=researchPage=false;round=0;clock=0;local=new Orders();
-            }catch(Exception ex){CloseSession();status=!(ex is System.Net.Sockets.SocketException)?ex.Message:guest?"No host on localhost. Start a host first.":"Port "+port+" in use. Try joining.";}
+                if(guest)link.Join(port);else link.Host(port);
+                status="";menu.Open(TitleMenu.Page.Lobby);
+            }catch(Exception ex){
+                CloseSession();menu.Open(TitleMenu.Page.Multiplayer,guest?1:0);
+                status=!(ex is System.Net.Sockets.SocketException)?ex.Message:guest?"No host on localhost. Start a host first.":"Port "+port+" in use. Try joining.";
+            }
         }
+        // Skips the lobby.
+        public void Start(bool guest,int port=Link.Port){Open(guest,port);if(!guest && link!=null)Begin();}
+        public void Solo(){CloseSession();link=new Link();me=0;solo=true;status="";Begin();}
+        public void LeaveLobby(){CloseSession();status="";}
+        public void Begin(){
+            s=new Night(seed);if(link.Connected)s.Join();
+            eye=s.players[0].Eye;dir=V.Aim(0);opening=cinematics?0:-1;
+        }
+        void Notify(string text,int color){notice=text;noticeColor=color;noticeTime=5;}
+        // The lobby's half of the connection. A joining guest hears the seed until the night starts.
+        void Wait(float dt){
+            try{
+                if(me==0 && link.Accept()){beat=0;Notify("Your partner joined",View.Mint);}
+                if(!link.Connected)return;
+                link.Pump(ref s);
+                if(me==0 && (beat-=dt)<=0){beat=.2f;link.Send(Link.Lobby(seed));}
+            }catch(Exception ex) when(Dropped(ex)){
+                if(me==1){CloseSession();menu.Open(TitleMenu.Page.Multiplayer,1);status="The host closed the lobby.";}
+                else{link.Close();Notify("Your partner left",View.Pink);}
+            }
+        }
+        static bool Dropped(Exception ex)=>ex is System.IO.IOException || ex is System.Net.Sockets.SocketException || ex is ObjectDisposedException || ex is System.IO.InvalidDataException;
         public void Frame(Keys k,float dt){
             toggleSound=toggleMusic=false;
             bool hadPad=pad.active;
             bool mapped=pad.Poll(ref k,dt);
             if(hadPad && pad.missing && s!=null)pause=true;
-            if(!mapped)confirmQuit=false;
-            if(link==null){
-                if(mapped){
-                    if(confirmQuit){
-                        if(k.controls.use)quit=true;
-                        if(k.controls.drop||k.techPage)confirmQuit=false;
-                        return;
-                    }
-                    confirmQuit=k.techPage;
-                    k.host=k.controls.use;k.join=k.controls.build;k.roll=k.controls.upgrade;
-                    if((k.padEdge&4)!=0)seedDigit=(seedDigit+9)%10;
-                    if((k.padEdge&8)!=0)seedDigit=(seedDigit+1)%10;
-                    if((k.padEdge&1)!=0)k.digit=seedDigit+1;
-                    k.back=k.controls.drop;
-                }
-                if(k.roll)seed=new Random().Next(1000,99999);
-                if(k.digit>0)seed=(seed*10+k.digit-1)%1000000;
-                if(k.back)seed/=10;
-                if(k.host || k.join)Start(k.join);
-                return;
+            noticeTime-=dt;
+            if(s==null){
+                if(link!=null)Wait(dt);
+                if(s==null)menu.Frame(this,k,mapped);
+                if(s==null)return;
+                k=new Keys{focus=k.focus};mapped=false;      // The press that began the night is spent.
             }
             if(mapped){
                 // Opening the board must not move the selection or spend stone.
@@ -211,7 +229,7 @@ namespace Pond
             int shot=s==null?0:s.players[me].shot;
             failedTime-=dt;fullPulse-=dt;bankPulse-=dt;missPulse-=dt;
             try{
-                if(me==0 && link.Accept())s.Join();
+                if(me==0 && link.Accept()){s.Join();Notify("Your partner joined",View.Mint);}
                 if(link.Connected)link.Pump(ref s);
                 if(s==null)return;
                 if(round!=s.round){
@@ -274,9 +292,9 @@ namespace Pond
                 if(s.result==1){
                     eye=new V(6,2,-8);dir=(new V(0,1.6f+12*s.rise,0)-eye).Unit;
                 }
-            }catch(Exception ex) when(ex is System.IO.IOException || ex is System.Net.Sockets.SocketException || ex is ObjectDisposedException || ex is System.IO.InvalidDataException){
+            }catch(Exception ex) when(Dropped(ex)){
                 if(me==1){CloseSession();status="Host disconnected.";}
-                else{link.Close();s.Disconnect();}
+                else{link.Close();s.Disconnect();Notify("Your partner left",View.Pink);}
             }
         }
     }
