@@ -42,13 +42,13 @@ def main():
     marks=[n for n,_ in cuts()];first,last=map(int,o.frames.split('-')) if o.frames else (0,marks[-1])
     edges=[first]+[n for n in marks if first<n<last]+[last]
     codec=['-c:v','libx265','-tag:v','hvc1','-x265-params','log-level=error'] if o.hevc else ['-c:v','libx264','-profile:v','high']
-    codec+=['-preset','veryfast' if o.draft else 'medium','-crf',str(o.crf or (20 if o.draft else 16)),'-bf','2','-g','60','-pix_fmt','yuv420p',
+    codec+=['-preset','veryfast' if o.draft else 'medium','-crf',str(o.crf or (20 if o.draft else 18)),'-bf','2','-g','60','-pix_fmt','yuv420p',
         '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-color_range','tv']
     def render(span):
         a,b=span;part=folder/f'part{a:04d}.mp4';began=time.time()
         with open(folder/f'part{a:04d}.log','w') as log:
             film=sp.Popen([game,'--trailer','--record','--frames',f'{a}-{b}','--size',size,'--samples',str(samples)],stdout=sp.PIPE,stderr=log)
-            code=sp.run(quiet+['-f','rawvideo','-pix_fmt','bgra','-s',size,'-r','60','-i','-','-vf','vflip,scale=out_color_matrix=bt709:out_range=tv',*codec,part],stdin=film.stdout).returncode
+            code=sp.run(quiet+['-f','rawvideo','-pix_fmt','bgra','-s',size,'-r','60','-i','-','-vf','vflip,scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709',*codec,part],stdin=film.stdout).returncode
             film.stdout.close()
             if film.wait() or code:raise SystemExit(f'Frames {a}-{b} failed. See {log.name}')
         print(f'  {a:4d}-{b:4d}  {(time.time()-began)/(b-a)*1000:.0f} ms a frame',flush=True)

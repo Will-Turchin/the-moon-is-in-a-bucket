@@ -134,7 +134,7 @@ partial class Desktop {
         }
         foreach(string path in Directory.GetFiles(data,"*.ogg")){
             string id=Path.GetFileNameWithoutExtension(path);
-            if(id.StartsWith("score_") || id=="forest")continue;
+            if(id.StartsWith("score_") || id=="forest" || id=="trailer")continue;
             var s=LoadSound(path);
             if(s.frames>0)clips.Add(id,new[]{s,LoadSoundAlias(s),LoadSoundAlias(s)});
         }

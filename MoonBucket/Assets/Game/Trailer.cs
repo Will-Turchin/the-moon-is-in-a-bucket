@@ -83,7 +83,7 @@ namespace Pond {
             // III. The forest wants it back.  (Frame 1800: the drop.)
             add(new March(),2);add(new Wickers(),1);add(new Descent(),3);add(new Vein(),1);add(new Hoist(),1);
             add(new Slings(),2);add(new Dive(),1);add(new Hazel(),2);
-            // IV. Hold on until morning.
+            // IV. We only meant to mend it.
             add(new Stump(),2);add(new Breach(),2);add(new Wards(),2);add(new Stand(),1);add(new Moonrise(),3);
             // Title and sting.
             add(new Title(),4.5f);add(new Sting(),2.5f);

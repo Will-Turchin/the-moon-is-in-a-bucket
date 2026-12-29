@@ -2,7 +2,7 @@ using System;
 using static System.Math;
 
 namespace Pond {
-    // Hold on until morning.
+    // We only meant to mend it.
     public abstract partial class View {
         abstract class Finale:LitTake {
             public override void Build(){

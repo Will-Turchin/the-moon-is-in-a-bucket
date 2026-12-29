@@ -139,6 +139,12 @@ Each upgrade adds a part to the item it improves, for both witches. Parts snap i
 | Turnip and ward | Deep Ward: crystal girdle and a second ring of light. Warden's Vessel: silver cage and a third ring. |
 | Bag | Deep Satchel: a leather satchel that fills with gems. |
 
+## Trailer
+
+The 80-second trailer runs live in the game's own engine, scored and cut to the beat. Run `TRAILER.cmd` to play it. **Space** pauses, **left and right arrows** jump between shots, **F** toggles the window and **Esc** leaves.
+
+`TRAILER.cmd record` prints the 3840x2160, 60 fps master with sound to `trailer/trailer.mp4`, and `TRAILER.cmd draft` prints a small quick copy. Recording needs Python with `imageio-ffmpeg`. Every frame is a function of its number, so slow machines print the same film. See [Art/Trailer.md](Art/Trailer.md) for the direction and shot list.
+
 ## Art and sound
 
 Eight original instrumental pieces follow the night. The title waltz gives way to a plucked preparation theme. Each knock has its own score, and the first only subsides when the lane is clear after 2:33. The first stump brings in the finale. Moonrise plays once over either ending, leaving the night ambience behind.
