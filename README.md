@@ -31,6 +31,15 @@ Both players need the same version. The host's PC may ask to allow the game thro
 
 The host runs the night. The guest's own movement is predicted and everything else is smoothed, so walking and aiming stay steady on a slow line. The guest's shots, building and lift calls still take one round trip to show. The network code sits behind two small interfaces in [Wire.cs](MoonBucket/Assets/Game/Wire.cs), so another transport can be added beside TCP.
 
+## Package the Windows download
+
+Run `Package.cmd` from the repository root. It rebuilds the player, stops if a file is missing, empty or out of date, runs the packed copy, then replaces [MoonBucket-Windows.zip](MoonBucket-Windows.zip). A failure leaves the old zip in place.
+
+- **Version** - Change it in [Tools/Launcher.cs](Tools/Launcher.cs) and `bundleVersion` in the Unity project settings. Packaging stops if they differ.
+- **Icon** - After changing [assets/icon.svg](assets/icon.svg), run `powershell -ExecutionPolicy Bypass -File Tools\MakeIcon.ps1`. It needs Microsoft Edge.
+- **Crash log** - The player saves crashes to `%LOCALAPPDATA%\MoonBucket\crash.log` and shows the player where.
+- **Signing** - The executable is not signed, so Windows SmartScreen may warn people who download it.
+
 ## Controls
 
 | Action | Mouse and keyboard | XInput gamepad |

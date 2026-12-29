@@ -270,6 +270,17 @@ partial class Desktop : View
         System.IO.Directory.Delete(folder,true);
         view.Release();CloseWindow();
     }
+    [DllImport(Lib,CallingConvention=CC)] static extern IntPtr GetWindowHandle();
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern IntPtr GetModuleHandleW(string name);
+    [DllImport("user32.dll")] static extern IntPtr LoadImageW(IntPtr module,IntPtr name,uint type,int w,int h,uint flags);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageW(IntPtr window,uint message,IntPtr which,IntPtr value);
+    // raylib gives its window a blank icon. Use the one built into the executable.
+    static void WindowIcon(){
+        for(int big=0;big<2;big++){
+            IntPtr icon=LoadImageW(GetModuleHandleW(null),(IntPtr)32512,1,big==1?48:20,big==1?48:20,0);
+            if(icon!=IntPtr.Zero)SendMessageW(GetWindowHandle(),0x80,(IntPtr)big,icon);
+        }
+    }
     static void Main(string[] args){
         if(Array.IndexOf(args,"--saves")>=0){ReviewSaves();return;}
         if(Array.IndexOf(args,"--menu")>=0){ReviewMenu();return;}
@@ -280,7 +291,7 @@ partial class Desktop : View
         bool review=Array.IndexOf(args,"--review")>=0;
         bool smoke=review||Array.IndexOf(args,"--smoke")>=0;
         SetConfigFlags(4u|0x40u|0x100u|(smoke?0x80u:0));
-        InitWindow(1280,800,"The Moon Is In A Bucket");
+        InitWindow(1280,800,"The Moon Is In A Bucket");WindowIcon();
         SetTargetFPS(60);SetExitKey(0);
         using(var game=new Play{settings=smoke?new Settings():Settings.Load()}){
             Desktop view=new Desktop(!smoke||Array.IndexOf(args,"--audio")>=0);bool locked=false,full=false;
