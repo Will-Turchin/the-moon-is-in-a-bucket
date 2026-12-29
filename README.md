@@ -25,7 +25,7 @@ When a second player joins, a second sling appears across from the first. Either
 - **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
 - **Host** — Choose **Multiplayer**, then **Host a game**. The lobby shows the seed, the address to share and who is there. Press **Start the night** when your partner has joined, or start alone and let them join later. A notice appears whenever a partner joins or leaves.
 - **Join** — Choose **Multiplayer**, then **Join a game**, type the host's address and choose **Join**. Ctrl+V pastes. Add `:port` only if the host uses a port other than 27961.
-- **Two windows on one PC** — Leave the address empty. Each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host.
+- **Two windows on one PC** — Leave the address empty. In co-op, each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host.
 
 Both players need the same version. The host's PC may ask to allow the game through Windows Firewall the first time. Allow it, or nobody else can connect. Playing over the internet needs TCP port 27961 forwarded to the host's PC, or a shared VPN. The connection is not encrypted.
 
@@ -54,9 +54,16 @@ In the menu, the D-pad or left stick moves, **A** selects, **B** goes back, **Y*
 
 Press **D-pad down** during play for controls and options. **A** resumes, **B** returns to the title and **Y** starts a new seed for the host. After a win or loss, the host can also press **A** to replay the same seed. **B** closes the map or research board.
 
-Press **P** to assign the first free controller or release the current one. After releasing with **P**, press it again to enable the controller. A click or WASD switches back to mouse and keyboard. If the controller disconnects, reconnect and press **A** to resume. The night continues while controls are suspended.
+Press **P** to assign the first free controller or release the current one. After releasing with **P**, press it again to enable the controller. A click or WASD switches back to mouse and keyboard. If the controller disconnects, reconnect and press **A** to resume. Losing the controller pauses you like **Esc** does.
 
-**N** starts a fresh seed for both players. Only the host can restart. **Esc** frees the mouse. Click to return or press Esc again to leave. Time keeps running.
+**N** starts a fresh seed for both players. Only the host can restart. **Esc** frees the mouse. Click to return, or press Esc again to leave.
+
+### Pausing
+
+- **Alone**, the night freezes when you press Esc, lose your controller, or the window loses focus. It stays frozen until you click (or press **A**). A background controller does nothing until you return to the window.
+- **With a partner**, the night never freezes. Pausing only suspends your own controls, and the pause panel says so. Your partner may be mid-fight, and with two windows on one PC one of them is always unfocused. A partner who joins while the host is paused sets the night running again. If they leave, a paused host's night freezes again.
+- The map and research board do not pause.
+- Leaving for the menu or closing the window during a night asks first: **Enter** (gamepad **A**) leaves, **Esc** (gamepad **B**) stays. The opening counts as part of the night. Finished nights and the title screen close at once.
 
 ## Measure a wave
 

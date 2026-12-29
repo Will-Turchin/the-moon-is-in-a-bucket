@@ -6,7 +6,7 @@ namespace Pond
     {
         public Orders controls;
         public float dx,dy,mouseX,mouseY;
-        public bool confirm,roll,replay,menu,help,back,focus,click,controller,techPage,techBuy;
+        public bool confirm,roll,replay,menu,help,back,focus,click,controller,techPage,techBuy,close,accept;
         public int techMove,padEdge;
         public int digit;
         public char typed;public string paste;     // For the address page.
@@ -123,10 +123,11 @@ namespace Pond
         }
         public void Frame(Keys k,float dt){
             toggleSound=toggleMusic=false;
-            bool hadPad=pad.active;
+            bool hadPad=pad.active;Keys window=k;
             if(entering && !pad.active)k.controller=false;     // P may be part of a computer's name.
             bool mapped=pad.Poll(ref k,dt);
             if(hadPad && pad.missing && s!=null)pause=true;
+            if(Interrupt(ref k,window,ref mapped))return;
             noticeTime-=dt;
             if(s==null){
                 if(link!=null)Wait(dt);
@@ -183,7 +184,8 @@ namespace Pond
             }
             if(k.menu && help && !pause){help=researchPage=false;k.menu=false;}
             if(k.menu){
-                if(pause || s==null || s.result!=0){CloseSession();status="";return;}
+                if(!AtStake){CloseSession();status="";return;}
+                if(pause)leaving=Exit.Menu;
                 pause=true;
             }else if(k.click && k.focus && pause){pause=false;k.controls.attack=k.click=false;}
             if(!k.focus)pause=true;
@@ -228,7 +230,7 @@ namespace Pond
                     opening=cinematics && s.time<.05f && s.result==0?0:-1;ending=0;
                 }
                 if(Freed)ending+=Math.Min(.1f,dt);
-                if(Opening){
+                if(Opening && !Frozen){
                     opening+=Math.Min(.1f,dt);
                     // Either witch may skip for both. The host's clock ends the guest's film.
                     if(skip || opening>=OpeningLength || (me==0?link.remote.jump:s.time>0)){
@@ -252,7 +254,7 @@ namespace Pond
                     if(c.research==0)c.research=local.research;
                     c.jump|=local.jump;c.use|=local.use;c.drop|=local.drop;c.upgrade|=local.upgrade;c.build|=local.build;
                     local=c;
-                    clock+=Math.Min(.12f,dt);
+                    if(!Frozen)clock+=Math.Min(.12f,dt);
                     const float step=1f/60;
                     bool changed=false;
                     while(clock>=step){

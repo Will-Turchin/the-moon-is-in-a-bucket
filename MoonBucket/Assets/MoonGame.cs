@@ -8,7 +8,7 @@ public sealed class MoonGame : MonoBehaviour
     readonly Play session=new Play{cinematics=true,smooth=true};
     UnityView view;
     Camera eyes;
-    bool locked;
+    bool locked,closing;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Begin(){
@@ -20,7 +20,10 @@ public sealed class MoonGame : MonoBehaviour
         eyes.clearFlags=CameraClearFlags.SolidColor;eyes.fieldOfView=65;
         gameObject.AddComponent<AudioListener>();
         view=new UnityView(eyes,gameObject);
+        Application.wantsToQuit+=MayQuit;
     }
+    // Closing the window goes through the session, which asks first if a night would be lost.
+    bool MayQuit(){if(session.quit)return true;closing=true;return false;}
     static bool Down(KeyCode key)=>Input.GetKeyDown(key);
     static int Held(KeyCode key)=>Input.GetKey(key)?1:0;
     void Update(){
@@ -30,7 +33,7 @@ public sealed class MoonGame : MonoBehaviour
         int digit=0;
         char typed='\0';
         foreach(char c in Input.inputString){typed=c;if(c>='0' && c<='9')digit=c-'0'+1;}
-        var k=new Keys{controller=Down(KeyCode.P),confirm=Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)||Down(KeyCode.Space),menu=Down(KeyCode.Escape),
+        var k=new Keys{close=closing,accept=Down(KeyCode.Return),controller=Down(KeyCode.P),confirm=Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)||Down(KeyCode.Space),menu=Down(KeyCode.Escape),
             roll=Down(KeyCode.N),back=Down(KeyCode.Backspace),digit=digit,typed=typed,
             paste=(Held(KeyCode.LeftControl)|Held(KeyCode.RightControl))==1 && Down(KeyCode.V)?GUIUtility.systemCopyBuffer:null,
             focus=Application.isFocused,click=Input.GetMouseButtonDown(0),mouseX=(mouse.x-uiX)/uiScale,mouseY=(Screen.height-mouse.y-uiY)/uiScale,
@@ -40,6 +43,7 @@ public sealed class MoonGame : MonoBehaviour
             controls=new Orders{x=Held(KeyCode.D)-Held(KeyCode.A),z=Held(KeyCode.W)-Held(KeyCode.S),
                 attack=Input.GetMouseButton(0),jump=Down(KeyCode.Space),use=Down(KeyCode.E),
                 build=Down(KeyCode.B),upgrade=Down(KeyCode.U),drop=Down(KeyCode.Q),crank=Input.GetKey(KeyCode.F)}};
+        closing=false;
         session.Frame(k,Time.unscaledDeltaTime);
         if(locked!=session.CaptureMouse || (locked && Cursor.lockState!=CursorLockMode.Locked)){
             locked=session.CaptureMouse;Cursor.visible=!locked;Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
@@ -61,7 +65,7 @@ public sealed class MoonGame : MonoBehaviour
         view.hudHeight=Screen.height/scale;view.Hud(session);GUI.matrix=old;
     }
     void OnDestroy(){
-        session.Dispose();view?.Release();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+        Application.wantsToQuit-=MayQuit;session.Dispose();view?.Release();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
     }
 }
 

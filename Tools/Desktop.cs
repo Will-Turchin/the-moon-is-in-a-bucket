@@ -41,7 +41,7 @@ partial class Desktop : View
     static int Held(int code)=>IsKeyDown(code)!=0?1:0;
     static Keys Read(float scale,float ox,float oy){
         Mouse d=GetMouseDelta(),m=GetMousePosition();int ch=GetCharPressed();
-        return new Keys{controller=Key('P'),confirm=Key(257)||Key(335)||Key(32),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U')||Key(257),
+        return new Keys{close=WindowShouldClose()!=0,accept=Key(257)||Key(335),controller=Key('P'),confirm=Key(257)||Key(335)||Key(32),menu=Key(256),help=Key(258),techPage=Key('T'),techBuy=Key('U')||Key(257),
             techMove=Key(262)?6:Key(263)?-6:(Key(264)?1:0)-(Key(265)?1:0),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,roll=Key('N'),
             back=Key(259),typed=(char)ch,paste=Held(341)+Held(345)>0 && Key('V')?Marshal.PtrToStringAnsi(GetClipboardText()):null,digit=ch>=48 && ch<=57?ch-47:0,
             focus=IsWindowFocused()!=0,click=IsMouseButtonPressed(0)!=0,dx=d.x*.15f,dy=-d.y*.15f,
@@ -235,7 +235,7 @@ partial class Desktop : View
         if(Array.IndexOf(args,"--research")>=0){ReviewResearch();return;}
         bool review=Array.IndexOf(args,"--review")>=0;
         bool smoke=review||Array.IndexOf(args,"--smoke")>=0;
-        SetConfigFlags(4u|0x40u|(smoke?0x80u:0));
+        SetConfigFlags(4u|0x40u|0x100u|(smoke?0x80u:0));
         InitWindow(1280,800,"The Moon Is In A Bucket");
         SetTargetFPS(60);SetExitKey(0);
         using(var game=new Play()){
@@ -243,7 +243,7 @@ partial class Desktop : View
             if(review)game.seed=205;
             game.cinematics=true;game.smooth=true;
             int n=0;
-            while(!game.quit&&WindowShouldClose()==0){
+            while(!game.quit){
                 // Exercise both audio backends' shared state changes without
                 // taking the host port from a running game.
                 if(!smoke)game.Frame(Read(view.scale,view.ox,view.oy),GetFrameTime());

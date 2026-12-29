@@ -620,7 +620,7 @@ static class Checks
             h.Frame(new Keys{focus=true,back=true},dt);Verify(h.seed==471,"backspace");
             h.Frame(enter,dt);
             Verify(h.s!=null&&h.solo&&h.s.g.seed==471&&h.Opening&&h.Address==""&&!h.link.Connected,"solo night opens no port");
-            h.Frame(focus,dt);h.pause=true;h.Frame(esc,dt);Verify(h.link==null&&!h.solo&&h.menu.page==TitleMenu.Page.Main,"back to title");
+            h.Frame(focus,dt);h.pause=true;h.Frame(esc,dt);h.Frame(new Keys{focus=true,accept=true},dt);Verify(h.link==null&&!h.solo&&h.menu.page==TitleMenu.Page.Main,"back to title");
 
             void Host()=>h.HostAt(()=>new TcpGate(Pair.TestPort,false));
             j.Start(true,Pair.TestPort);for(int i=0;i<600&&j.link!=null;i++){j.Frame(focus,dt);System.Threading.Thread.Sleep(10);}
@@ -728,6 +728,63 @@ static class Checks
             Verify(m.p.y<Moon.Rim+.08f && m.p.Flat.Len+m.size<Moon.Inner(1) && m.size==Moon.Radius,"skip leaves the moon in the bucket");
         }
         Console.WriteLine("PASS film length, held night, skips, paired films, late join and moon hand-off");
+    }
+
+    // A solo night holds still while paused or unfocused. A shared one never does. Leaving asks first.
+    static void Pausing(){
+        const float dt=1f/60;
+        Keys focus=new Keys{focus=true},esc=new Keys{focus=true,menu=true},enter=new Keys{focus=true,accept=true},
+            close=new Keys{focus=true,close=true};
+        Keys Click(float x,float y)=>new Keys{focus=true,click=true,mouseX=x,mouseY=y};
+        using(var h=new Play{seed=205})
+        using(var j=new Play()){
+            void Run(Keys k,int n){for(int i=0;i<n;i++)h.Frame(k,dt);}
+            void Both(Keys a,Keys b,int n){for(int i=0;i<n;i++){h.Frame(a,dt);j.Frame(b,dt);System.Threading.Thread.Sleep(1);}}
+            h.Start(false,Pair.TestPort);
+            Run(focus,60*52);
+            Verify(h.s.foes.Count>0,"spirits are walking");
+            byte[] held=Link.State(h.s);
+            void Still(string why){
+                byte[] now=Link.State(h.s);bool same=now.Length==held.Length;
+                for(int i=0;same && i<now.Length;i++)same=now[i]==held[i];
+                Verify(same,why);
+            }
+            Run(new Keys(),1200);Verify(h.Frozen,"unfocused solo pauses");Still("unfocused solo night holds still");
+            Run(focus,1200);Verify(h.Frozen,"focus alone does not resume");Still("still held after refocusing");
+            float t=h.s.time;Run(Click(576,313),1);Run(focus,10);
+            Verify(!h.pause && h.s.time>t && h.s.time<t+.3f,"click resumes with no time to catch up");
+            Run(esc,1);held=Link.State(h.s);Run(focus,1200);Still("Esc holds a solo night still");
+            Run(esc,1);Verify(h.s!=null && h.leaving==Play.Exit.Menu,"menu asks first");
+            Run(focus,600);Still("night waits for the answer");
+            Run(Click(576,313),1);Verify(h.leaving==Play.Exit.Menu && h.pause,"stray click answers nothing");
+            Run(esc,1);Verify(h.leaving==Play.Exit.None && h.pause && h.s!=null,"Esc stays");
+            Run(close,1);Verify(!h.quit && h.leaving==Play.Exit.Desktop,"closing the window asks first");
+            Run(Click(Play.StayX+9,Play.AnswerY+9),1);Verify(!h.quit && h.pause && h.leaving==Play.Exit.None,"Stay button");
+            Run(Click(576,313),1);Run(close,1);Verify(h.Frozen && !h.quit,"closing mid-fight freezes and asks");
+            Run(new Keys{accept=true},1);Verify(!h.quit && h.leaving==Play.Exit.Desktop,"unfocused Enter ignored");
+            Run(enter,1);Verify(h.quit,"Enter quits");h.quit=false;
+            Run(esc,1);
+            // A partner joining a paused host starts the night again. Neither can freeze it after that.
+            j.Start(true,Pair.TestPort);Both(focus,focus,20);
+            Verify(h.s.count==2 && h.pause && !h.Frozen,"shared night is not frozen");
+            t=h.s.time;Both(new Keys(),new Keys(),30);Verify(h.s.time>t+.4f,"shared night runs while both are paused");
+            Both(focus,esc,1);Verify(j.leaving==Play.Exit.Menu && j.s!=null,"guest is asked too");
+            t=j.s.time;Both(focus,focus,20);Verify(j.s.time>t && j.leaving==Play.Exit.Menu,"shared night runs during the question");
+            Both(focus,Click(Play.LeaveX+9,Play.AnswerY+9),1);Verify(j.link==null && !j.quit,"Leave button");
+            for(int i=0;i<60 && h.s.count!=1;i++)Both(focus,focus,1);
+            Verify(h.Frozen,"host left alone and paused is held again");
+            Run(esc,1);h.s.result=-1;Run(focus,1);Verify(h.leaving==Play.Exit.None,"question ends with the night");
+            Run(esc,1);Verify(h.link==null,"a finished night leaves at once");
+            Run(close,1);Verify(h.quit,"title closes at once");
+        }
+        using(var h=new Play{cinematics=true,seed=205}){
+            h.Start(false,Pair.TestPort);
+            for(int i=0;i<60;i++)h.Frame(focus,dt);
+            float at=h.opening;for(int i=0;i<900;i++)h.Frame(new Keys(),dt);
+            Verify(h.Opening && h.opening==at && h.s.time==0,"opening waits too");
+            h.Frame(Click(576,313),dt);h.Frame(focus,dt);Verify(h.Opening && h.opening>at && !h.pause,"opening resumes");
+        }
+        Console.WriteLine("PASS solo freeze, shared night, focus loss and leave confirmation");
     }
 
     // A controlled pressure comparison. Same aim and fire interval in both knocks.
@@ -908,8 +965,12 @@ static class Checks
                 Verify(!other.pad.active,"single owner per controller");
             }
             game.Start(false,Pair.TestPort);
-            Press(0);Press(16,false);
+            game.s.count=2;Press(0);Press(16,false);
             Verify(game.help&&!game.pause,"background pad map");
+            game.s.count=1;Press(0,false);
+            Verify(game.Frozen&&!game.help,"solo pad night freezes in the background");
+            Press(4096,false);Verify(game.Frozen,"background pad cannot resume a solo night");
+            Press(0);Press(4096);Press(0);Press(16);Verify(!game.pause&&game.help,"pad resumes in front");
             Press(8192);Press(1);
             Verify(game.researchPage&&game.selectedTech==0,"D-pad up opens without moving");
             Press(0);Press(1);
@@ -933,11 +994,14 @@ static class Checks
             Verify(!game.pause&&game.pad.active,"reconnect");
             game.s.result=-1;Press(0);Press(4096);
             Verify(game.s.result==0&&game.s.g.seed==201,"pad replay");
-            Press(2);Press(8192);
+            Press(2);Press(8192);Press(0);
+            Verify(game.s!=null&&game.leaving==Play.Exit.Menu,"pad menu asks first");
+            Press(8192);Verify(game.pause&&game.leaving==Play.Exit.None,"pad stays");
+            Press(0);Press(8192);Press(4096);Press(0);
             Verify(game.link==null&&game.pad.active,"return to title");
             Press(32);Press(4096);Verify(game.quit,"pad quit");
         }
         Console.WriteLine("PASS synthetic XInput, slot ownership, menus, research, reconnect and replay");
-        Combat();Toadstools();CooperativeCombat();Menus();Session();Films();Pressure(205);Pressure(206);
+        Combat();Toadstools();CooperativeCombat();Menus();Session();Films();Pausing();Pressure(205);Pressure(206);
     }
 }
