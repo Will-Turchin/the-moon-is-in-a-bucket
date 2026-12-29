@@ -619,26 +619,27 @@ static class Checks
             Click(h,TitleMenu.Act.Solo);Type(h,"4711");Verify(h.seed==4711,"typed seed replaces the old one");
             h.Frame(new Keys{focus=true,back=true},dt);Verify(h.seed==471,"backspace");
             h.Frame(enter,dt);
-            Verify(h.s!=null&&h.solo&&h.s.g.seed==471&&h.Opening&&h.link.server==null,"solo night opens no port");
+            Verify(h.s!=null&&h.solo&&h.s.g.seed==471&&h.Opening&&h.Address==""&&!h.link.Connected,"solo night opens no port");
             h.Frame(focus,dt);h.pause=true;h.Frame(esc,dt);Verify(h.link==null&&!h.solo&&h.menu.page==TitleMenu.Page.Main,"back to title");
 
-            j.Open(true,Pair.TestPort);
-            Verify(j.link==null&&j.menu.page==TitleMenu.Page.Multiplayer&&j.status!="","no host to join");
-            h.seed=206;h.Open(false,Pair.TestPort);h.Frame(focus,dt);
+            void Host()=>h.HostAt(()=>new TcpGate(Pair.TestPort,false));
+            j.Start(true,Pair.TestPort);for(int i=0;i<600&&j.link!=null;i++){j.Frame(focus,dt);System.Threading.Thread.Sleep(10);}
+            Verify(j.link==null&&j.menu.page==TitleMenu.Page.Join&&j.status!="","no host to join");
+            h.seed=206;Host();h.Frame(focus,dt);
             Verify(h.s==null&&h.menu.page==TitleMenu.Page.Lobby,"host waits in the lobby");
-            j.Open(true,Pair.TestPort);Exchange();
+            j.Start(true,Pair.TestPort);Exchange();
             Verify(h.link.Connected&&h.noticeTime>0&&h.notice.Contains("joined")&&j.HostSeed==206&&h.s==null&&j.s==null,"partner joins the lobby");
             Type(h,"777");Type(j,"123");Exchange();Verify(h.seed==777&&j.HostSeed==777,"host sets the seed for both");
             Down(j,2);Click(j,TitleMenu.Act.Back);Exchange(5);
             Verify(j.link==null&&!h.link.Connected&&h.notice.Contains("left")&&h.menu.page==TitleMenu.Page.Lobby,"partner leaves the lobby");
-            j.Open(true,Pair.TestPort);Exchange();
+            j.Start(true,Pair.TestPort);Exchange();
             h.Frame(esc,dt);j.Frame(focus,dt);System.Threading.Thread.Sleep(5);j.Frame(focus,dt);
             Verify(h.link==null&&j.link==null&&j.status!="","closing the lobby tells the guest");
-            h.Open(false,Pair.TestPort);j.Open(true,Pair.TestPort);Exchange();
+            Host();j.Start(true,Pair.TestPort);Exchange();
             Click(h,TitleMenu.Act.Begin);Exchange();
             Verify(h.s.count==2&&j.s!=null&&j.s.g.seed==777&&h.Opening&&j.Opening,"start brings both to the opening");
             j.LeaveLobby();Exchange(5);Verify(h.s.count==1&&h.notice.Contains("left"),"partner leaves the night");
-            j.Open(true,Pair.TestPort);Exchange();Verify(h.s.count==2&&j.s!=null&&h.notice.Contains("joined"),"partner joins a running night");
+            j.Start(true,Pair.TestPort);Exchange();Verify(h.s.count==2&&j.s!=null&&h.notice.Contains("joined"),"partner joins a running night");
         }
         Console.WriteLine("PASS title menu by key and mouse, solo, lobby join, leave, close, start and notices");
     }

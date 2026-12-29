@@ -136,7 +136,8 @@ class Pair
         while(true)yield return Zap();
     }
     void Observe(){
-        byte[] bytes=Link.State(S);
+        byte[] bytes=Link.State(S);int whole=bytes.Length+2;      // The length opens each trace.
+        trace=unchecked((((trace^(byte)whole)*16777619)^(byte)(whole>>8))*16777619);
         foreach(byte b in bytes)trace=unchecked((trace^b)*16777619);
         ticks++;
         foreach(var f in S.foes)if(f.summoned && seen.Add(f.id))summons++;
@@ -181,13 +182,14 @@ class Pair
         game.Start(guest,TestPort);
         // A cold GPU and the model library can take longer to initialize on the host.
         var connecting=Stopwatch.StartNew();
-        while(guest && game.link==null && connecting.ElapsedMilliseconds<8000){
-            Thread.Sleep(75);game.Start(true,TestPort);
+        while(guest && game.link?.Connected!=true && connecting.ElapsedMilliseconds<8000){
+            try{game.link?.Pump(ref game.s);}catch(LinkException){Thread.Sleep(75);game.Start(true,TestPort);}
+            Thread.Sleep(1);
         }
         Check(game.link!=null,"connection "+game.status);
         if(!guest){
             var sw=Stopwatch.StartNew();
-            while(!game.link.server.Pending()){Check(sw.ElapsedMilliseconds<10000,"no guest");Thread.Sleep(3);}
+            while(!game.link.Arrived){game.link.Answer();Check(sw.ElapsedMilliseconds<10000,"no guest");Thread.Sleep(3);}
         }
         var bot=(guest?Miner():Defender()).GetEnumerator();
         int end=0;
@@ -256,11 +258,13 @@ class Pair
                 Console.WriteLine("PASS 10000 generated layouts");
                 Checks.Run();
                 if(args.Length==0){
+                    LinkChecks.Run();
                     TestPair(205,"help");TestPair(206,"solo");TestPair(206,"loss");
                     Console.WriteLine("PASS all paired traces matched");
                 }
                 return;
             }
+            if(args[0]=="link"){LinkChecks.Run();return;}
             if(args[0]=="pair"){TestPair(int.Parse(args[1]),args[2]);return;}
             var pair=new Pair();
             using(pair.game)pair.Run(int.Parse(args[1]),args[0]=="guest",args[2]=="help",args[2]=="loss");

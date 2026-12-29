@@ -8,8 +8,8 @@ namespace Pond
     // selection. Play owns the session, so each row only asks it to host, join, begin or close.
     public sealed class TitleMenu
     {
-        public enum Page { Main, Solo, Multiplayer, Lobby, Settings, Quit }
-        public enum Act { Solo, Multiplayer, Settings, Quit, Host, Join, Begin, Seed, Random, Back, Exit }
+        public enum Page { Main, Solo, Multiplayer, Join, Lobby, Settings, Quit }
+        public enum Act { Solo, Multiplayer, Settings, Quit, Host, Join, Connect, Begin, Seed, Random, Back, Exit }
         public struct Item { public Act act; public string label; }
         public const float X=69,Top=404,Width=366;
         public const int Digits=6,Seeds=1000000;
@@ -32,6 +32,8 @@ namespace Pond
                     Add(Act.Begin,"Begin the night");Add(Act.Seed,"Seed   ");Add(Act.Random,"Random seed");Add(Act.Back,"Back");break;
                 case Page.Multiplayer:
                     Add(Act.Host,"Host a game");Add(Act.Join,"Join a game");Add(Act.Back,"Back");break;
+                case Page.Join:
+                    Add(Act.Connect,"Join");Add(Act.Back,"Back");break;
                 case Page.Lobby:
                     if(app.me==0){Add(Act.Begin,"Start the night");Add(Act.Seed,"Seed   ");Add(Act.Random,"Random seed");}
                     Add(Act.Back,app.me==0?"Close lobby":"Leave lobby");break;
@@ -50,7 +52,24 @@ namespace Pond
         }
         bool OwnsSeed(Play app)=>page==Page.Solo || (page==Page.Lobby && app.me==0);
 
+        // Letters go to the address, so only the arrows and the mouse move here.
+        void Address(Play app,Keys k,bool mapped){
+            bool empty=app.address=="";
+            app.TypeAddress(k,mapped);
+            var rows=Items(app);
+            bool pointed=k.mouseX!=lastX || k.mouseY!=lastY;
+            lastX=k.mouseX;lastY=k.mouseY;
+            int hit=mapped?-1:HitTest(k.mouseX,k.mouseY,rows.Count);
+            if(hit>=0 && (pointed || k.click))focus=hit;
+            if(!mapped && Abs(k.techMove)==1)focus=(focus+k.techMove+rows.Count)%rows.Count;
+            focus=Min(focus,rows.Count-1);
+            bool accept=mapped?k.controls.use:k.confirm && k.typed!=' ';
+            if(k.click)accept=hit>=0;
+            if(k.menu || (mapped && k.controls.drop && empty))Back(app);
+            else if(accept)Do(app,rows[focus].act);
+        }
         public void Frame(Play app,Keys k,bool mapped){
+            if(page==Page.Join){Address(app,k,mapped);return;}
             int move=k.techMove;
             float walk=mapped?0:k.controls.z;
             if(walk!=0 && walk!=lastWalk)move=walk>0?-1:1;
@@ -91,6 +110,7 @@ namespace Pond
         void Back(Play app){
             app.status="";
             if(page==Page.Main)Open(Page.Quit);
+            else if(page==Page.Join)Open(Page.Multiplayer,1);
             else if(page==Page.Lobby){int row=app.me;app.LeaveLobby();Open(Page.Multiplayer,row);}
             else Open(Page.Main,page==Page.Solo?0:page==Page.Multiplayer?1:page==Page.Settings?2:3);
         }
@@ -101,8 +121,9 @@ namespace Pond
                 case Act.Multiplayer:Open(Page.Multiplayer);break;
                 case Act.Settings:Open(Page.Settings);break;
                 case Act.Quit:Open(Page.Quit);break;
-                case Act.Host:app.Open(false);break;
-                case Act.Join:app.Open(true);break;
+                case Act.Host:app.HostOpen();break;
+                case Act.Join:Open(Page.Join);break;
+                case Act.Connect:app.JoinAt(app.address);break;
                 case Act.Begin:if(page==Page.Solo)app.Solo();else app.Begin();break;
                 case Act.Seed:Edit();break;
                 case Act.Random:Roll(app);break;
@@ -125,7 +146,8 @@ namespace Pond
             switch(menu.page){
                 case TitleMenu.Page.Main:Heading("You stole the moon, witch.","The forest wants it back.");break;
                 case TitleMenu.Page.Solo:Heading("Single Player","One witch against the forest.");break;
-                case TitleMenu.Page.Multiplayer:Heading("Multiplayer","Two witches, two windows on this PC.");break;
+                case TitleMenu.Page.Multiplayer:Heading("Multiplayer","Two witches, on your network or by address.");break;
+                case TitleMenu.Page.Join:AddressBox(app);break;
                 case TitleMenu.Page.Settings:Heading("Settings","M   Sound          K   Music");break;
                 case TitleMenu.Page.Quit:Heading("Quit the game?","The moon will keep.");break;
                 case TitleMenu.Page.Lobby:Lobby(app);break;
@@ -148,14 +170,24 @@ namespace Pond
                     }
                 }
             }
+            if(menu.page==TitleMenu.Page.Join){
+                Caption(82,536,pad?"D-pad L/R   Pick  "+app.Letter+"      Up   Add":"Leave it empty to join a window on this PC.",16,0xd6c4b5);
+                Caption(82,561,"The host sees the address in their lobby.",16,0xd6c4b5);
+            }
             bool seeded=rows.Exists(r=>r.act==TitleMenu.Act.Seed);
             Caption(82,656,app.pad.missing?"No free controller. Press P to retry.":app.status,18,Pink);
-            Caption(82,683,menu.editing?(pad?"D-pad   Change digits     A   Done":"Arrows   Change digits     Enter   Done"):
+            Caption(82,683,menu.page==TitleMenu.Page.Join?(pad?"A   Select     B   Erase or back":"Enter   Join     Ctrl+V   Paste     Esc   Back"):
+                menu.editing?(pad?"D-pad   Change digits     A   Done":"Arrows   Change digits     Enter   Done"):
                 pad?"D-pad   Choose     A   Select     B   Back"+(seeded?"     Y   Random":""):
                 "Arrows   Choose     Enter   Select     Esc   Back"+(seeded?"     0-9   Type seed     N   Random":""),16,Mint);
         }
         void Heading(string name,string line){
             Caption(81,303,name,27,Gold);Caption(81,343,line,20,Cream);
+        }
+        void AddressBox(Play app){
+            Caption(81,296,"Host's address",22,Gold);
+            Paper(69,324,440,69);
+            Text(94,343,app.address==""?"This PC":app.address+(clock%1<.5f?"_":""),26,app.address==""?0x8a7768:Ink);
         }
         void Lobby(Play app){
             bool host=app.me==0,found=!host || app.link!=null && app.link.Connected,heard=host || app.HostSeed>=0;
@@ -166,7 +198,7 @@ namespace Pond
             Witch(323,host?"You   (host)":"Host",Mint);
             Witch(350,!found?"Waiting for a second witch...":host?"Partner   joined":"You   joined",found?Mint:0xb09bad);
             if(!host)Caption(81,378,"The host starts the night.",17,Cream);
-            else if(!found)Caption(81,378,"You can start alone. They can join later.",17,Cream);
+            else if(!found)Caption(81,378,app.Address!=""?"Friend joins at   "+app.Address:"You can start alone. They can join later.",17,Cream);
         }
         // Someone came or went. Shown over the lobby, the films and the night alike.
         void Notice(Play app){

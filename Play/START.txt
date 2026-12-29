@@ -64,10 +64,19 @@ D-pad down        Options. A resumes, B returns to title, X toggles
                   sound, LB toggles music, Y starts a new seed as host.
 End of run        A replay or Y new seed as host, B return to title
 
-Local co-op uses two windows on the same PC. Choose Multiplayer,
-then Host a game. Open another instance and choose Multiplayer, then
-Join a game. The host presses Start the night once both are in the lobby.
-For keyboard plus pad, host with the keyboard, join with the pad in the
-second window and click back into the host. Assigned pads work in the background. P assigns the first
+PLAYING TOGETHER
+
+The host chooses Multiplayer, then Host a game. The lobby shows the
+address to give your partner, who chooses Multiplayer, Join a game,
+types that address and chooses Join. The host presses Start the night.
+Both need the same version. If Windows asks, allow the game through
+the firewall. Over the internet, forward TCP port 27961 to the host
+or share a VPN.
+
+On one PC, open a second window and join with no address, using the
+keyboard or a second, unassigned pad.
+For keyboard plus pad, host with the keyboard, join with the pad in
+the second window and click back into the host. Assigned pads work in
+the background. P assigns the first
 free pad or releases it. Press P again to re-enable it. After a lost
 connection, reconnect and press A to resume. The night keeps running.
