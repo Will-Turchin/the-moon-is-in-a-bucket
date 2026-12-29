@@ -33,6 +33,7 @@ namespace WaveLab
             Directory.CreateDirectory(output);
             var po=new ParallelOptions{MaxDegreeOfParallelism=threads};
             Fights(output,fighting,world,po,rounds);
+            Refunds(output,fighting,world,po,rounds);
             Mining(output,po,Math.Max(8,rounds/4));       // Income barely varies between seeds.
         }
 
@@ -77,6 +78,41 @@ namespace WaveLab
             Console.WriteLine("Fights: {0:N0} situations x {1} seeds",jobs.Count,rounds);
         }
 
+        // Deep Store pays in stone, which damage understates. Whole nights, because one wave breaks few gates.
+        static void Refunds(string output,int fighting,Options world,ParallelOptions po,int rounds){
+            const int Store=14;
+            var night=Shipped.Whole();
+            var kits=new[]{("outer",0),("outer",8),("all",8),("all",40)};
+            var rows=new List<(string when,Setup without,Setup with)>();
+            foreach(string when in new[]{"early","late"})foreach(string crew in new[]{"w","tw","ww","wa"})
+            foreach(float aim in new[]{.4f,.6f,.8f})foreach(var (gates,stone) in kits){
+                int with=when=="early"?Closure(Store):Late(Store)|Bit(Store);
+                Setup Kit(int tech)=>new Setup{crew=crew,accuracy=aim,tech=tech&fighting,gates=gates,stone=stone,ward=Setup.WhenHurt}.Simplest(world);
+                rows.Add((when,Kit(with&~Bit(Store)),Kit(with)));
+            }
+            var runs=new Outcome[rows.Count,2,rounds];
+            Parallel.For(0,rounds,po,r=>{
+                var bare=Sim.Prepare(r+1);
+                var scripts=new[]{null,night.Roll(bare,1,r+1),night.Roll(bare,2,r+1)};
+                for(int i=0;i<rows.Count;i++)for(int k=0;k<2;k++){
+                    var c=k==0?rows[i].without:rows[i].with;
+                    runs[i,k,r]=Sim.Run(bare,scripts[c.Players],c,world,r+1);
+                }
+            });
+            using(var f=new StreamWriter(Path.Combine(output,"upgrade-refunds.csv"))){
+                f.WriteLine("bought,crew,accuracy,gates,spare_stone,broken_without,broken_with,stone_returned,margin95,nights_5_broken,least_returned_then,damage_without,damage_saved,damage_margin95");
+                for(int i=0;i<rows.Count;i++){
+                    var c=rows[i].with;
+                    var a=Enumerable.Range(0,rounds).Select(r=>runs[i,0,r]).ToArray();var b=Enumerable.Range(0,rounds).Select(r=>runs[i,1,r]).ToArray();
+                    var paid=Compare(b.Select(x=>(double)x.refunded));var saved=Compare(a.Zip(b,(x,y)=>(double)x.damage-y.damage));
+                    var rough=b.Where(x=>x.broken>=5).ToArray();
+                    f.WriteLine(string.Join(",",rows[i].when,c.crew,N(c.accuracy*100),c.gates,c.stone,N(a.Average(x=>x.broken)),N(b.Average(x=>x.broken)),N(paid.mean),N(paid.margin),
+                        rough.Length,rough.Length==0?"":N(rough.Min(x=>x.refunded)),N(a.Average(x=>x.damage)),N(saved.mean),N(saved.margin)));
+                }
+            }
+            Console.WriteLine("Refunds: {0} whole nights x {1} seeds",rows.Count*2,rounds);
+        }
+
         static void Mining(string output,ParallelOptions po,int rounds){
             float[] spans={60,120,200,300};
             var modes=new[]{("solo",false,false),("pair",true,false),("pair + winch",true,true)};
@@ -88,22 +124,23 @@ namespace WaveLab
                 int Useful(int set)=>set&mine;
                 var sets=techs.SelectMany(t=>new[]{Closure(t),Closure(t)&~Bit(t),Late(t),Late(t)|Bit(t)}).Select(Useful).Distinct().ToArray();
                 foreach(var (mode,pair,crank) in modes){
-                    var digs=new Haul[sets.Length,Miner.Plans.Length,rounds][];
+                    var digs=new Haul[sets.Length,Miner.Plans.Length*3,rounds][];
                     Parallel.For(0,rounds,po,r=>{
                         var night=Sim.Prepare(r+1);
                         for(int i=0;i<sets.Length;i++)for(int plan=0;plan<Miner.Plans.Length;plan++){
                             int deepest=Miner.Plans[plan].Max(Math.Abs);
                             if(deepest>=2 && (sets[i]&Bit(8))==0 || deepest==3 && (sets[i]&Bit(17))==0)continue;
-                            digs[i,plan,r]=Miner.Dig(night,sets[i],pair,crank,Miner.Plans[plan],spans);
+                            for(int habit=0;habit<Miner.Habits(sets[i]);habit++)
+                                digs[i,plan*3+habit,r]=Miner.Dig(night,sets[i],pair,crank,Miner.Plans[plan],habit,spans);
                         }
                     });
                     for(int k=0;k<spans.Length;k++){
                     float span=spans[k];
                     var hauls=new Dictionary<int,Haul[]>();var floors=new Dictionary<int,int>();
-                    // A sensible miner knows which order of floors pays best with their kit. Pick it by average, not by luck per seed.
+                    // A sensible miner knows which order of floors, and which way of using Quick Bank, pays best with their kit. Pick it by average, not by luck per seed.
                     for(int i=0;i<sets.Length;i++){
                         double most=-1;
-                        for(int plan=0;plan<Miner.Plans.Length;plan++){
+                        for(int plan=0;plan<Miner.Plans.Length*3;plan++){
                             if(digs[i,plan,0]==null)continue;
                             var h=Enumerable.Range(0,rounds).Select(r=>digs[i,plan,r][k]).ToArray();
                             double mean=h.Average(x=>x.stone);
@@ -119,7 +156,7 @@ namespace WaveLab
                     }
                     var bare=hauls[0];
                     Console.WriteLine("Mining {0,-13}{1,4:0}s: {2,5:0.0} stone with nothing, {3,5:0.0} with everything, floors {4}",mode,span,bare.Average(x=>x.stone),
-                        hauls[Useful(All)].Average(x=>x.stone),string.Join(" ",Miner.Plans[floors[Useful(All)]]));
+                        hauls[Useful(All)].Average(x=>x.stone),string.Join(" ",Miner.Plans[floors[Useful(All)]/3]));
                     }
                 }
             }

@@ -15,6 +15,7 @@ namespace WaveLab
         public float accuracy=1;           // Chance that a shot fired by a witch hits.
         public int tech;
         public string gates="outer";
+        public float health=100;           // Of each gate at the start. Only --test changes it.
         public int stone;                  // Spare stone for rebuilding broken gates.
         public float ward=NoWard;          // Seconds into the wave, or one of the constants above.
         public int Players=>crew.Length;
@@ -40,7 +41,7 @@ namespace WaveLab
             if(!Has('t') && !Has('w'))c.accuracy=1;
             return c;
         }
-        public string Key=>crew+"|"+accuracy.ToString("R")+"|"+tech+"|"+gates+"|"+stone+"|"+ward.ToString("R");
+        public string Key=>crew+"|"+accuracy.ToString("R")+"|"+tech+"|"+gates+"|"+stone+"|"+ward.ToString("R")+"|"+health.ToString("R");
     }
 
     // Assumptions about what goes on away from the fight.
@@ -56,6 +57,8 @@ namespace WaveLab
         public float damage,time;          // Percent of the bucket, and seconds from the first spawn.
         public int end;                    // 1 cleared, -1 bucket lost, 0 stalled.
         public int leaks,shots,hits,broken;
+        public float mended;               // Gate health regained under a ward.
+        public int refunded;               // Stone handed back by the rules for broken gates.
     }
 
     // Plays a wave through Night.Tick, the game's own rules. Only the witches' choices live here.
@@ -64,6 +67,7 @@ namespace WaveLab
         public const float Step=1f/60;     // Same as Play.cs. Reload times round up to whole steps.
         // Reach in Night.Aim and walking speed in Night.Act. Update these if those change.
         const float TurretReach=26,WandReach=24,Walk=5.45f;
+        const float Settle=6;              // Seconds a witch wants in hand after a trip to a gate.
 
         static readonly Func<object,object> copy=(Func<object,object>)Delegate.CreateDelegate(typeof(Func<object,object>),
             typeof(object).GetMethod("MemberwiseClone",BindingFlags.Instance|BindingFlags.NonPublic));
@@ -158,7 +162,7 @@ namespace WaveLab
             if(c.Players==2)s.Join();
             s.tech=c.tech;s.wide=s.HasTech(2);s.stone=c.stone;
             var kit=Gates(c.gates,wave.main);
-            for(int k=0;k<4;k++)s.gates[k]=kit[k]?100:0;
+            for(int k=0;k<4;k++)s.gates[k]=kit[k]?c.health:0;
             if(plain)s.time=wave.start-Step;else s.next=g.knocks.Count;
             int lane=wave.main;
             foreach(var seat in s.slings){
@@ -185,6 +189,7 @@ namespace WaveLab
             bool fighting=c.Has('t') || c.Has('w'),mining=c.Has('a'),gems=mining && s.HasTech(16),warded=c.ward==Setup.NoWard;
             float gemAt=chance.Next()*o.gem,shift=chance.Next()*20;
             var leaked=new List<Pest>();
+            var health=new float[4];
             int next=0,tick=0;float skipped=0,clock=0;
             float last=wave.knocks[wave.knocks.Length-1].at;
 
@@ -197,7 +202,7 @@ namespace WaveLab
                 bool idle=s.foes.Count==0;
                 if(idle && clock>last){done.end=1;break;}
                 if(clock>last+o.stall)break;
-                if(idle && !plain && !gems && (warded || c.ward<0) && crew.All(w=>w.gate<0)){
+                if(idle && !plain && !gems && (warded || c.ward<0) && crew.All(w=>w.gate<0) && !Mending()){
                     // Nothing can happen before the next knock.
                     float gap=wave.knocks[next].at-clock;
                     if(gap>0){
@@ -227,7 +232,12 @@ namespace WaveLab
                 float stride=Step;
                 if(!plain && !fighting && next==wave.knocks.Length && s.foes.TrueForAll(f=>f.kind==Pest.Bird)){stride=.1f;skipped+=stride-Step;}
                 int standing=0;for(int k=0;k<4;k++)if(s.gates[k]>0)standing++;
+                for(int k=0;k<4;k++)health[k]=s.gates[k];
+                int purse=s.stone;
                 s.Tick(a,b,stride);tick++;
+                for(int k=0;k<4;k++)if(health[k]<=0 && s.gates[k]>0)purse-=Night.GateCost;
+                done.refunded+=s.stone-purse;
+                for(int k=0;k<4;k++)if(health[k]>0 && s.gates[k]>health[k])done.mended+=s.gates[k]-health[k];
                 for(int k=0;k<4;k++)if(s.gates[k]>0)standing--;
                 if(standing>0)done.broken+=standing;
                 for(int j=0;j<crew.Length;j++)if(a.attack && j==0 || b.attack && j==1){
@@ -240,6 +250,8 @@ namespace WaveLab
             done.damage=100-s.Health;done.time=clock;done.leaks=leaked.Count;
             return done;
 
+            // Gates knit during a lull too, so those seconds have to be played.
+            bool Mending(){for(int k=0;k<4;k++)if(s.Mending(k))return true;return false;}
             bool Near(V from,V dir){
                 foreach(var f in s.foes){
                     if(f.kind==Pest.Bird)continue;
@@ -271,7 +283,7 @@ namespace WaveLab
                 p.riding=false;
                 return order;
             }
-            // A witch with a wand walks out to replace broken wicker, once nothing is at the bucket.
+            // A witch with a wand walks out to replace broken wicker, once the lanes are quiet enough.
             bool Rebuild(Witch w,Goblin p,out Orders order){
                 order=default;
                 if(w.gate<0){
@@ -279,8 +291,9 @@ namespace WaveLab
                     int broken=-1;
                     for(int k=0;k<4;k++)if(kit[k] && s.gates[k]<=0 && !crew.Any(x=>x.gate==k)){broken=k;break;}
                     if(broken<0)return false;
-                    foreach(var f in s.foes)if(f.kind<Pest.Witch && f.z<=.86f)return false;
                     float walk=(g.pads[broken]-w.post).Flat.Len/Walk;
+                    // Shooting comes first. Go only if nobody could reach the bucket before the witch is back and settled.
+                    foreach(var f in s.foes)if(f.kind!=Pest.Witch && Urgency(f,g)<2*walk+Settle)return false;
                     w.gate=broken;w.target=null;w.arrive=clock+walk;w.back=w.arrive+walk;
                 }
                 if(clock>=w.back){w.gate=-1;return false;}
