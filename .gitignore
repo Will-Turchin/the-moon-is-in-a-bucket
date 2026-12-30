@@ -13,6 +13,8 @@ Play/Pair.exe
 Tools/UnityCheck.dll
 Tools/UnityCheck.rsp
 Art/Source/
+# The continuous WAV exceeds 100 MB. Rebuild it from the ten checked-in masters.
+Art/Soundtrack/Album/MoonBucket-Soundtrack.wav
 Art/*.blend1
 Art/Checks/
 Play/shot*.png
