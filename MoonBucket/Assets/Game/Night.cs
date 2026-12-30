@@ -27,7 +27,13 @@ namespace Pond
     {
         public int id,lane,kind;
         public const int Toadstool=1, Witch=3, Bird=4;
-        public float z=32,hp,flash,age,cast,fuse;
+        // Spirits set out from a lair behind the ridge, Far down the lane, and reach the Edge of the
+        // clearing Trek seconds later. The rules are timed from the edge. Toadstools make it in 17 hops.
+        public const float Edge=32,Far=Edge+17*2.38f*Hop;
+        const float Glide=3.4f;                                   // A songbird's flight in over the trees.
+        public static float Speed(int kind)=>kind==2?1.47f:kind==Toadstool?2.38f:kind==Witch?Pace:3.05f;
+        public static float Trek(int kind)=>kind==Bird?Glide:(Far-Edge)/Speed(kind);
+        public float z=Far,hp,flash,age,cast,fuse;
         public bool reinforced,summoned;
         public const float Stand=18, Summons=3.6f;                // Where the witch stops, and her count.
         public const float Pace=3.4f, Stride=.76f;                // Her speed, and how far a planted leg carries her.
@@ -44,6 +50,11 @@ namespace Pond
         public float Height=>Airborne?Leap*(float)Math.Sin((Beat-Rest)*Math.PI/(Hop-Rest)):0;
         public V Flight(float t){
             float side=lane==0?-1:1;
+            if(t<0){
+                // Up out of the northern trees, levelling into the swoop below.
+                float early=-t;
+                return (V.Aim(side*(24-83*(Entry+early)*(float)Math.Exp(-2*(Entry+early))))*(32+22*early)).Up(8+2.7f*early-.75f*early*early);
+            }
             if(t<Entry){
                 float remaining=Entry-t;
                 float yaw=24-83*remaining*(float)Math.Exp(-remaining*2);
@@ -64,7 +75,10 @@ namespace Pond
         public V Pos(Grove g){
             if(kind==Bird)return Flight(age);
             float offset=kind==2?0:((id%5)-2)*.27f;
-            return g.Path(lane,z,kind==Toadstool)+new V(offset,Height,0);
+            V p=g.Path(lane,z,kind==Toadstool);
+            p.x+=offset;
+            if(z>Edge)p.y=Wilds.Height(p.x,p.z);
+            return p.Up(Height);
         }
         public V Target(Grove g)=>Pos(g).Up(kind==Bird?0:kind==2?1.4f:kind==Witch?1.55f:.84f);
         public float Max=>kind==Bird?18:kind==Witch?124:
@@ -512,10 +526,32 @@ namespace Pond
         // Positive times are birds, negative ones Acorn Witches.
         public static readonly float[] soloRaids={38,70,-96,125,-160,172,200,-225,250,-270,288};
         // Each pair opens with a summoner, followed by a flyer on the other lane.
-        static readonly float[] raids={65,76,103,114,131,138,195,205,226,237,255,264,272,275,278,285,290,294,295,301};
+        // Like the knocks, these are the times they reach the clearing.
+        public static readonly float[] raids={65,76,103,114,131,138,195,205,226,237,255,264,272,275,278,285,290,294,295,301};
         public int summonId=2000;
         public void Summon(int id,int lane,int kind)=>Spawn(id,lane,kind);
-        void Spawn(int id,int lane,int kind,float z=32,bool summoned=false){
+        public Spawn Raid(int i)=>new Spawn{at=raids[i],lane=(g.first+i/2+i)%2,kind=i%2==0?Pest.Witch:Pest.Bird};
+        public Spawn SoloRaid(int i)=>new Spawn{at=Math.Abs(soloRaids[i]),lane=(g.first+i)%2,kind=soloRaids[i]<0?Pest.Witch:Pest.Bird};
+        // Raiders set out on the tick that gets them to the clearing on time.
+        void Send(int id,Spawn raid,float before){
+            float leaves=Grove.Leaves(raid);
+            if(time>=leaves && before<leaves)Embark(id,raid);
+        }
+        // Puts a spirit where it should be by now, however late the call.
+        void Embark(int id,Spawn k){
+            float left=Math.Min(Pest.Trek(k.kind),Math.Max(0,k.at-time));
+            Spawn(id,k.lane,k.kind,Pest.Edge+left*Pest.Speed(k.kind));
+            if(k.kind==Pest.Bird)foes[foes.Count-1].age=-left;
+        }
+        // Nights saved before the lanes grew counted spirits from the edge of the clearing.
+        public void Rejoin(){
+            for(next=0;next<g.treks.Count;next++){
+                int i=g.treks[next];
+                if(Grove.Leaves(g.knocks[i])>time)break;
+                if(g.knocks[i].at>time)Embark(i+1,g.knocks[i]);
+            }
+        }
+        void Spawn(int id,int lane,int kind,float z=Pest.Far,bool summoned=false){
             var f=new Pest{id=id,lane=lane,kind=kind,z=z,reinforced=count==2,summoned=summoned,cast=1.1f};
             f.hp=f.Max;foes.Add(f);
         }
@@ -569,19 +605,14 @@ namespace Pond
                 if(dwell<=0)Depart(home);
             }
             if(carrier>=0)turnip=players[carrier].pos;
-            while(next<g.knocks.Count && g.knocks[next].at<=time){
-                var s=g.knocks[next++];
-                Spawn(next,s.lane,s.kind);
+            while(next<g.treks.Count && Grove.Leaves(g.knocks[g.treks[next]])<=time){
+                int i=g.treks[next++];
+                Embark(i+1,g.knocks[i]);
             }
             if(count==2){
-                for(int i=0;i<raids.Length;i++)
-                    if(time>=raids[i] && beforeTick<raids[i])
-                        Spawn(1000+i,(g.first+i/2+i)%2,i%2==0?Pest.Witch:Pest.Bird);
+                for(int i=0;i<raids.Length;i++)Send(1000+i,Raid(i),beforeTick);
             }
-            else if(!held)for(int i=0;i<soloRaids.Length;i++){
-                float at=Math.Abs(soloRaids[i]);
-                if(time>=at && beforeTick<at)Spawn(1100+i,(g.first+i)%2,soloRaids[i]<0?Pest.Witch:Pest.Bird);
-            }
+            else if(!held)for(int i=0;i<soloRaids.Length;i++)Send(1100+i,SoloRaid(i),beforeTick);
             for(int i=0;i<count;i++)Guard(slings[i],dt);
             for(int k=0;k<4;k++)if(Mending(k))gates[k]=Math.Min(100,gates[k]+GateMend*dt);
             int minions=0;foreach(var foe in foes)if(foe.summoned)minions++;
@@ -598,7 +629,7 @@ namespace Pond
                     continue;
                 }
                 if(f.kind==Pest.Witch){
-                    f.z=Math.Max(Pest.Stand,f.z-dt*Pest.Pace);
+                    f.z=Math.Max(Pest.Stand,f.z-dt*Pest.Speed(f.kind));
                     if(f.z<=Pest.Stand && (f.cast-=dt)<=0 && minions<12){
                         Spawn(++summonId,f.lane,0,f.z-1,true);
                         minions++;f.cast=Pest.Summons;
@@ -607,7 +638,7 @@ namespace Pond
                 }
                 bool toad=f.kind==Pest.Toadstool;
                 // All of its ground is covered in the air, at the same average pace as a walk.
-                float speed=f.kind==2?1.47f:!toad?3.05f:f.Airborne?2.38f*Pest.Hop/(Pest.Hop-Pest.Rest):0;
+                float speed=!toad?Pest.Speed(f.kind):f.Airborne?Pest.Speed(f.kind)*Pest.Hop/(Pest.Hop-Pest.Rest):0;
                 int blocked=-1;
                 float dest=Math.Max(.85f,f.z-dt*speed);
                 for(int k=f.lane;k<4;k+=2){

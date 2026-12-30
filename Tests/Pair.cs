@@ -265,7 +265,7 @@ class Pair
             if(args.Length==0 || args[0]=="seeds"){
                 for(int i=0;i<10000;i++)new Grove(i);
                 Console.WriteLine("PASS 10000 generated layouts");
-                Checks.Run();
+                Checks.Run(args.Length<2);      // "seeds quick" leaves clipping to a separate "clip" run.
                 if(args.Length==0){
                     LinkChecks.Run();
                     TestPair(205,"help");TestPair(206,"solo");TestPair(206,"loss");

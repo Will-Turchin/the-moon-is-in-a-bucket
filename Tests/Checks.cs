@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Pond;
 
 static class Checks
@@ -288,6 +289,58 @@ static class Checks
         }
         Console.WriteLine("PASS 100 seeds, lift locks, deep mining, collision, banking and express return");
     }
+    // Spirits set out where no witch can see them, and still reach the clearing on time.
+    static void Lairs(){
+        const float eye=1.52f,jump=1.2f,tallest=3.7f;
+        float nearest=1e9f;
+        for(int seed=0;seed<60;seed++){
+            var g=new Grove(seed);
+            for(int l=0;l<2;l++)for(int part=0;part<2;part++){
+                // The whole crowd at the lair, then the first few steps of the walk.
+                V head=g.Path(l,Pest.Far-part*5).Up(tallest);
+                void Hidden(V from){
+                    V d=head-from;bool hidden=false;
+                    // Half a metre of doubt covers the roughness of the drawn ground.
+                    for(float t=.02f;t<1 && !hidden;t+=.01f){V p=from+d*t;hidden=Wilds.Height(p.x,p.z)>p.y+.5f;}
+                    Verify(hidden,"seed "+seed+" lane "+l+" lair in sight from "+from.x+","+from.y+","+from.z);
+                    nearest=Math.Min(nearest,d.Len);
+                }
+                for(float x=-26;x<=26;x+=2)for(float z=-20;z<=40;z+=2)
+                    if(Wilds.Edge(new V(x,0,z))<=1)Hidden(new V(x,eye+jump,z));
+                for(int i=0;i<4;i++)Hidden(House.At+new V(i%2*8-4,House.Loft+eye+jump,i/2*8-4));
+            }
+            for(int l=0;l<2;l++){
+                V start=new Pest{kind=Pest.Bird,lane=l,age=-Pest.Trek(Pest.Bird)}.Pos(g);
+                Verify(start.y<Wilds.Height(start.x,start.z)+6,"songbird starts above the trees");
+            }
+        }
+        for(int seed=205;seed<211;seed++){
+            var s=new Night(seed);s.Join();s.ward=1e6f;var due=new Dictionary<int,float>();var came=new HashSet<int>();var set=new HashSet<int>();
+            for(int i=0;i<s.g.knocks.Count;i++)due[i+1]=s.g.knocks[i].at;
+            for(int i=0;i<Night.raids.Length;i++)due[1000+i]=Night.raids[i];
+            foreach(var seat in s.slings)seat.cool=1e6f;
+            while(s.time<Night.Finish-1){
+                s.Tick(default,default,1f/60);
+                foreach(var f in s.foes){
+                    if(f.summoned)continue;
+                    if(set.Add(f.id))Verify(f.kind==Pest.Bird?f.age<-3:f.z>Pest.Far-.2f,"started part way along");
+                    bool here=f.kind==Pest.Bird?f.age>=0:f.z<=Pest.Edge;
+                    if(here && came.Add(f.id))
+                        Verify(Math.Abs(s.time-due[f.id])<(f.kind==Pest.Toadstool?1.2f:.1f),"spirit "+f.id+" of kind "+f.kind+" came at "+s.time+", due "+due[f.id]);
+                }
+                s.foes.RemoveAll(f=>f.kind==Pest.Witch && f.z<20 || f.summoned);
+            }
+            Verify(came.Count==due.Count,"spirits lost on the way: "+came.Count+" of "+due.Count);
+        }
+        // An older save counts spirits from the edge. None may vanish or come twice.
+        foreach(float when in new[]{40f,120f,250f,275f,310f}){
+            var s=new Night(205){time=when};s.Rejoin();
+            int arrived=s.g.knocks.FindAll(k=>k.at<=when).Count;
+            Verify(s.next==arrived+s.foes.Count,"rejoined "+s.foes.Count+" after "+arrived+" of "+s.next);
+            foreach(var f in s.foes)Verify(f.z>Pest.Edge && f.z<=Pest.Far,"rejoined on the lane");
+        }
+        Console.WriteLine("PASS lairs out of sight from the whole clearing on 60 seeds, at least {0:F0} m away, and arrivals on time",nearest);
+    }
     static void CooperativeCombat(){
         var s=new Night(205);
         s.next=s.g.knocks.Count;
@@ -300,13 +353,15 @@ static class Checks
         Verify(s.mount==1 && s.slings[1].mount==0,"either player can take either sling");
         s.Tick(new Orders{yaw=21},new Orders{yaw=-35},1f/60);
         Verify(s.heading==-35 && s.slings[1].heading==21,"independent aiming");
-        s.time=64.99f;Step(s,390);
+        // Start as each one sets out, and allow for the trip.
+        int Trip(int kind)=>(int)(60*Pest.Trek(kind));
+        s.time=64.99f-Pest.Trek(Pest.Witch);Step(s,Trip(Pest.Witch)+390);
         var witch=s.foes.Find(f=>f.kind==Pest.Witch);
         Verify(witch!=null && witch.z==18 && s.foes.Exists(f=>f.summoned && f.z<17),"stationary summoner");
         s.Disconnect();
         Verify(s.mount<0 && s.Seat(0)==null && s.foes.Count==1 && runner.hp==18,"disconnect restores solo combat");
-        s.foes.Clear();s.Join();s.time=75.99f;s.hp=Night.MaxHp;
-        Step(s,380);
+        s.foes.Clear();s.Join();s.time=75.99f-Pest.Trek(Pest.Bird);s.hp=Night.MaxHp;
+        Step(s,Trip(Pest.Bird)+380);
         var bird=s.foes.Find(f=>f.kind==Pest.Bird);
         Verify(bird!=null && s.hp==Night.MaxHp-Pest.DiveHit && s.autoShots==0,"one dive hit, no sentry lock");
         Step(s,60);
@@ -910,8 +965,8 @@ static class Checks
         Verify(!Score.Loop(Track.Spill) && starts[(int)Track.Spill]==1 && Volume(Track.Rise)==0,"defeat");
         Console.WriteLine("PASS score transitions, lift, alerts, mute, survivor, late join, replay and endings");
     }
-    public static void Run(){
-        HouseChecks.Run();ClipChecks.Run();SettingsChecks.Run();SaveChecks.Run();
+    public static void Run(bool clip=true){
+        HouseChecks.Run();if(clip)ClipChecks.Run();SettingsChecks.Run();SaveChecks.Run();
         Freight();QuickBank();Lunar();LiftJumps();PairLift();
         Mining();
         Research();
@@ -1061,6 +1116,6 @@ static class Checks
             Press(32);Press(4096);Verify(game.quit,"pad quit");
         }
         Console.WriteLine("PASS synthetic XInput, slot ownership, menus, research, reconnect and replay");
-        GuideChecks.Run();Combat();Toadstools();CooperativeCombat();Menus();Session();Films();Pausing();Pressure(205);Pressure(206);
+        GuideChecks.Run();Combat();Toadstools();Lairs();CooperativeCombat();Menus();Session();Films();Pausing();Pressure(205);Pressure(206);
     }
 }

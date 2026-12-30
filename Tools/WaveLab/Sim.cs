@@ -144,7 +144,7 @@ namespace WaveLab
         static float Urgency(Pest f,Grove g){
             if(f.kind==Pest.Bird)
                 return f.age<Pest.Entry?Pest.Entry-f.age+Pest.Impact:(Pest.Impact-f.Phase+Pest.Cycle)%Pest.Cycle;
-            return f.z/(f.kind==2?1.47f:f.kind==Pest.Toadstool?2.38f:3.05f);
+            return f.z/(f.kind==Pest.Witch?3.05f:Pest.Speed(f.kind));
         }
         static Pest Choose(Night s,V eye,float reach,Pest partner,bool sling){
             Pest best=null;float soonest=1e9f;
@@ -165,6 +165,8 @@ namespace WaveLab
             var kit=Gates(c.gates,wave.main);
             for(int k=0;k<4;k++)s.gates[k]=kit[k]?c.health:0;
             if(plain)s.time=wave.start-Step;else s.next=g.knocks.Count;
+            // The clock starts as the first spirit arrives. A raider that opens the night set out before that.
+            if(plain)foreach(var k in wave.knocks)if(k.at<=0 && k.id>=1000)spawn(s,k.id,k.lane,k.kind,Pest.Edge,false);
             int lane=wave.main;
             foreach(var seat in s.slings){
                 // One sentry covers the busy lane, two take a lane each. A broad arc sees both from the middle.
@@ -198,7 +200,7 @@ namespace WaveLab
                 clock=skipped+tick*Step;
                 if(!plain)while(next<wave.knocks.Length && wave.knocks[next].at<=clock){
                     var k=wave.knocks[next++];
-                    spawn(s,k.id,k.lane,k.kind,32,false);
+                    spawn(s,k.id,k.lane,k.kind,Pest.Edge,false);   // The walk there changes nothing.
                 }
                 bool idle=s.foes.Count==0;
                 if(idle && clock>last){done.end=1;break;}
@@ -272,7 +274,7 @@ namespace WaveLab
                 // A sling cannot touch a bird, so its witch climbs down for one and climbs back afterwards.
                 if(turret){
                     var seat=s.slings[j];
-                    bool bird=s.foes.Exists(f=>f.kind==Pest.Bird) && !(crew.Length==2 && (crew[1-j].role=='w' || crew[1-j].role=='t' && j==1));
+                    bool bird=s.foes.Exists(f=>f.kind==Pest.Bird && f.age>=0) && !(crew.Length==2 && (crew[1-j].role=='w' || crew[1-j].role=='t' && j==1));
                     if(bird==(seat.mount==j)){
                         w.seated=clock+Swap;
                         if(bird){seat.mount=-1;seat.heading=look[j].Yaw;}else seat.mount=j;

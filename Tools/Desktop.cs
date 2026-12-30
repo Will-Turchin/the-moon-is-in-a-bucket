@@ -184,6 +184,42 @@ partial class Desktop : View
         }
         view.Release();CloseWindow();
     }
+    // Looks up the lanes from the places most likely to give a lair away, then follows one lane back to it.
+    static void ReviewLanes(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Lane review");
+        var view=new Desktop();
+        using(var game=new Play{seed=205}){
+            var s=game.s=new Night(205){time=60};
+            void Shot(int n,V from,V at){
+                V d=at-from;game.eye=from;game.dir=d.Unit;s.players[0].pos=from.Up(-1.52f);
+                for(int i=0;i<3;i++)view.Draw(game);
+                view.Draw(game,n);
+            }
+            // One of each at the end of both lanes, then the same crowd strung out along the walk in.
+            void Crowd(float from,float step){
+                s.foes.Clear();
+                for(int i=0;i<8;i++){
+                    var f=new Pest{id=i,kind=i/2==2?Pest.Witch:i/2==3?0:i/2,lane=i%2,z=from-i/2*step,hp=500,cast=2};
+                    s.foes.Add(f);
+                }
+            }
+            V Lair(int l)=>s.g.Path(l,Pest.Far).Up(1.5f);
+            V[] posts={new V(0,1.52f,-3),new V(0,1.52f,20),new V(0,2.6f,39),new V(-17,2.6f,37),new V(17,2.6f,37),new V(-13,6.2f,-4)};
+            for(int k=0;k<2;k++){
+                Crowd(k==0?Pest.Far:60,k==0?1:7);
+                for(int i=0;i<posts.Length;i++)for(int l=0;l<2;l++)Shot(400+k*20+i*2+l,posts[i],Lair(l));
+            }
+            for(int l=0;l<2;l++){Crowd(42,4);Shot(447+l,new V(0,1.52f,2),s.g.Path(l,30).Up(1.5f));}
+            s.foes.Clear();
+            for(int i=0;i<6;i++){float z=32+i*8;V p=s.g.Path(1,z);Shot(440+i,p.Up(1.9f),s.g.Path(1,z+5).Up(1.4f));}
+            Shot(446,new V(0,60,20),new V(0,0,56));
+            int frames=0;var watch=System.Diagnostics.Stopwatch.StartNew();
+            game.eye=new V(0,1.52f,-3);game.dir=V.Aim(0);
+            while(watch.ElapsedMilliseconds<1500){view.Draw(game);frames++;}
+            Console.WriteLine("North view "+(1500f/frames).ToString("0.00")+" ms a frame");
+        }
+        view.Release();CloseWindow();
+    }
     // The hearth from kindling to coals, and what its light does in the house and out of the windows.
     static void ReviewFire(){
         SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Fire review");
@@ -286,6 +322,7 @@ partial class Desktop : View
         if(Array.IndexOf(args,"--menu")>=0){ReviewMenu();return;}
         if(Array.IndexOf(args,"--settings")>=0){ReviewSettings();return;}
         if(Array.IndexOf(args,"--fire")>=0){ReviewFire();return;}
+        if(Array.IndexOf(args,"--lanes")>=0){ReviewLanes();return;}
         if(Array.IndexOf(args,"--house")>=0){ReviewHouse();return;}
         if(Array.IndexOf(args,"--research")>=0){ReviewResearch();return;}
         if(Array.IndexOf(args,"--trailer")>=0){Trailer(args);return;}

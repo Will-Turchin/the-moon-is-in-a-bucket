@@ -165,8 +165,8 @@ namespace Pond {
             Set(forest,"Frame",Grove.Winch);Set(forest,"Base",g.sling);
 
             // Ground cover thickens away from the trodden paths.
-            for(int i=0;i<2900;i++){
-                float x=R(-38,38),z=R(-27,56);V p=On(x,z);
+            for(int i=0;i<3650;i++){
+                float x=R(-38,38),z=R(-27,78);V p=On(x,z);
                 float worn=Worn(g,x,z),pond=(p-Wilds.Pond).Flat.Len;
                 if(p.y<-.12f && p.y>-3 && pond<6 || pond<Wilds.PondSize || worn<.35f)continue;
                 if(x> -19 && x< -7.2f && z> -14 && z< -2.2f || (p-Grove.Dock).Flat.Len<3.3f)continue;
@@ -193,15 +193,23 @@ namespace Pond {
                 if(d<17 || p.y<Wilds.Valley+.7f || p.y>38)continue;
                 if(p.z< -75 && Abs(p.x)<60 && p.y<Wilds.Valley+6)continue;
                 if(p.z< -14 && Abs(p.x)<26-.35f*(p.z+14) && (p.z> -58 || p.y> -10&&p.z> -150))continue;
-                if(p.z>30 && Min(Abs(p.x-g.Path(0,p.z).x),Abs(p.x-g.Path(1,p.z).x))<3.2f && d<45)continue;
+                if(p.z>30 && g.Astray(p.x,p.z)<4.4f)continue;
                 Set(small,"Pine"+(n++%2),p.Up(-.3f),R(0,360),R(.75f,1.45f),12);
+            }
+            // A thicket closes in on the lanes, over the ridge and down into the lairs behind it.
+            for(int i=0;i<1500;i++){
+                float x=R(-46,46),z=R(43,84),gap=g.Astray(x,z);
+                if(gap<2.3f)continue;
+                V p=On(x,z);
+                if(i%4==0 && gap>4.4f)Set(small,"Pine"+i/4%2,p.Up(-.3f),R(0,360),R(.55f,1.05f),12);
+                else if(gap<9)Set(small,"Fern",p.Up(-.1f),R(0,360),R(1.5f,2.6f));
             }
             Bake("Plot",small,clearing,24);
             for(int level=1;level<=Grove.Levels;level++)Hollow(g,level,new Random(seed*7+level));
         }
         // Zero on a path, rising with distance from one.
         static float Worn(Grove g,float x,float z){
-            float lane=Abs(x-g.Path(x<0?0:1,Max(0,z)).x)-1.25f;
+            float lane=(z>Pest.Edge?g.Astray(x,z):Abs(x-g.Path(x<0?0:1,Max(0,z)).x))-1.25f;
             if(z<0)lane=99;
             float plaza=(float)Sqrt(x*x+z*z)-6.2f,lift=Max(Abs(x)-1.7f,Max(z,-9.5f-z));
             float yard=Max(Abs(x)-9,Abs(z+12.6f)-2.4f);
@@ -212,9 +220,10 @@ namespace Pond {
         }
         // Distant ground is drawn in six-metre facets, which cut across the hills Wilds describes.
         // Anything planted out there stands on the facet, not on the hill.
+        const int North=84;             // Fine ground reaches this far, past the lairs.
         V[,] hills;
         float Sit(float x,float z){
-            if(Abs(x)<45 && z> -33 && z<61)return Wilds.Height(x,z);
+            if(Abs(x)<45 && z> -33 && z<North+1)return Wilds.Height(x,z);
             float u=(x+186)/6,v=(z+180)/6;int i=(int)Floor(u),j=(int)Floor(v);
             if(i<0||j<0||i+1>=hills.GetLength(0)||j+1>=hills.GetLength(1))return Wilds.Height(x,z);
             u-=i;v-=j;float a=hills[i,j].y,c=hills[i+1,j+1].y;
@@ -227,13 +236,13 @@ namespace Pond {
                 for(int i=0;i<w;i++)for(int j=0;j<h;j++){
                     float x=minX+i*step,z=minZ+j*step;
                     float y=Wilds.Height(x,z)+((float)rng.NextDouble()-.5f)*(outer?1.1f:.075f)-.04f;
-                    at[i,j]=P(x,outer&&x>=-42&&x<=42&&z>=-30&&z<=60?y-1.6f:!outer&&(i==0||j==0||i==w-1||j==h-1)?y-2:y,z)+(outer?new V():Stray((int)x,(int)z));
+                    at[i,j]=P(x,outer&&x>=-42&&x<=42&&z>=-30&&z<=North?y-1.6f:!outer&&(i==0||j==0||i==w-1||j==h-1)?y-2:y,z)+(outer?new V():Stray((int)x,(int)z));
                 }
                 if(outer)hills=at;
                 else for(int i=0;i<16;i++){Brim(i,out int x,out int z);brink[0,i]=at[x-minX,z-minZ].y;}
                 for(int i=0;i+1<w;i++)for(int j=0;j+1<h;j++){
                     float x=minX+i*step,z=minZ+j*step;
-                    if(outer){if(x>=-42&&x+step<=42&&z>=-30&&z+step<=58)continue;}
+                    if(outer){if(x>=-42&&x+step<=42&&z>=-30&&z+step<North)continue;}
                     else if(x>=-2&&x<2&&z>=-12&&z< -8)continue;
                     for(int half=0;half<2;half++){
                         V a=at[i,j],b=half==0?at[i,j+1]:at[i+1,j+1],c=half==0?at[i+1,j+1]:at[i+1,j],m=(a+b+c)*(1/3f);
@@ -247,7 +256,7 @@ namespace Pond {
                     }
                 }
             }
-            Sheet(-46,46,-34,62,1,false);Sheet(-186,186,-180,198,6,true);
+            Sheet(-46,46,-34,North+2,1,false);Sheet(-186,186,-180,198,6,true);
             Flagstones(g,clay);
             Fire("Loam",clay);
 

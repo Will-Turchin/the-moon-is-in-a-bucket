@@ -56,7 +56,7 @@ namespace Pond
                 Mark(House.At+new V(0,0,5.5f),Gold,3);
                 Mark(new V(),Gold,4);Mark(Grove.Winch,Gold);
                 for(int i=0;i<4;i++)Mark(g.pads[i],s.gates[i]>0?Mint:Gold);
-                foreach(var f in s.foes)Mark(f.Pos(g),f.kind==Pest.Bird?Blue:f.kind==Pest.Witch?Gold:f.kind==Pest.Toadstool?0xb4ff3a:Pink,f.kind==2?6:3);
+                foreach(var f in s.foes)if(f.kind==Pest.Bird || f.z<=Pest.Edge)Mark(f.Pos(g),f.kind==Pest.Bird?Blue:f.kind==Pest.Witch?Gold:f.kind==Pest.Toadstool?0xb4ff3a:Pink,f.kind==2?6:3);
             }
             Mark(Grove.Dock,Blue,5);
             if(!s.used && Grove.Level(s.turnip.y)==level)Mark(s.turnip,0xff72bc,5);
@@ -298,6 +298,7 @@ namespace Pond
                 int west=0,east=0;bool stump=false,swell=false,witch=false,bird=false,dive=false;
                 foreach(var f in s.foes){
                     if(f.kind==Pest.Bird){bird=true;dive|=f.Phase>2.8f && f.Phase<Pest.Impact;continue;}
+                    if(f.z>Pest.Edge)continue;     // Count them once they reach the clearing.
                     if(f.lane==0)west++;else east++;
                     stump|=f.kind==2;swell|=f.fuse>0;witch|=f.kind==Pest.Witch;
                 }

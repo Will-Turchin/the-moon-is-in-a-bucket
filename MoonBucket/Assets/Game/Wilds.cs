@@ -45,6 +45,12 @@ namespace Pond {
             rise*=1-.72f*pass;
             float fall=Math.Max(Valley-1.5f,-.62f*d+.9f*Wave(x*1.7f,z*1.7f)*Sat(d/6));
             float peaks=far<=0?0:Smooth(far/75)*(30+17*Wave(x*.62f,z*.62f)+9*Math.Abs(Wave(z*1.3f,x*1.3f)));
+            // North, a ridge crosses both lanes. The hollow behind it hides the lairs.
+            if(z>36){
+                float wide=1-Smooth((Math.Abs(x)-46)/14);
+                rise*=1-.88f*wide*Smooth((z-55)/19)*(1-Smooth((z-77)/12));
+                rise+=6.4f*wide*(float)Math.Exp(-Math.Pow((z-57)/8.5,2));
+            }
             return rise+(fall-rise)*south+peaks;
         }
         public bool Blocked(V p){
@@ -56,6 +62,7 @@ namespace Pond {
             return false;
         }
         float LaneGap(V p){
+            if(p.z>Pest.Edge)return g.Astray(p.x,p.z);
             float best=99;
             for(int l=0;l<2;l++)for(int k=0;k<2;k++)
                 best=Math.Min(best,Math.Abs(p.x-g.Path(l,Math.Max(0,p.z),k==1).x));
@@ -84,15 +91,17 @@ namespace Pond {
             for(int l=0;l<2;l++){
                 int side=l*2-1;
                 Arch(g.Path(l,29),side*20,1.24f);
-                // A second arch further up each lane keeps the way open to the eye.
-                V far=g.Path(l,46);Add("Briar",far+new V(side*2,0,0),side*26,1.5f,9);
+                // More arches further along, where the lane swings away and where it tops the ridge.
+                foreach(float z in new[]{45f,59f}){
+                    V far=g.Path(l,z);Add("Briar",far,(g.Path(l,z+.5f)-far).Yaw,1.35f,9);
+                }
                 // The west arch stands clear of the house.
                 Arch(new V(side*17,0,l==0?7.4f:4),90,l==0?1.15f:1.30f);
                 Lantern(g.Path(l,12)+new V(2.7f*side,0,0),l*180);
                 Lantern(g.Path(l,25)+new V(-2.95f*side,0,0),180+l*180);
+                // The last lamp stands short of the ridge. Beyond it the lane is dark.
                 Lantern(g.Path(l,36)+new V(2.6f*side,0,0),l*180);
-                Lantern(g.Path(l,47)+new V(-2.4f*side,0,0),180+l*180);
-                Lantern(g.Path(l,60)+new V(2.6f*side,0,0),l*180);
+                Lantern(g.Path(l,48)+new V(-1.6f*side,0,2.2f),180+l*180);
             }
             Arch(new V(0,0,30),4,1.36f);
             Lantern(new V(-7,0,-2.9f),38);Lantern(new V(6.71f,0,-5.99f),175);
@@ -141,13 +150,13 @@ namespace Pond {
                 float h=R(.9f,1.25f);
                 Add("Fir"+(n++%2),p,R(0,360),h,14,.78f*h);
             }
-            V[] elders={new V(-25.3f,0,-4.5f),new V(25.4f,0,-3.2f),new V(26.6f,0,18),new V(-27.2f,0,16),new V(-19.5f,0,37.2f),new V(20.5f,0,37.5f)};
+            V[] elders={new V(-25.3f,0,-4.5f),new V(25.4f,0,-3.2f),new V(26.6f,0,18),new V(-27.2f,0,16),new V(-10.5f,0,41.2f),new V(10.8f,0,41.5f)};
             foreach(V p in elders)Add("FirElder",p,R(0,360),R(.95f,1.2f),14,1.7f);
             // The nearest rank of the forest, thin to the south so the valley shows.
             for(int i=0,n=0;i<900&&n<92;i++){
                 float a=R(0,6.2832f);V p=new V(48*(float)Math.Sin(a),0,9.5f+52*(float)Math.Cos(a))*R(.5f,1);
                 float d=Beyond(p);
-                if(d<2||d>27||LaneGap(p)<3.4f)continue;
+                if(d<2||d>27||LaneGap(p)<(p.z>Pest.Edge?5:3.4f))continue;
                 if(p.z< -12&&Math.Abs(p.x)<22-.35f*(p.z+12))continue;
                 bool crowded=false;
                 foreach(var o in things)if(o.id.StartsWith("Fir")&&(o.p-p).Flat.Len<4.1f){crowded=true;break;}
@@ -160,7 +169,7 @@ namespace Pond {
                 for(float d=14;d<40;d+=.25f){p=new V(0,0,9.5f)+dir*d;if(Edge(p)>1)break;}
                 p+=dir*R(.4f,1.5f);
                 bool overlook=p.z< -16;
-                if(LaneGap(p)<2.4f&&p.z>30)continue;
+                if(p.z>30&&LaneGap(p)<2.4f)continue;
                 if(overlook&&Math.Abs(p.x)<15)continue;
                 if(i%3==0&&!overlook)Add("Crag",p,R(0,360),R(.8f,1.5f),3);
                 else if(i%3==1)Add("Boulder"+r.Next(3),p,R(0,360),R(.5f,overlook?.7f:1.3f),2);

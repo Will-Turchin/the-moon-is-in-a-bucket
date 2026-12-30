@@ -73,7 +73,8 @@ namespace Pond
                 case Step.Research:done=s.tech!=0;if(!done)s.stone=Math.Max(s.stone,8);break;
                 case Step.Knock:
                     if(wave==null){
-                        if(Outside(s))Muster(One(1,lane),One(3,lane),One(5,lane),One(7,lane,Pest.Toadstool),
+                        // The toadstool is slower down the lane, so it starts early to arrive in the crowd.
+                        if(Outside(s))Muster(One(1,lane),One(2.7f,lane,Pest.Toadstool),One(3,lane),One(5,lane),
                             One(7.6f,lane),One(10,1-lane),One(12,1-lane));
                     }else if(!Fighting(s))s.result=1;
                     break;
@@ -171,7 +172,8 @@ namespace Pond
             }
             if((at==Step.Defend || at==Step.Knock) && s.foes.Count>0 && s.Seat(0)==null){
                 Pest f=s.foes[0];foreach(var o in s.foes)if(o.z<f.z)f=o;
-                target=f.Target(s.g).Up(1);label=f.kind==Pest.Toadstool?"Toadstool":"Acorn";
+                target=f.z>Pest.Edge?s.g.Path(f.lane,Pest.Edge).Up(2):f.Target(s.g).Up(1);   // Until then, where it will appear.
+                label=f.kind==Pest.Toadstool?"Toadstool":"Acorn";
                 return true;
             }
             return false;
