@@ -863,7 +863,7 @@ static class Checks
         Console.WriteLine("PASS score transitions, lift, alerts, mute, survivor, late join, replay and endings");
     }
     public static void Run(){
-        HouseChecks.Run();SettingsChecks.Run();SaveChecks.Run();
+        HouseChecks.Run();ClipChecks.Run();SettingsChecks.Run();SaveChecks.Run();
         Freight();QuickBank();Lunar();LiftJumps();PairLift();
         Mining();
         Research();

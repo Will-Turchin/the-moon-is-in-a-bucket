@@ -265,6 +265,7 @@ class Pair
                 return;
             }
             if(args[0]=="link"){LinkChecks.Run();return;}
+            if(args[0]=="clip"){ClipChecks.Run(args.Length>1?args[1]:"");return;}
             if(args[0]=="guide"){Desktop.ReviewGuide(args.Length>1?args[1]:"");return;}
             if(args[0]=="pair"){TestPair(int.Parse(args[1]),args[2]);return;}
             var pair=new Pair();

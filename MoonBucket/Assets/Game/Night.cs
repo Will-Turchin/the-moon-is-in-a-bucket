@@ -114,6 +114,7 @@ namespace Pond
         public bool held;                      // The guided night stops the clock and calls its own spirits.
         public float time,hp=MaxHp,ward,lift,goal,rise,home,dwell;
         public V turnip;
+        public int freed;                      // How often a witch had to be pulled out of something solid. See Tests/ClipChecks.cs.
         public readonly Sentry[] slings={new Sentry(),new Sentry()};
         public int mount {get=>slings[0].mount;set=>slings[0].mount=value;}
         public float heading {get=>slings[0].heading;set=>slings[0].heading=value;}
@@ -206,6 +207,8 @@ namespace Pond
             // A late join can materialize the new base under the host.
             if((players[0].pos-slings[1].pos).Len<.92f)
                 players[0].pos=slings[1].pos+new V(0,0,-1.25f);
+            // The lift may have left without a partner who dropped out on its deck.
+            if(!players[1].riding && !Clear(players[1].pos))Free(players[1]);
         }
         public void Disconnect(){
             count=1;
@@ -234,11 +237,20 @@ namespace Pond
                 if(cell==-2 || (cell>=0 && rock[cell]>0))return true;
             }else if(g.Land.Blocked(p) || House.Blocks(p,On(House.Door),On(House.Shelf)) || p.Flat.Len<.67f ||
                      (p.Flat-Closest(p.Flat).pos).Len<.52f || (p.Flat-Grove.Winch).Len<.5f) return true;
-            return OnDeck(p) && Math.Abs(lift-p.y)>.12f;
+            // The shaft opens only while the lift is docked here, however close the deck may be.
+            return OnDeck(p) && (Moving || lift!=Grove.Level(p.y)*Grove.Depth);
         }
         public bool Clear(V p){
             for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
                 if(Solid(p+new V(x*.27f,0,z*.27f)))return false;
+            // The house has banisters and stools thin enough to slip between her corners, so feel
+            // along her sides as well. Nothing in there may be thinner than this spacing.
+            V q=p-House.At;
+            if(p.y>-6 && Math.Abs(q.x)<7 && Math.Abs(q.z)<7)
+                for(int side=-2;side<=2;side+=4) for(int along=-1;along<=1;along++){
+                    V a=new V(side*.135f,0,along*.135f),b=new V(a.z,0,a.x);
+                    if(House.Blocks(p+a,On(House.Door),On(House.Shelf)) || House.Blocks(p+b,On(House.Door),On(House.Shelf)))return false;
+                }
             return true;
         }
         public int Face(V eye,V dir)=>Face(eye,dir,out _);
@@ -384,8 +396,21 @@ namespace Pond
             if(Clear(a))p.pos=a;
         }
         public void Fall(int id,bool jump,float dt){
-            Goblin p=players[id];int level=Grove.Level(p.pos.y);
-            StepVertical(p,jump,level==0?House.Ground(p.pos):level*Grove.Depth,dt);
+            Goblin p=players[id];float from=p.pos.y;
+            StepVertical(p,jump,Underfoot(p.pos),dt);
+            // Bump her head on whatever is above, such as the underside of the stairs.
+            if(!p.grounded && p.pos.y>from && !Clear(p.pos) && Clear(new V(p.pos.x,from,p.pos.z))){p.pos.y=from;p.verticalSpeed=0;}
+        }
+        static float Underfoot(V p){int level=Grove.Level(p.y);return level==0?House.Ground(p):level*Grove.Depth;}
+        // Last resort for a witch already inside something, such as one from an older save.
+        // Stand her on the nearest open spot of the same floor.
+        void Free(Goblin p){
+            for(float r=.1f;r<6;r+=.1f)for(int a=0;a<360;a+=15){
+                V q=p.pos+V.Aim(a)*r;q.y=Underfoot(q);
+                if(!Clear(q))continue;
+                p.pos=q;p.grounded=true;p.verticalSpeed=0;freed++;
+                return;
+            }
         }
         void Act(int id,Orders c,float dt){
             Goblin p=players[id];
@@ -404,6 +429,7 @@ namespace Pond
                 return;
             }
             if(Seat(id)==null){
+                if((c.x!=0 || c.z!=0) && !Clear(p.pos))Free(p);
                 Walk(id,c,dt);
                 Bank(p);
             }else Seat(id).heading=p.yaw;
