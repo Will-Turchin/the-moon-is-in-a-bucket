@@ -100,8 +100,8 @@ namespace Pond
         public static readonly string[] TechInfo={
             "Every forest spirit does less than a third of its usual damage to your gates.",
             "Stumps hit your gates far less hard. Stacks with Reinforced Wicker.",
-            "A wider arc lets an unattended sling watch both lanes.",
-            "Unattended slings reload faster.",
+            "Unattended slings watch both lanes. Bolts you fire yourself fork to a second spirit.",
+            "Slings reload faster, whether you fire them or not.",
             "The turnip ward protects the bucket for longer.",
             "Stretches the turnip ward further still.",
             "Carry more Witchstone before returning to the lift.",
@@ -113,7 +113,7 @@ namespace Pond
             "Shots you fire yourself from a sling hit harder.",
             "While a ward is up, standing gates slowly mend and take 45% less damage.",
             "Get 3 Witchstone back each time a gate is broken.",
-            "Unattended slings fire faster while the lift is moving. Stacks with Quick Release.",
+            "Slings fire faster while the lift is moving. Stacks with Quick Release.",
             "Breaking a gem wards the bucket for 4 seconds. Also adds 1 pick power on B2 and B3.",
             "Opens B3, Ember Basin, once you have mined a B2 gem. Also adds 1 pick power on B2 and B3.",
             "Co-op only. After a delivery, the lift returns to the floor it left."};
@@ -124,6 +124,9 @@ namespace Pond
         public const float WickerWear=.3f;      // Gate damage that gets past Reinforced Wicker.
         public const int Homing=18;             // Only matters with two witches.
         public const float GateMend=5;          // Health a second, while Warded Wicker has a ward to draw on.
+        public const float SlingReload=.46f,AutoReload=1.24f;
+        public const float ForkReach=5;         // How far a bolt jumps to its second spirit, with Broad Arc.
+        public const int ForkHit=12;
         public const float ReturnDelay=2.5f;    // Time to step on before the lift heads home.
         public Grove g;
         public int round,count=1,stone=4,carrier=-1,result,next,kills,spent,tech;
@@ -287,6 +290,7 @@ namespace Pond
         public Pest Aim(V eye,V dir,bool manual){
             Pest best=null; float score=100;
             foreach(var f in foes){
+                if(manual && f.kind==Pest.Bird)continue;     // Songbirds dodge a sling. Only a wand is quick enough.
                 V delta=f.Target(g)-eye;
                 float along=dir.Dot(delta);
                 if(along<0 || along> (manual?26:24))continue;
@@ -488,22 +492,51 @@ namespace Pond
                 p.pick=true;p.cool=Motion.ChopTime;p.spark=0;p.hit=false;
             }else if(c.attack){
                 if(!manual)p.cast=(byte)(1+p.cast%3);
-                p.shot++;p.pick=false;p.cool=manual?.46f:Motion.CastTime;p.spark=.13f;
+                p.shot++;p.pick=false;p.cool=manual?SlingReload*Haste:Motion.CastTime;p.spark=.13f;
                 // No sniping through the walls of the house.
                 bool indoors=House.Inside(p.pos);
                 var f=p.pos.y<0||indoors?null:Aim(p.Eye,c.Forward,manual);
                 p.hit=f!=null;
                 p.beam=f!=null?f.Target(g):p.Eye+c.Forward*(indoors?3:23);
                 if(f!=null)Damage(f,manual?(HasTech(12)?52:40):18);
+                if(f!=null && manual && HasTech(2))Fork(f,p.beam,Seat(id));
             }
         }
 
+        // Research speeds a sling up the same way with or without a witch in it.
+        // Winch Alarm follows Quick Release, so each has to shorten the reload by itself.
+        float Haste{get{
+            const float faster=.92f/AutoReload;
+            return (HasTech(3)?faster:1)*(HasTech(15)&&Moving?faster:1);
+        }}
+        // Broad Arc: an aimed bolt jumps on to the ground spirit closest to the one it struck.
+        void Fork(Pest struck,V at,Sentry seat){
+            Pest next=null;float near=ForkReach;
+            foreach(var f in foes){
+                if(f==struck || f.kind==Pest.Bird)continue;
+                float d=(f.Target(g)-at).Len;
+                if(d<near){near=d;next=f;}
+            }
+            if(next==null)return;
+            seat.beam=next.Target(g);seat.bolt=.16f;Damage(next,ForkHit);
+        }
+
+        // Alone, a night sends its own trouble: birds that a sling cannot touch and summoners that
+        // must not be left standing. They keep a witch moving through the quiet parts of the waves.
+        // Positive times are birds, negative ones Acorn Witches.
+        public static readonly float[] soloRaids={38,70,-96,125,-160,172,200,-225,250,-270,288};
         // Each pair opens with a summoner, followed by a flyer on the other lane.
         // Like the knocks, these are the times they reach the clearing.
         public static readonly float[] raids={65,76,103,114,131,138,195,205,226,237,255,264,272,275,278,285,290,294,295,301};
         public int summonId=2000;
         public void Summon(int id,int lane,int kind)=>Spawn(id,lane,kind);
         public Spawn Raid(int i)=>new Spawn{at=raids[i],lane=(g.first+i/2+i)%2,kind=i%2==0?Pest.Witch:Pest.Bird};
+        public Spawn SoloRaid(int i)=>new Spawn{at=Math.Abs(soloRaids[i]),lane=(g.first+i)%2,kind=soloRaids[i]<0?Pest.Witch:Pest.Bird};
+        // Raiders set out on the tick that gets them to the clearing on time.
+        void Send(int id,Spawn raid,float before){
+            float leaves=Grove.Leaves(raid);
+            if(time>=leaves && before<leaves)Embark(id,raid);
+        }
         // Puts a spirit where it should be by now, however late the call.
         void Embark(int id,Spawn k){
             float left=Math.Min(Pest.Trek(k.kind),Math.Max(0,k.at-time));
@@ -530,9 +563,7 @@ namespace Pond
                 if(InArc(f,seat) && (target==null || f.z<target.z))target=f;
             if(target==null)return;
             seat.beam=target.Target(g);seat.shots++;seat.bolt=.16f;
-            // Winch Alarm follows Quick Release, so each has to shorten the reload by itself.
-            const float faster=.92f/1.24f;
-            seat.cool=1.24f*(HasTech(3)?faster:1)*(HasTech(15)&&Moving?faster:1);
+            seat.cool=AutoReload*Haste;
             Damage(target,12);
         }
         void Burst(int gate){
@@ -579,11 +610,9 @@ namespace Pond
                 Embark(i+1,g.knocks[i]);
             }
             if(count==2){
-                for(int i=0;i<raids.Length;i++){
-                    var raid=Raid(i);float leaves=Grove.Leaves(raid);
-                    if(time>=leaves && beforeTick<leaves)Embark(1000+i,raid);
-                }
+                for(int i=0;i<raids.Length;i++)Send(1000+i,Raid(i),beforeTick);
             }
+            else if(!held)for(int i=0;i<soloRaids.Length;i++)Send(1100+i,SoloRaid(i),beforeTick);
             for(int i=0;i<count;i++)Guard(slings[i],dt);
             for(int k=0;k<4;k++)if(Mending(k))gates[k]=Math.Min(100,gates[k]+GateMend*dt);
             int minions=0;foreach(var foe in foes)if(foe.summoned)minions++;

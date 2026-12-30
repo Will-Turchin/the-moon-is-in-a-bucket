@@ -45,12 +45,14 @@ namespace WaveLab
                 var k=night.g.knocks[i];
                 list.Add(new Knock{at=k.at,lane=k.lane,kind=k.kind,id=i+1});
             }
-            if(players==2)list.AddRange(Raids(night));
+            list.AddRange(Raids(night,players));
             return new Script(list.Where(k=>k.at>=from && k.at<to));
         }
-        static IEnumerable<Knock> Raids(Night night)=>Night.raids.Select((at,i)=>{
-            var k=night.Raid(i);return new Knock{at=at,id=1000+i,lane=k.lane,kind=k.kind};
-        });
+        static IEnumerable<Knock> Raids(Night night,int players)=>
+            Enumerable.Range(0,players==2?Night.raids.Length:Night.soloRaids.Length).Select(i=>{
+                var k=players==2?night.Raid(i):night.SoloRaid(i);
+                return new Knock{at=k.at,id=(players==2?1000:1100)+i,lane=k.lane,kind=k.kind};
+            });
     }
 
     // A wave written in a text file. Each line mirrors a Pack(...) call in Grove.cs.

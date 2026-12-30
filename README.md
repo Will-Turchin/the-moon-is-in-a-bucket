@@ -4,12 +4,16 @@
 
 You stole the moon. The forest is coming to set it free. Keep the bucket intact for 5 minutes 20 seconds and banish the remaining forest spirits to bind the moon to your spell.
 
+## Alone
+
+The two spirits below also visit solo nights, one at a time. The first Songbird comes at 0:38 and the first Acorn Witch at 1:36.
+
 ## Two witches
 
 When a second player joins, a second sling appears across from the first. Either witch can use either sling. Leave each aimed down a different lane for automatic fire. Research benefits both. Acorns, toadstools and stumps have more health in co-op. If your partner disconnects, surviving ground enemies keep their health percentage and the co-op reinforcements disappear.
 
 - **Acorn Witch** is a tall, thin thing on five root stilts, nearly twice the height of an acorn, with a drilling snout and a lit nut dangling from her crooked hat. She stops beyond the outer gate. Watch for the nut to flare: she rears up, drives her snout into the ground and calls up a marching acorn every 3.6 seconds until defeated.
-- **Songbird** circles above the clearing and dives through the moon every five seconds. One wand or sling hit brings it down. Automatic fire ignores birds. Watch the dive warning and aim across its path. Each dive that lands costs the bucket 2% of its health.
+- **Songbird** circles above the clearing and dives through the moon every five seconds. One wand hit brings it down. It is too quick for a sling, aimed or automatic, so climb down to deal with it. Watch the dive warning and aim across its path. Each dive that lands costs the bucket 2% of its health.
 
 ## Know your spirits
 

@@ -30,8 +30,7 @@ namespace WaveLab
             bool gated=gates!="none";
             void Drop(int i){c.tech&=~(1<<i);}
             if(!gated){Drop(0);Drop(1);}
-            if(!Auto){Drop(2);Drop(3);}
-            if(!Auto || !Has('a') || o.lift<=0)Drop(15);
+            if(!Has('a') || o.lift<=0)Drop(15);
             if(!Has('t'))Drop(12);
             if(ward==NoWard){Drop(4);Drop(5);}
             else if((tech&1<<5)!=0)Drop(4);
@@ -67,6 +66,7 @@ namespace WaveLab
         public const float Step=1f/60;     // Same as Play.cs. Reload times round up to whole steps.
         // Reach in Night.Aim and walking speed in Night.Act. Update these if those change.
         const float TurretReach=26,WandReach=24,Walk=5.45f;
+        const float Swap=.5f;              // Getting into or out of a sling.
         const float Settle=6;              // Seconds a witch wants in hand after a trip to a gate.
 
         static readonly Func<object,object> copy=(Func<object,object>)Delegate.CreateDelegate(typeof(Func<object,object>),
@@ -137,6 +137,7 @@ namespace WaveLab
             public Rng rng;
             public int gate=-1;            // Being rebuilt.
             public float arrive,back;
+            public float seated;           // When a turret witch is back in, or clear of, the sling.
         }
 
         // How soon a spirit hurts the bucket if left alone. Witches shoot the most urgent one.
@@ -145,10 +146,10 @@ namespace WaveLab
                 return f.age<Pest.Entry?Pest.Entry-f.age+Pest.Impact:(Pest.Impact-f.Phase+Pest.Cycle)%Pest.Cycle;
             return f.z/(f.kind==Pest.Witch?3.05f:Pest.Speed(f.kind));
         }
-        static Pest Choose(Night s,V eye,float reach,Pest partner){
+        static Pest Choose(Night s,V eye,float reach,Pest partner,bool sling){
             Pest best=null;float soonest=1e9f;
             foreach(var f in s.foes){
-                if((f.Target(s.g)-eye).Len>reach)continue;
+                if((f.Target(s.g)-eye).Len>reach || sling && f.kind==Pest.Bird)continue;
                 float u=Urgency(f,s.g)+(f==partner?1000:0);     // Only double up when nothing else is in reach.
                 if(u<soonest){soonest=u;best=f;}
             }
@@ -164,6 +165,8 @@ namespace WaveLab
             var kit=Gates(c.gates,wave.main);
             for(int k=0;k<4;k++)s.gates[k]=kit[k]?c.health:0;
             if(plain)s.time=wave.start-Step;else s.next=g.knocks.Count;
+            // The clock starts as the first spirit arrives. A raider that opens the night set out before that.
+            if(plain)foreach(var k in wave.knocks)if(k.at<=0 && k.id>=1000)spawn(s,k.id,k.lane,k.kind,Pest.Edge,false);
             int lane=wave.main;
             foreach(var seat in s.slings){
                 // One sentry covers the busy lane, two take a lane each. A broad arc sees both from the middle.
@@ -267,9 +270,21 @@ namespace WaveLab
                 p.riding=!plain && w.role!='t';
                 if(w.role=='a')return default;
                 if(w.role=='w' && Rebuild(w,p,out var build))return build;
-                if(p.cool-Step>0)return default;
                 bool turret=w.role=='t';
-                var t=Choose(s,p.Eye,turret?TurretReach:WandReach,crew.Length==2?crew[1-j].target:null);
+                // A sling cannot touch a bird, so its witch climbs down for one and climbs back afterwards.
+                if(turret){
+                    var seat=s.slings[j];
+                    bool bird=s.foes.Exists(f=>f.kind==Pest.Bird && f.age>=0) && !(crew.Length==2 && (crew[1-j].role=='w' || crew[1-j].role=='t' && j==1));
+                    if(bird==(seat.mount==j)){
+                        w.seated=clock+Swap;
+                        if(bird){seat.mount=-1;seat.heading=look[j].Yaw;}else seat.mount=j;
+                    }
+                    if(clock<w.seated)return default;
+                    turret=!bird;
+                    if(bird){p.pos=(seat.pos+new V(0,0,-1.25f)).Flat;p.riding=!plain;}
+                }
+                if(p.cool-Step>0)return default;
+                var t=Choose(s,p.Eye,turret?TurretReach:WandReach,crew.Length==2?crew[1-j].target:null,turret);
                 w.target=t;
                 if(t==null)return default;
                 V d=t.Target(g)-p.Eye;
@@ -278,7 +293,7 @@ namespace WaveLab
                 if(w.rng.Next()>=c.accuracy){
                     // Shoot somewhere empty.
                     order.pitch=90;
-                    if(s.Aim(p.Eye,order.Forward,turret)!=null)order.pitch=-90;
+                    for(int k=0;k<16 && s.Aim(p.Eye,order.Forward,turret)!=null;k++){order.pitch=k==0?-90:k%2==0?60:30;order.yaw+=k==0?0:47;}
                 }
                 p.riding=false;
                 return order;
