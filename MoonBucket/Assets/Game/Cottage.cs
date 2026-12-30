@@ -188,7 +188,7 @@ namespace Pond {
         bool AtHome(Play app,string use){
             var s=app.s;var p=s.players[app.me];
             int k=House.Target(s,p.Eye,app.dir);
-            if(s.carrier==app.me && House.Inside(p.pos)){Key(790,504,app.pad.active?"B":"Q",Cream);Caption(790,530,"Drop",17,Cream,true);}
+            if(s.carrier==app.me && House.Inside(p.pos)){Key(790,504,app.pad.active?"B":Bound(Act.Drop),Cream);Caption(790,530,"Drop",17,Cream,true);}
             if(k>=0){
                 bool page=k>=House.Pages;int n=k-House.Pages;
                 V at=House.At+(page?House.Notes[n].p:House.Things[k].p);
@@ -229,7 +229,7 @@ namespace Pond {
             Prose(x,y+82,wide,page.body,size,0x33202b,true);
             if(page.sign!="")Text(x+wide-Width(page.sign,20),y+h-54,page.sign,20,0x7a2f2a);
             bool more=Count(app.found)>1;
-            Caption(576,y+h+10,(pad?"A   Put it back":"E   Put it back")+(more?pad?"          D-pad left / right   Other pages":"          Left / right arrows   Other pages":""),17,Cream,true);
+            Caption(576,y+h+10,(pad?"A   Put it back":Bound(Act.Use)+"   Put it back")+(more?pad?"          D-pad left / right   Other pages":"          Left / right arrows   Other pages":""),17,Cream,true);
             Caption(576,y+h+33,"Pages   "+Count(app.found)+" / "+Lore.Pages.Length+(app.found==Lore.All?"     Every star is lit":""),16,app.found==Lore.All?Mint:Gold,true);
         }
         // Flat parchment with a worn edge.
@@ -251,7 +251,7 @@ namespace Pond {
                 Rect(-1500,y,2076-half,636f/rows+1,0x05030a);Rect(576+half,y,2100,636f/rows+1,0x05030a);
                 Rect(576-half,y,3,636f/rows+1,0x7a5a3a);Rect(573+half,y,3,636f/rows+1,0x7a5a3a);
             }
-            Caption(576,686,(app.pad.active?"Right stick   Look          B   Step back":"Mouse   Look          E   Step back"),17,Cream,true);
+            Caption(576,686,(app.pad.active?"Right stick   Look          B   Step back":"Mouse   Look          "+Bound(Act.Use)+"   Step back"),17,Cream,true);
         }
     }
 }

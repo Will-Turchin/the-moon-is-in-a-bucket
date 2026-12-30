@@ -12,31 +12,6 @@ namespace Pond
         void Caption(float x,float y,string t,int size,int color,bool center=false){
             Text(x+1,y+2,t,size,Ink,center);Text(x,y,t,size,color,center);
         }
-        public void Menu(Play app){
-            Blit(1280,400,256,256,-250,-200,1580,1120,0xffffff);
-            Blit(1280,400,256,256,-165,-200,1220,1120,0xffffff);
-            Caption(79,99,"T H E",23,Gold);
-            Caption(72,111,"MOON",103,Cream);
-            Caption(78,221,"IS  IN  A  BUCKET",43,Cream);
-            Rect(81,294,343,2,0xb88552);
-            Caption(81,320,"You stole the moon, witch.",23,Gold);
-            Caption(81,352,"The forest wants it back.",21,Cream);
-            bool pad=app.pad.active;
-            if(app.confirmQuit||app.link!=null){
-                Caption(81,445,app.confirmQuit?"Quit the game?":app.status,24,Gold);
-                Caption(81,496,app.confirmQuit?"A   Quit      B   Cancel":pad?"B   Cancel":"Esc   Cancel",20,Cream);
-                return;
-            }
-            Paper(69,412,366,69);
-            Text(252,431,(pad?"A":"H")+"     Host or play solo",26,Ink,true);
-            Paper(69,482,366,65,false);
-            Text(252,501,(pad?"X":"J")+"     Join local game",23,Cream,true);
-            Caption(82,577,"Seed   "+app.seed+"      /      "+(pad?"Y":"N")+"   Random",20,Cream);
-            Caption(82,610,pad?"D-pad L/R   Digit "+app.seedDigit+"     Up   Add     B   Erase":"0-9   Edit seed     Backspace   Erase",16,0xd6c4b5);
-            Caption(82,636,pad?"Back   Quit":"Gamepad   A to host / X to join",16,Mint);
-            Caption(82,666,app.pad.missing?"No free controller. Press P to retry.":app.status,18,Pink);
-        }
-
         void Radar(Night s,Goblin p,bool pad){
             Grove g=s.g;
             Panel(374,142,404,430,Mint);
@@ -94,7 +69,7 @@ namespace Pond
             Legend(402,504,Blue,"Lift");Legend(478,504,mine?Ore:Mint,mine?"Ore":"Sling");
             if(level<=1)Legend(562,504,mine?0xff72bc:Pink,mine?"Turnip":"Forest");
             Legend(670,504,Cream,"You");
-            Text(576,536,(pad?"Start":"Tab")+"   Close     /     Seed "+g.seed,16,Gold,true);
+            Text(576,536,(pad?"Start":Bound(Act.Map))+"   Close     /     Seed "+g.seed,16,Gold,true);
         }
         // Match the vertical field of view in both players, including narrow windows.
         public float hudHeight=720;
@@ -129,7 +104,7 @@ namespace Pond
             if(label!="")Caption(x,y+24,label,18,color,true);
         }
         void Primary(bool pad,string label){
-            if(pad)Key(576,420,"RT",Cream);
+            if(pad||settings.keys[(int)Act.Cast]!=Settings.LeftClick)Key(576,420,pad?"RT":Bound(Act.Cast),Cream);
             else{
                 Rect(563,403,26,36,Ink);Rect(566,406,20,30,Cream);
                 Rect(567,407,8,13,Gold);Rect(575,406,2,15,Ink);Rect(566,420,20,2,Ink);
@@ -162,8 +137,8 @@ namespace Pond
         void Resources(Play app){
             Night s=app.s;var p=s.players[app.me];bool pad=app.pad.active;
             Caption(26,18,"Witchstone   "+s.stone,21,Ore);
-            Caption(26,48,(pad?"D-pad up / Back":"T")+"   Research",16,Cream);
-            Caption(26,70,(pad?"Start":"Tab")+"   Map",16,Cream);
+            Caption(26,48,(pad?"D-pad up / Back":Bound(Act.Research))+"   Research",16,Cream);
+            Caption(26,70,(pad?"Start":Bound(Act.Map))+"   Map",16,Cream);
             if(pad)Caption(167,70,"D-pad down   Options",16,Cream);
             if(app.bankPulse>0)Caption(180,18-9*(1-app.bankPulse),"+"+app.banked,22,Mint);
             if(s.freight>0 || p.riding || (p.pos.Flat-Grove.Dock).Len<4)
@@ -191,7 +166,7 @@ namespace Pond
         void Context(Play app){
             Night s=app.s;int id=app.me;var p=s.players[id];V pos=p.pos;
             bool pad=app.pad.active,mine=pos.y< -6,carry=s.carrier==id;
-            string use=pad?"A":"E";
+            string use=pad?"A":Bound(Act.Use);
             var seat=s.Closest(pos);
             var sling=seat.pos.Up(2.03f);
             int level=Grove.Level(pos.y);
@@ -209,27 +184,27 @@ namespace Pond
             }
             if(!carry && !s.wide && (pos-seat.pos).Len<2.7f){
                 int tint=s.stone<Night.ArcCost?Pink:Ore;
-                Key(920,495,pad?"Y":"U",tint);Caption(920,520,"Widen  "+Night.ArcCost,17,tint,true);
+                Key(920,495,pad?"Y":Bound(Act.Widen),tint);Caption(920,520,"Widen  "+Night.ArcCost,17,tint,true);
             }
             if(s.Seat(id)!=null || AtHome(app,use))return;
             bool take=!s.used&&s.carrier<0&&!s.cargo&&(pos-s.turnip).Len<2.45f;
             bool nearLift=dock<3.65f;
             if(carry){
-                Key(790,504,pad?"B":"Q",Cream);Caption(790,530,"Drop",17,Cream,true);
+                Key(790,504,pad?"B":Bound(Act.Drop),Cream);Caption(790,530,"Drop",17,Cream,true);
                 if(pos.Len<3){Action(P(0,1.98f,0),use,"Ward",Mint);return;}
                 if(mine&&!nearLift)Guide(lift,"Lift",Blue,true);
                 if(!mine)Guide(P(0,2.3f,0),"Ward",Mint,true);
             }
             if(take){Action(s.turnip.Up(1.45f),use,"Take",Mint);return;}
             if(!carry && s.CanSend(p)){
-                Key(790,504,pad?"B":"Q",Cream);Caption(790,530,"Send up",17,Blue,true);
+                Key(790,504,pad?"B":Bound(Act.Drop),Cream);Caption(790,530,"Send up",17,Blue,true);
             }
             if(nearLift){
                 if(!s.Moving){
                     Action(lift,use,s.lift!=floor?"Call lift":mine?"Surface":"B1",Blue);
                     if(mine && s.lift==floor && level<Grove.Levels){
                         string need=s.DescentLock(level);
-                        if(need==null)Key(790,245,pad?"X":"B",Mint);
+                        if(need==null)Key(790,245,pad?"X":Bound(Act.Build),Mint);
                         Caption(790,270,need==null?"Descend   "+Grove.Floor[level+1]:"B"+(level+1)+" requires   "+need,18,need==null?Mint:Pink,true);
                     }
                 }
@@ -264,7 +239,7 @@ namespace Pond
                 return;
             }
             if((pos-Grove.Winch).Len<2.35f && s.Moving && s.goal==0){
-                Action(Grove.Winch.Up(1.7f),pad?"LB":"F",s.cranking?"Cranking":"Hold to crank",Mint);return;
+                Action(Grove.Winch.Up(1.7f),pad?"LB":Bound(Act.Crank),s.cranking?"Cranking":"Hold to crank",Mint);return;
             }
             // An unattended rise is slow for a pair. Point the free witch at the winch.
             if(s.count==2 && s.Moving && s.goal==0 && !s.cranking)Guide(Grove.Winch.Up(1.7f),"Crank",Mint,true);
@@ -278,17 +253,20 @@ namespace Pond
             if(k>=0){
                 V post=s.g.pads[k].Up(1.7f);
                 if(s.gates[k]>0)Guide(post,Ceiling(s.gates[k])+"%",Mint);
-                else Action(post,pad?"X":"B",s.stone<Night.GateCost?"Need 4":"Build  4",s.stone<Night.GateCost?Pink:Gold);
+                else Action(post,pad?"X":Bound(Act.Build),s.stone<Night.GateCost?"Need 4":"Build  4",s.stone<Night.GateCost?Pink:Gold);
                 return;
             }
-            if(!app.moved&&s.time<9){
+            if(!app.moved&&(s.time<9||app.lesson!=null)){
                 if(pad)Key(576,454,"LS",Cream);
                 else{
-                    Key(576,432,"W",Cream);Key(533,476,"A",Cream);
-                    Key(576,476,"S",Cream);Key(619,476,"D",Cream);
+                    string left=Bound(Act.Left),back=Bound(Act.Back),right=Bound(Act.Right);
+                    float Half(string key)=>Max(34,15+key.Length*11)/2f+4.5f;
+                    Key(576,432,Bound(Act.Forward),Cream);Key(576-Half(back)-Half(left),476,left,Cream);
+                    Key(576,476,back,Cream);Key(576+Half(back)+Half(right),476,right,Cream);
                 }
             }
             else if(!app.cast&&s.foes.Count>0)Primary(pad,"Cast");
+            if(app.lesson!=null)return;         // The lesson points at one thing at a time.
             if(s.time<34||s.stone<Night.GateCost)Guide(lift,"Lift",Blue,s.time<18);
             if(s.time<34)for(int n=0;n<s.count;n++)Guide(s.slings[n].pos.Up(2.03f),"Sling",Mint);
             for(int i=0;i<4;i++){
@@ -299,14 +277,18 @@ namespace Pond
         public void Hud(Play app){
             Blit(1024,400,256,256,-85,-31,1322,782,0xffffff);
             Screen(app);
-            if(app.s==null){Menu(app);return;}
-            if(app.Filming)return;
+            if(app.options.open){Preferences(app);return;}
+            if(app.s==null)Menu(app);
+            Notice(app);
+            if(app.s==null || (app.Filming && !app.Frozen && app.leaving==Play.Exit.None))return;
+            LinkNotes(app);
             var s=app.s;var g=s.g;var p=s.players[app.me];
             int t=(int)s.time;
             string title=t<34?"PREPARE":t<153 || (t<178 && s.foes.Count>0)?"FIRST KNOCK":
                 t<178?"QUIET":t<308?"SECOND KNOCK":"LAST STAND";
             if(t>=34 && t<49)title=Grove.Lane(g.first)+" IN "+(49-t);
             if(t>=178 && t<194)title=Grove.Lane(g.last)+" IN "+(194-t);
+            if(app.lesson!=null)title="GUIDED NIGHT";
             if(s.result==0 && app.scope)Eyepiece(app);
             if(s.result==0){
                 Paper(440,4,272,55);
@@ -317,7 +299,7 @@ namespace Pond
                     if(f.lane==0)west++;else east++;
                     stump|=f.kind==2;swell|=f.fuse>0;witch|=f.kind==Pest.Witch;
                 }
-                Caption(576,58,(t/60)+":"+(t%60).ToString("00")+"  /  5:20"+(stump?"     STUMP!":t>=249 && t<269?"     STUMP SOON":""),17,stump?Pink:Cream,true);
+                Caption(576,58,app.lesson!=null?s.foes.Count>0?"":"The forest waits for you":(t/60)+":"+(t%60).ToString("00")+"  /  5:20"+(stump?"     STUMP!":t>=249 && t<269?"     STUMP SOON":""),17,stump?Pink:Cream,true);
                 if(west+east>0&&!app.researchPage)Caption(576,81,"West  "+west+"     East  "+east,16,Cream,true);
                 for(int i=0;i<3;i++)
                     Blit(803,405,128,128,1002+i*42,14,40,40,s.Health>i*100f/3?0xffffff:0x655263);
@@ -336,7 +318,9 @@ namespace Pond
                         Caption(576+6*S(app.failedTime*52)*Sat(5*(app.failedTime-.65f)),308,app.failedAction,20,Pink,true);
                 }
             }
-            if(s.result==0 && app.pause){
+            if(s.result==0 && app.lesson!=null&&!app.pause&&!app.Rapt)Coach(app);
+            if(s.result==0 && app.pause && app.leaving!=Play.Exit.None)Leaving(app);
+            else if(s.result==0 && app.pause){
                 bool pad=app.pad.active;
                 if(pad){
                     Panel(288,484,576,136,Gold);
@@ -346,20 +330,22 @@ namespace Pond
                     Text(576,586,"Start   Map      D-pad up / Back   Research",17,Mint,true);
                 }
                 Panel(403,243,346,228,Gold);
-                Text(576,264,"Night continues",24,Gold,true);
-                Text(576,313,pad?"A   Resume":app.pad.missing?"Pad lost - click to resume":"Click to resume",22,Cream,true);
+                Text(576,264,app.Frozen?"Paused":"Night continues",24,Gold,true);
+                Text(576,289,app.Frozen?"The night waits for you":"A shared night cannot be paused",15,app.Frozen?Mint:Pink,true);
+                Text(576,317,pad?"A   Resume":app.pad.missing?"Pad lost - click to resume":"Click to resume",22,Cream,true);
                 Text(576,355,pad?"B   Menu":"Esc   Menu",19,Cream,true);
-                Text(576,405,pad?"X   Sound      LB   Music":"M   Sound      K   Music",17,Mint,true);
-                Text(576,433,app.me==0?(pad?"Y   New seed":"N   New seed"):pad?"Host can restart":"P   Controller",17,Mint,true);
+                Gear(app);
+                Text(576,405,pad?"X   Sound      LB   Music":Bound(Act.Sound)+"   Sound      "+Bound(Act.Music)+"   Music",17,Mint,true);
+                Text(576,433,app.lesson!=null?(pad?"Y   Skip tutorial":Bound(Act.Seed)+"   Skip tutorial"):app.me==0?(pad?"Y   New seed":Bound(Act.Seed)+"   New seed"):pad?"Host can restart":Bound(Act.Controller)+"   Controller",17,Mint,true);
             }else if(s.result==0 && app.help){
                 if(app.researchPage)Research(app);
                 else Radar(s,p,app.pad.active);
             }
             if(s.result!=0){
                 Paper(220,473,712,189,false);
-                Text(576,508,s.result==1?s.rise<1?"YOUR SPELL TAKES HOLD":"THE MOON IS YOURS":"THE FOREST FREES THE MOON",34,Gold,true);
-                Text(576,559,"Seed "+g.seed+"     /     "+s.kills+" forest spirits banished",20,Cream,true);
-                Text(576,598,app.pad.active?(app.me==0?"A  Replay    /    Y  New seed    /    B  Menu":"Host can restart    /    B  Menu"):app.me==0?"N  New seed    /    Esc  Menu":"Host can restart    /    Esc  Menu",19,Mint,true);
+                Text(576,508,app.lesson!=null?"YOU ARE READY, WITCH":s.result==1?s.rise<1?"YOUR SPELL TAKES HOLD":"THE MOON IS YOURS":"THE FOREST FREES THE MOON",34,Gold,true);
+                Text(576,559,app.lesson!=null?"A real night lasts 5:20, and the forest will not wait.":(app.newBest?"New best night     /     ":"")+"Seed "+g.seed+"     /     "+s.kills+" forest spirits banished",20,Cream,true);
+                Text(576,598,app.lesson!=null?(app.pad.active?"A  Play a real night    /    Y  Learn again    /    B  Menu":Bound(Act.Seed)+"  Play a real night    /    Backspace  Learn again    /    Esc  Menu"):app.pad.active?(app.me==0?"A  Replay    /    Y  New seed    /    B  Menu":"Host can restart    /    B  Menu"):app.me==0?Bound(Act.Seed)+"  New seed    /    Esc  Menu":"Host can restart    /    Esc  Menu",19,Mint,true);
             }
         }
     }

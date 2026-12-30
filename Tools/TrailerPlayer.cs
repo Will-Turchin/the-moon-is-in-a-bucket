@@ -21,7 +21,6 @@ partial class Desktop {
     [DllImport(Lib,CallingConvention=CC)] static extern void rlSetBlendFactorsSeparate(int src,int dst,int srcA,int dstA,int eq,int eqA);
     [DllImport(Lib,CallingConvention=CC)] static extern void rlEnableFramebuffer(uint id);
     [DllImport(Lib,CallingConvention=CC)] static extern void rlDisableFramebuffer();
-    [DllImport(Lib,CallingConvention=CC)] static extern void ToggleBorderlessWindowed();
     [DllImport(Lib,CallingConvention=CC)] static extern void PauseMusicStream(Music m);
     [DllImport(Lib,CallingConvention=CC)] static extern void ResumeMusicStream(Music m);
     [DllImport(Lib,CallingConvention=CC)] static extern float GetMusicTimePlayed(Music m);

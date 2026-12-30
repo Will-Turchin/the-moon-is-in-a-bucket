@@ -5,47 +5,69 @@ using Pond;
 
 public sealed class MoonGame : MonoBehaviour
 {
-    readonly Play session=new Play{cinematics=true};
+    readonly Play session=new Play{cinematics=true,smooth=true};
+    bool full;
     UnityView view;
     Camera eyes;
-    bool locked;
+    bool locked,closing;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Begin(){
         new GameObject("Pond magic").AddComponent<MoonGame>();
     }
     void Awake(){
+        session.settings=Settings.Load();full=Screen.fullScreen;
         Application.runInBackground=true;Application.targetFrameRate=60;
         eyes=gameObject.AddComponent<Camera>();eyes.nearClipPlane=.045f;eyes.farClipPlane=420;
         eyes.clearFlags=CameraClearFlags.SolidColor;eyes.fieldOfView=65;
         gameObject.AddComponent<AudioListener>();
         view=new UnityView(eyes,gameObject);
+        Application.wantsToQuit+=MayQuit;
+        session.Remember(new Saves());
     }
+    // Closing the window goes through the session, which asks first if a night would be lost.
+    bool MayQuit(){if(session.quit)return true;closing=true;return false;}
+    static readonly KeyCode[] arrows={KeyCode.RightArrow,KeyCode.LeftArrow,KeyCode.DownArrow,KeyCode.UpArrow};
+    static readonly KeyCode[] keypad={KeyCode.KeypadPeriod,KeyCode.KeypadDivide,KeyCode.KeypadMultiply,KeyCode.KeypadMinus,KeyCode.KeypadPlus,KeyCode.KeypadEnter};
+    static readonly KeyCode[] editing={KeyCode.Escape,KeyCode.Return,KeyCode.Tab,KeyCode.Backspace,KeyCode.Insert,KeyCode.Delete};
+    static readonly KeyCode[] paging={KeyCode.PageUp,KeyCode.PageDown,KeyCode.Home,KeyCode.End};
+    static readonly KeyCode[] shifts={KeyCode.LeftShift,KeyCode.LeftControl,KeyCode.LeftAlt,KeyCode.None,KeyCode.RightShift,KeyCode.RightControl,KeyCode.RightAlt};
+    // Settings stores raylib's key codes. Punctuation and digits already match.
+    static KeyCode Code(int c)=>c<8?KeyCode.Mouse0+(c-1):c>='A'&&c<='Z'?KeyCode.A+(c-'A'):c<256?(KeyCode)c:
+        c<262?editing[c-256]:c<266?arrows[c-262]:c<270?paging[c-266]:c==280?KeyCode.CapsLock:c>=290&&c<=300?KeyCode.F1+(c-290):
+        c>=320&&c<330?KeyCode.Keypad0+(c-320):c>=330&&c<336?keypad[c-330]:c>=340&&c<347?shifts[c-340]:KeyCode.None;
+    static bool Down(int code)=>Input.GetKeyDown(Code(code));
+    static bool Held(int code)=>Input.GetKey(Code(code));
     static bool Down(KeyCode key)=>Input.GetKeyDown(key);
-    static int Held(KeyCode key)=>Input.GetKey(key)?1:0;
     void Update(){
         Vector3 mouse=Input.mousePosition;
         float uiScale=Mathf.Min(Screen.width/1152f,Screen.height/720f);
         float uiX=(Screen.width-1152*uiScale)*.5f,uiY=(Screen.height-720*uiScale)*.5f;
         int digit=0;
-        foreach(char c in Input.inputString)if(c>='0' && c<='9')digit=c-'0'+1;
-        var k=new Keys{controller=Down(KeyCode.P),host=Down(KeyCode.H),join=Down(KeyCode.J),menu=Down(KeyCode.Escape),
-            roll=Down(KeyCode.N),back=Down(KeyCode.Backspace),digit=digit,
+        char typed='\0';
+        foreach(char c in Input.inputString){typed=c;if(c>='0' && c<='9')digit=c-'0'+1;}
+        int any=0;
+        if(Input.anyKeyDown)foreach(int code in Settings.Codes)if(Down(code)){any=code;break;}
+        if(any==0&&Input.anyKeyDown)any=-1;    // A key Settings cannot name.
+        var k=new Keys{close=closing,accept=Down(KeyCode.Return),confirm=Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)||Down(KeyCode.Space),menu=Down(KeyCode.Escape),
+            back=Down(KeyCode.Backspace),digit=digit,typed=typed,pressed=any,drag=Input.GetMouseButton(0),
+            paste=(Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)) && Down(KeyCode.V)?GUIUtility.systemCopyBuffer:null,
             focus=Application.isFocused,click=Input.GetMouseButtonDown(0),mouseX=(mouse.x-uiX)/uiScale,mouseY=(Screen.height-mouse.y-uiY)/uiScale,
-            help=Down(KeyCode.Tab),techPage=Down(KeyCode.T),techBuy=Down(KeyCode.U)||Down(KeyCode.Return),
-            techMove=Down(KeyCode.RightArrow)?6:Down(KeyCode.LeftArrow)?-6:(Down(KeyCode.DownArrow)?1:0)-(Down(KeyCode.UpArrow)?1:0),
-            dx=Input.GetAxisRaw("Mouse X")*1.65f,dy=Input.GetAxisRaw("Mouse Y")*1.65f,
-            controls=new Orders{x=Held(KeyCode.D)-Held(KeyCode.A),z=Held(KeyCode.W)-Held(KeyCode.S),
-                attack=Input.GetMouseButton(0),jump=Down(KeyCode.Space),use=Down(KeyCode.E),
-                build=Down(KeyCode.B),upgrade=Down(KeyCode.U),drop=Down(KeyCode.Q),crank=Input.GetKey(KeyCode.F)}};
+            dx=Input.GetAxisRaw("Mouse X")*1.65f,dy=Input.GetAxisRaw("Mouse Y")*1.65f};
+        closing=false;
+        session.settings.Read(ref k,Down,Held);
+        if(full!=session.settings.fullscreen){
+            full=!full;
+            if(full)Screen.SetResolution(Display.main.systemWidth,Display.main.systemHeight,FullScreenMode.FullScreenWindow);
+            else Screen.SetResolution(1280,800,FullScreenMode.Windowed);
+        }
         session.Frame(k,Time.unscaledDeltaTime);
         if(locked!=session.CaptureMouse || (locked && Cursor.lockState!=CursorLockMode.Locked)){
             locked=session.CaptureMouse;Cursor.visible=!locked;Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
         }
         if(session.quit)Application.Quit();
-        if(session.toggleSound||Down(KeyCode.M))AudioListener.volume=AudioListener.volume>0?0:1;
-        if(session.toggleMusic||Down(KeyCode.K))view.ToggleMusic();
         view.Prepare(session,Time.unscaledDeltaTime);
+        AudioListener.volume=session.settings.Master;
         view.Position();
         view.Mirror(session);
         view.Umbra(session);
@@ -59,7 +81,7 @@ public sealed class MoonGame : MonoBehaviour
         view.hudHeight=Screen.height/scale;view.Hud(session);GUI.matrix=old;
     }
     void OnDestroy(){
-        session.Dispose();view?.Release();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+        Application.wantsToQuit-=MayQuit;session.Dispose();view?.Release();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
     }
 }
 
@@ -77,7 +99,6 @@ class UnityView : View
     Texture2D relief,ripples;
     readonly AudioSource[] effects=new AudioSource[24],streams=new AudioSource[Score.Tracks.Length];
     int voice;
-    public void ToggleMusic()=>score.MusicOff=!score.MusicOff;
     readonly Camera main,hands;
     bool mirroring;
     Texture2D page;
@@ -125,7 +146,7 @@ class UnityView : View
     }
     protected override void MixTrack(Track track,float volume,float? startAt,bool stop){
         var source=streams[(int)track];
-        source.volume=volume;
+        source.volume=volume*settings.Level(track);
         if(stop)source.Stop();
         else if(startAt.HasValue && source.clip!=null){
             if(startAt.Value>0)source.time=startAt.Value%source.clip.length;
@@ -136,7 +157,7 @@ class UnityView : View
         if(!sounds.TryGetValue(id,out var clip))return;
         for(int i=0;i<effects.Length && effects[voice].isPlaying;i++)voice=(voice+1)%effects.Length;
         var source=effects[voice];voice=(voice+1)%effects.Length;
-        source.pitch=pitch;source.panStereo=pan;source.volume=volume;
+        source.pitch=pitch;source.panStereo=pan;source.volume=volume*settings.Effects;
         source.clip=clip;source.Play();
     }
     protected override void Upload(string id,V[] p,V[] normals,uint[] colors){

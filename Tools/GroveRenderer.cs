@@ -80,7 +80,7 @@ partial class Desktop {
     readonly Dictionary<string,Mesh> meshes=new Dictionary<string,Mesh>();
     readonly Dictionary<string,Sound[]> clips=new Dictionary<string,Sound[]>();
     readonly Music[] streams=new Music[Score.Tracks.Length];
-    bool audio,muted;
+    bool audio;
     Material mat;
     Tex sheet;
     int eyeLoc,lightsLoc,clarityLoc;
@@ -157,7 +157,7 @@ partial class Desktop {
         var m=streams[(int)track];
         if(!audio || m.frames==0)return;
         if(stop){StopMusicStream(m);return;}
-        SetMusicVolume(m,volume);
+        SetMusicVolume(m,volume*settings.Level(track));
         if(startAt.HasValue){
             PlayMusicStream(m);
             if(startAt.Value>0)SeekMusicStream(m,startAt.Value%(m.frames/(float)m.stream.rate));
@@ -174,7 +174,7 @@ partial class Desktop {
             foreach(var voice in pool)if(IsSoundPlaying(voice)==0){s=voice;break;}
             // raylib's left-channel gain increases with pan.
             SetSoundPan(s,.5f-.5f*pan);
-            SetSoundPitch(s,pitch);SetSoundVolume(s,volume);PlaySound(s);
+            SetSoundPitch(s,pitch);SetSoundVolume(s,volume*settings.Effects);PlaySound(s);
         }
     }
     protected override void Upload(string id,V[] pos,V[] norm,uint[] color){

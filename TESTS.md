@@ -21,6 +21,14 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 **Still to playtest** — The bots follow scripts, use precise aim and spend some time waiting for the planned handoff. They establish that both strategies work. They cannot tell us whether people choose them naturally or spend about 80% of a run independently. Physical gamepad use, simultaneous human controls and real-time network feel remain untested.
 
+## Network checks
+
+- [Tests/LinkChecks.cs](Tests/LinkChecks.cs) runs with Checks.cs, or alone with `Play\Pair.exe link`. It covers a different version, a different build of the same version, nonsense and silent callers, a third witch, leaving, rejoining, a host that goes silent, and refused, unknown, malformed and unanswered addresses. No frame waits for the network.
+- A reader that stops reading never holds up the sender, and gets the newest snapshot once it resumes.
+- A delayed in-memory transport compares the guest's screen with and without smoothing at up to 200 ms round trip. Her own steps show in the same frame, steady running stays even, and both sides agree once everyone stops. At 160 ms, 12 of 12 shots aimed at a songbird land, against none without smoothing.
+- Two copies of the Windows player on one PC joined through its LAN address. Two separate PCs, a firewall prompt and a real internet connection have not been tested.
+- The paired traces are the same before and after the network rewrite.
+
 ## House checks
 
 - [Tests/HouseChecks.cs](Tests/HouseChecks.cs) runs as part of Checks.cs. On four seeds it floods every place a witch can stand: the shut door keeps her out, the open one leads to the loft and all but the hidden room, and every fixture and page comes within reach once the bookcase and trunk are open. There is a way back out from the loft and the hidden room.
@@ -58,6 +66,12 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - Run the player with `--research` to write shot100.png to shot108.png into its working directory. They cover a poor start, partial and complete trees, solo and co-op, and the buy, preview, locked and too-expensive states. All were reviewed at 1280 x 800 in the Windows player. The tree has not been run in a Unity Editor.
 - Checks.cs covers every cost and prerequisite, card positions, route totals, pointing, clicking, the panel button, arrow keys and gamepad movement.
 
+## Settings checks
+
+- Tests/SettingsChecks.cs drives the screen through the game session with mouse, keyboard and gamepad input, from the title and from pause. It covers sliders, dragging, held arrows, rebinding, key swaps, refused keys, reset, and closing back to where it opened.
+- It also saves and reloads the file, ignores damaged lines and reports a file it cannot write.
+- Run the player with `--settings` to write shot300.png to shot309.png into its working directory.
+
 ## Opening and ending checks
 
 - The opening lasts 9.2 seconds and the ending 9.4. The night stays at zero during the opening. Host and guest both see a new night's opening, either can skip it, and a late guest goes straight to the game. A click left over from the fight does not skip the ending.
@@ -72,6 +86,11 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - A one-off sweep on seeds 205, 7777 and 31337 cleared the screen to magenta and looked around from every open mine square, down the lift ride and into the shaft from each floor with the lift parked elsewhere. None of about 6,860 views showed undrawn background. It is not part of Verify.cmd.
 - On the same seeds, sampled planting heights stay within 0.6 m of the drawn ground out to 100 m.
 
+## Menu and lobby checks
+
+- Run the player with `--menu` to write shot300.png to shot310.png into its working directory. They cover every title page, both sides of the lobby and the join and leave notices. Set `MOON_TEST_PORT` to choose its port. All were reviewed at 1280 x 800 in the Windows player. The menu has not been run in a Unity Editor.
+- Checks.cs drives the menu by key, mouse and synthetic gamepad: seed entry, a solo night that opens no port, joining, leaving and closing a lobby, starting together, and leaving and rejoining a running night.
+
 ## Upgrade part checks
 
 - All 19 parts stay hidden until researched, wait while the board is open, then snap in and settle at full size. This was a one-off check of the fitting animation and is not part of Verify.cmd.
@@ -85,9 +104,21 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - The Windows review run compiled both OpenGL shaders. The script samples three action curves at 301 times each and checks joint axes and the winch orbit at 361 angles.
 - [Moonrise](Art/Moonrise.mp4) contains 600 frames at 30 fps with AAC sound. The reel uses staged encounters and scripted camera moves. Its offline sound mix uses the gameplay cue log. Sampled frames were examined across wind-up, strike, recovery, lift travel, enemy attacks, sling fire and the finale. The animation checks cover representative poses. Physical controller play and exhaustive collision checks remain open.
 
+## Guided night checks
+
+- [Tests/GuideChecks.cs](Tests/GuideChecks.cs) plays the whole guided night from the title through the normal input path, once with keyboard and mouse and once with a synthetic XInput pad. It idles on steps to confirm nothing attacks, ignores a wave for a minute without losing, leaves the sling facing the wrong way, replays, skips every step and skips the lesson. It is part of Verify.cmd.
+- `Pair.exe guide key` and `Pair.exe guide pad` run the same script with the Windows renderer and save a screenshot of each step. No physical controller was used.
+
 ## Reproduce
 
 Close any game sessions and run [Verify.cmd](Verify.cmd) on Windows x64 with Unity 6000.7.0f1 installed. If necessary set UNITY_DATA to the Editor's Data directory. The command recompiles the desktop player and checks, runs the smoke test, and prints both sides of each trace. [Tests/Pair.cs](Tests/Pair.cs) contains the paired scripts and [Tests/Checks.cs](Tests/Checks.cs) contains the isolated tests. The verification command does not launch the Unity Editor.
+
+## Save checks
+
+- [Tests/SaveChecks.cs](Tests/SaveChecks.cs) runs as part of Checks.cs in a temporary folder. It fills every field of a night by reflection and fails if one does not survive saving, so a field added to Night later cannot be forgotten. A night saved at 75 seconds and continued for 60 more matches the uninterrupted one exactly.
+- Flipped bytes, truncated and oversized files, impossible values, newer versions and an unwritable folder are all refused without an exception. Backups, merging between two windows, best nights, autosave, continuing after a restart and a partner rejoining are covered too.
+- Run the player with `--saves` to write shot300.png to shot304.png into its working directory. They show the title without a save, with one, with best nights and with a damaged file, and a new best outcome.
+- In the Windows player, a saved night was continued with C from the title, autosaved, and saved again when the window closed. Saving has not been run in a Unity Editor.
 
 ## WaveLab checks
 

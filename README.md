@@ -19,10 +19,26 @@ When a second player joins, a second sling appears across from the first. Either
 
 ## Start a game
 
-- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Press H to start. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
+- **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Learn to play** for the guided night, **Single Player** to start, or **Settings** to change the controls and display. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
 - **Unity** — Open [MoonBucket](MoonBucket) in a licensed Unity 6000.7.0f1 Editor. Open [Clearing.unity](MoonBucket/Assets/Clearing.unity) and press Play. The scene starts empty and [MoonGame.cs](MoonBucket/Assets/MoonGame.cs) creates the game at runtime. Use **Moon → Build Windows** for the Unity player. Editor startup was blocked here by a missing license.
-- **Host** — Press **H** to begin alone or accept a second player. Backspace clears digits in the menu. Try **205** or **206**, or press **N** to roll a seed.
-- **Join** — Launch a second instance and press **J**. The host listens only on 127.0.0.1 port 27961. Press **X** on a free Windows XInput controller to join directly. Each window keeps its assigned controller in the background. For keyboard plus controller, start with **H**, join with **X** in the second window, then click back into the host. Keep both windows visible. Without a gamepad, switch focus for one-at-a-time testing.
+- **Menu** — Use the mouse, the arrow keys or W/S with **Enter**, or a gamepad's D-pad and **A**. **Esc** or **B** goes back.
+- **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
+- **Host** — Choose **Multiplayer**, then **Host a game**. The lobby shows the seed, the address to share and who is there. Press **Start the night** when your partner has joined, or start alone and let them join later. A notice appears whenever a partner joins or leaves.
+- **Join** — Choose **Multiplayer**, then **Join a game**, type the host's address and choose **Join**. Ctrl+V pastes. Add `:port` only if the host uses a port other than 27961.
+- **Two windows on one PC** — Leave the address empty. In co-op, each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host.
+
+Both players need the same version. The host's PC may ask to allow the game through Windows Firewall the first time. Allow it, or nobody else can connect. Playing over the internet needs TCP port 27961 forwarded to the host's PC, or a shared VPN. The connection is not encrypted.
+
+The host runs the night. The guest's own movement is predicted and everything else is smoothed, so walking and aiming stay steady on a slow line. The guest's shots, building and lift calls still take one round trip to show. The network code sits behind two small interfaces in [Wire.cs](MoonBucket/Assets/Game/Wire.cs), so another transport can be added beside TCP.
+
+## Package the Windows download
+
+Run `Package.cmd` from the repository root. It rebuilds the player, stops if a file is missing, empty or out of date, runs the packed copy, then replaces [MoonBucket-Windows.zip](MoonBucket-Windows.zip). A failure leaves the old zip in place.
+
+- **Version** - Change it in [Tools/Launcher.cs](Tools/Launcher.cs) and `bundleVersion` in the Unity project settings. Packaging stops if they differ.
+- **Icon** - After changing [assets/icon.svg](assets/icon.svg), run `powershell -ExecutionPolicy Bypass -File Tools\MakeIcon.ps1`. It needs Microsoft Edge.
+- **Crash log** - The player saves crashes to `%LOCALAPPDATA%\MoonBucket\crash.log` and shows the player where.
+- **Signing** - The executable is not signed, so Windows SmartScreen may warn people who download it.
 
 ## Controls
 
@@ -42,14 +58,24 @@ When a second player joins, a second sling appears across from the first. Either
 | Select and buy research | Click a gold price, or arrow keys then U or Enter | D-pad or left stick, LB/RB change columns, A or Y buys |
 | Toggle all sound for this window | M | Options, then X |
 | Toggle music, keeping effects and ambience | K | Options, then LB |
+| Settings, from the title menu or while paused | Settings in the menu; O while paused | Start while paused |
 
-On the title screen, **A** hosts or plays solo, **X** joins, **Y** rolls a seed and **Back** opens quit confirmation. Use D-pad left/right to choose a digit, up to append it and **B** to erase.
+In the menu, the D-pad or left stick moves, **A** selects, **B** goes back, **Y** rolls a seed where one is shown and **Back** opens quit confirmation. With the seed row selected, press **A**, then D-pad left/right to choose a digit and up/down to change it.
 
 Press **D-pad down** during play for controls and options. **A** resumes, **B** returns to the title and **Y** starts a new seed for the host. After a win or loss, the host can also press **A** to replay the same seed. **B** closes the map or research board.
 
-Press **P** to assign the first free controller or release the current one. After releasing with **P**, press it again to enable the controller. A click or WASD switches back to mouse and keyboard. If the controller disconnects, reconnect and press **A** to resume. The night continues while controls are suspended.
+**Settings** has fullscreen, master, music and effects volume, mouse sensitivity, invert Y and every keyboard and mouse binding in the table above. Work it with the mouse, the arrow keys and Enter, or a gamepad. Choose an action and press its new key. If another action had that key, the two swap. Gamepad buttons are fixed. Invert Y applies to the right stick too. Settings are kept in `%APPDATA%\MoonBucket\settings.ini` and shared by every window you open. Mutes last until you close the window.
 
-**N** starts a fresh seed for both players. Only the host can restart. **Esc** frees the mouse. Click to return or press Esc again to leave. Time keeps running.
+Press **P** to assign the first free controller or release the current one. After releasing with **P**, press it again to enable the controller. A click or WASD switches back to mouse and keyboard. If the controller disconnects, reconnect and press **A** to resume. Losing the controller pauses you like **Esc** does.
+
+**N** starts a fresh seed for both players. Only the host can restart. **Esc** frees the mouse. Click to return, or press Esc again to leave.
+
+### Pausing
+
+- **Alone**, the night freezes when you press Esc, lose your controller, or the window loses focus. It stays frozen until you click (or press **A**). A background controller does nothing until you return to the window.
+- **With a partner**, the night never freezes. Pausing only suspends your own controls, and the pause panel says so. Your partner may be mid-fight, and with two windows on one PC one of them is always unfocused. A partner who joins while the host is paused sets the night running again. If they leave, a paused host's night freezes again.
+- The map and research board do not pause.
+- Leaving for the menu or closing the window during a night asks first: **Enter** (gamepad **A**) leaves, **Esc** (gamepad **B**) stays. The opening counts as part of the night. Finished nights and the title screen close at once.
 
 ## Measure a wave
 
@@ -60,6 +86,19 @@ Run `WaveLab.cmd --open` to simulate every wave across accuracies, crews and upg
 Every night opens on the theft: both witches rope the moon out of the sky, plunge it into the bucket, and the whole forest wakes. If the forest wins, its creatures dance around the bucket while the moon floats home. Each runs under ten seconds in the live game world. The night clock waits for the opening.
 
 Skip with **Space**, **E**, **click** or **Esc**, or **A** on a gamepad. In co-op, either witch can skip the opening for both. Each skips the ending alone. **N** starts a new seed straight from either one.
+
+## Saves
+
+Leave a night whenever you like. **Continue**, the top row of the title menu, resumes it alone, paused until you click. To bring a partner back, choose **Multiplayer**, then **Host saved night**. The host's game saves every ten seconds, when you return to the title and when you close the window. A new night replaces the saved one once it has lasted ten seconds, and a finished night clears it. A co-op night continues with one witch, and the other can join again.
+
+The title also shows your best night alone and together. A win beats a loss, then bucket health and spirits banished decide. Between losses, the longest wins.
+
+Saves live in `%APPDATA%\MoonBucket`: `profile.sav` holds pages and best nights, `night.sav` the night in progress. Each keeps its previous copy as `.bak`. A damaged file is renamed to `.bad` and the copy is used instead. Files from a newer version are left untouched. Set `MOON_SAVE_DIR` to use another folder.
+## Guided night
+
+Choose **Learn to play** on the title menu. Eight steps cover moving, defending with the wand, aiming the sling, mining, banking, building, researching and one last mixed wave. The clock is stopped: spirits only come when a step calls them, and the next step waits until this one is done. The bucket cannot be lost.
+
+**Backspace** or **D-pad right** skips one step. To skip the whole thing, press **Esc** then **N** (the New seed key), or **D-pad down** then **Y**, which starts a real night. At the end you can play a real night, go through it again or return to the title. The guided night is solo, always uses the same layout and leaves your seed alone.
 
 ## First run
 
@@ -110,7 +149,7 @@ The hearth burns for real. Bank it and the flames sink to coals that glow for a 
 
 Eleven things can be used: the door, fire, candles, brewing pot, music box, clock, orrery, telescope, trunk, a cat called Thimble and one more. Both witches see what either has lit, opened or wound. Looking through the telescope and reading are private to each player.
 
-Twelve pages tell why the moon was stolen. Hold one up with **E / A** and press it again to put it back. Once you have found several, leaf through them with the **left and right arrows** or **D-pad**. A tin star lights in the loft for each page you have read. Pages stay found when you start a new night, until you close the game.
+Twelve pages tell why the moon was stolen. Hold one up with **E / A** and press it again to put it back. Once you have found several, leaf through them with the **left and right arrows** or **D-pad**. A tin star lights in the loft for each page you have read. Pages stay found for good.
 
 ## Research
 
