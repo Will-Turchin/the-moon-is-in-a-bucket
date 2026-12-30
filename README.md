@@ -190,7 +190,16 @@ The 80-second trailer runs live in the game's own engine, scored and cut to the 
 
 ## Art and sound
 
-Eight original instrumental pieces follow the night. The title waltz gives way to a plucked preparation theme. Each knock has its own score, and the first only subsides when the lane is clear after 2:33. The first stump brings in the finale. Moonrise plays once over either ending, leaving the night ambience behind.
+The [ten-track soundtrack](Art/Soundtrack/Album/MoonBucket-Soundtrack.mp3) runs 12:07. [Download the individual MP3s and playlist](Art/Soundtrack/Album/MoonBucket-Soundtrack.zip).
+
+The title waltz gives way to a plucked preparation theme. *Ride to the Clearing* starts at 0:34 and subsides when the lane is clear after 2:33. The second knock begins at 2:58. The first Stump cues the last stand.
+
+| First night | Second knock | Last stand |
+| --- | --- | --- |
+| Even seed, try 206 | Two Against the Tide | Hold the Moon |
+| Odd seed, try 205 | All the Forest | The Door That Walks |
+
+Replay the same seed during a session to hear the other pair. The host and guest share the same selection. *The Long Way Home* celebrates victory or the forest freeing the moon. After the forest's short film, *Where the Light Fell* plays over the witches' defeat.
 
 Ride the lift to crossfade from the clearing into the crystal mine. Each player hears their own surroundings. The surface music keeps its place underground, and team warnings still carry through the rock. Opening the map lowers the score. Listen for two knocks before a wave, cracking wicker, the turnip ward fading, and a warning when the bucket reaches one-third health.
 
