@@ -1,6 +1,11 @@
 THE MOON IS IN A BUCKET
 
-Extract the entire game folder. Open MoonBucket.exe and press H or gamepad A.
+Extract the entire game folder. Open MoonBucket.exe and choose
+Single Player. The menu works with mouse, arrow keys and Enter, or gamepad.
+New here? Choose Learn to play for a guided night that waits for you.
+Backspace or D-pad right skips a step. Esc then N, or D-pad down then Y,
+skips to a real night.
+
 You stole the moon. Keep it from the forest for 5 minutes 20 seconds
 and banish the remaining spirits to finish your spell.
 
@@ -25,9 +30,20 @@ T                 Research. Click a gold price to buy, or use the arrow
 M                 Toggle sound for this window
 K                 Toggle music only, keeping effects and ambience
 N                 New seed (host)
-Esc               Release mouse. Click to resume or Esc again for menu.
+Continue          Top row of the title menu when a night is saved. To bring a
+                  partner back, use Multiplayer, then Host saved night.
+O                 Settings while paused (also a row on the title menu):
+                  fullscreen, volume, mouse sensitivity, invert Y and keys
+Esc               Pause. Click to resume, or Esc again then Enter for menu.
+
+Alone, the night freezes while paused or while the window is in the
+background. With a partner it keeps running, so agree before you step away.
+Leaving or closing the window during a night asks first.
 
 Space, E, click or Esc skips the opening and ending. Gamepad A also skips.
+
+Your night saves every ten seconds and when you leave. Pages and best
+nights are kept too. Saves are in %APPDATA%\MoonBucket.
 
 The clock keeps running on the map and in research. Guard one approach with the sling.
 Point it down a path and dismount to leave it firing automatically.
@@ -47,8 +63,9 @@ waits while every witch is indoors, and runs if one is still outside.
 
 WINDOWS XINPUT CONTROLLER
 
-Title             A host or solo, X join, Y random seed, Back quit
-Seed              D-pad left/right choose digit, up append, B erase
+Menu              D-pad or left stick moves, A selects, B goes back,
+                  Y random seed, Back quit
+Seed              A on the seed row, then D-pad changes its digits
 Left/right sticks Move and look
 RB / RT           Jump / hold to cast, mine or fire
 A / B             Use / drop or send lift
@@ -58,13 +75,29 @@ Start             Map. B closes either screen.
 D-pad up or Back  Open research. Back also closes research.
 Research          D-pad or left stick selects, LB/RB switch columns.
                   A or Y buys the selected upgrade.
-D-pad down        Options. A resumes, B returns to title, X toggles
+Start (paused)    Settings
+D-pad down        Options. A resumes, B then A returns to title, X toggles
                   sound, LB toggles music, Y starts a new seed as host.
 End of run        A replay or Y new seed as host, B return to title
 
-Local co-op uses two windows on the same PC. Start with H or gamepad A.
-Open another instance and press J or X on a second, unassigned pad.
-For keyboard plus pad, start with H, join with X and click back into
-the host. Assigned pads work in the background. P assigns the first
+PLAYING TOGETHER
+
+The host chooses Multiplayer, then Host a game. The lobby shows the
+address to give your partner, who chooses Multiplayer, Join a game,
+types that address and chooses Join. The host presses Start the night.
+Both need the same version. If Windows asks, allow the game through
+the firewall. Over the internet, forward TCP port 27961 to the host
+or share a VPN.
+
+On one PC, open a second window and join with no address, using the
+keyboard or a second, unassigned pad.
+For keyboard plus pad, host with the keyboard, join with the pad in
+the second window and click back into the host. Assigned pads work in
+the background in co-op. P assigns the first
 free pad or releases it. Press P again to re-enable it. After a lost
 connection, reconnect and press A to resume. The night keeps running.
+
+IF THE GAME CRASHES
+
+A message shows where the crash log was saved. Send that file with your
+report. It is normally %LOCALAPPDATA%\MoonBucket\crash.log

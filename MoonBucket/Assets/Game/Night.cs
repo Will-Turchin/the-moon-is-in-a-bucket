@@ -111,6 +111,7 @@ namespace Pond
         public Grove g;
         public int round,count=1,stone=4,carrier=-1,result,next,kills,spent,tech;
         public bool wide,used,cranking,cargo;
+        public bool held;                      // The guided night stops the clock and calls its own spirits.
         public float time,hp=MaxHp,ward,lift,goal,rise,home,dwell;
         public V turnip;
         public readonly Sentry[] slings={new Sentry(),new Sentry()};
@@ -370,6 +371,22 @@ namespace Pond
             if(nextY<=floor){nextY=floor;p.verticalSpeed=0;p.grounded=true;}
             p.pos.y=nextY;
         }
+        // A witch's own movement. The guest replays these two to hide the trip to the host,
+        // so they may only change that witch.
+        public void Walk(int id,Orders c,float dt){
+            Goblin p=players[id];
+            V step=(V.Aim(p.yaw)*c.z+V.Aim(p.yaw+90)*c.x);
+            if(step.Len>1)step=step.Unit;
+            step=step*(dt*(carrier==id?2.25f:5.45f));
+            var a=p.pos+new V(step.x,0,0);
+            if(Clear(a))p.pos=a;
+            a=p.pos+new V(0,0,step.z);
+            if(Clear(a))p.pos=a;
+        }
+        public void Fall(int id,bool jump,float dt){
+            Goblin p=players[id];int level=Grove.Level(p.pos.y);
+            StepVertical(p,jump,level==0?House.Ground(p.pos):level*Grove.Depth,dt);
+        }
         void Act(int id,Orders c,float dt){
             Goblin p=players[id];
             float contact=Motion.ChopTime*(1-Motion.Contact);
@@ -387,19 +404,10 @@ namespace Pond
                 return;
             }
             if(Seat(id)==null){
-                V step=(V.Aim(p.yaw)*c.z+V.Aim(p.yaw+90)*c.x);
-                if(step.Len>1)step=step.Unit;
-                step=step*(dt*(carrier==id?2.25f:5.45f));
-                var a=p.pos+new V(step.x,0,0);
-                if(Clear(a))p.pos=a;
-                a=p.pos+new V(0,0,step.z);
-                if(Clear(a))p.pos=a;
+                Walk(id,c,dt);
                 Bank(p);
             }else Seat(id).heading=p.yaw;
-            if(Seat(id)==null){
-                int level=Grove.Level(p.pos.y);
-                StepVertical(p,c.jump,level==0?House.Ground(p.pos):level*Grove.Depth,dt);
-            }
+            if(Seat(id)==null)Fall(id,c.jump,dt);
             if(c.drop && p.grounded && CanSend(p)){Depart(0,p);return;}
             bool deeper=c.build && p.pos.y< -6 && (p.pos.Flat-Grove.Dock).Len<3.65f;
             if((c.use || deeper) && p.grounded){Use(id,deeper);return;}
@@ -449,7 +457,8 @@ namespace Pond
 
         // Each pair opens with a summoner, followed by a flyer on the other lane.
         static readonly float[] raids={65,76,103,114,131,138,195,205,226,237,255,264,272,275,278,285,290,294,295,301};
-        int summonId=2000;
+        public int summonId=2000;
+        public void Summon(int id,int lane,int kind)=>Spawn(id,lane,kind);
         void Spawn(int id,int lane,int kind,float z=32,bool summoned=false){
             var f=new Pest{id=id,lane=lane,kind=kind,z=z,reinforced=count==2,summoned=summoned,cast=1.1f};
             f.hp=f.Max;foes.Add(f);
@@ -482,7 +491,8 @@ namespace Pond
                 return;
             }
             float beforeTick=time;
-            time+=dt;ward=Math.Max(0,ward-dt);cranking=false;
+            if(!held)time+=dt;
+            ward=Math.Max(0,ward-dt);cranking=false;
             Act(0,a,dt);if(count==2)Act(1,b,dt);
             if(Moving){
                 bool loaded=cargo || (carrier>=0 && players[carrier].riding);

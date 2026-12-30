@@ -249,7 +249,7 @@ namespace Pond
             foreach(int i in needs)if(!s.HasTech(i)){missing++;if(first<0)first=i;}
             string label=owned?"Owned":s.PairOnly(n)?"Needs a second witch":
                 missing==2?"Buy both upgrades above first":missing==1?"Needs "+Night.TechNames[first]:
-                !ready?"Need "+(cost-s.stone)+" more Witchstone":preview?"Click its price or press U":(pad?"A":"U")+"     Buy for "+cost;
+                !ready?"Need "+(cost-s.stone)+" more Witchstone":preview?"Click its price or press "+Bound(Act.Widen):(pad?"A":Bound(Act.Widen))+"     Buy for "+cost;
             if(ready&&!preview)Rect(bx,by,bw,bh,Gold);
             else{Rect(bx,by,bw,bh,owned?0x234a49:Board);Border(bx,by,bw,bh,1,owned?Mint:ready?Gold:app.deniedTime>0?Pink:0x66547a);}
             int size=ready&&!preview?21:16;
@@ -290,9 +290,10 @@ namespace Pond
             if(pad){Hint("D-pad / Stick","Move");Hint("LB / RB","Column");Hint("A","Buy");Hint("B","Close");}
             else{
                 Hint("Point","Preview");Hint("Click","Select");Hint("Click price","Buy");
-                Hint("Arrows","Move");Hint("U / Enter","Buy");Hint("T","Close");
+                Hint("Arrows","Move");Hint(Bound(Act.Widen)+" / Enter","Buy");Hint(Bound(Act.Research),"Close");
             }
-            Text(1124-Measure("The night keeps going",16),683,"The night keeps going",16,Pink);
+            string note=app.lesson!=null?"The forest is waiting":"The night keeps going";
+            Text(1124-Measure(note,16),683,note,16,app.lesson!=null?Mint:Pink);
         }
     }
 }
