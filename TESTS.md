@@ -6,11 +6,11 @@
 
 | Seed | Guest route | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
 | --- | --- | --- | --- | --- | --- |
-| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | D32FDABA |
-| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 121 kills, 95% health | 987E6152 |
+| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 107 kills, 100% health | C893CA03 |
+| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 106 kills, 100% health | 8E6E6CA2 |
 | 206 | Both idle | No gate / east | — | Loss at 89 s | 3E198BD4 |
 
-Distances are grid centreline lengths before and after digging. Lift times exclude walking. The wins covered 19,505 and 19,655 ticks through the moon rise. Skipping the winch still costs health: that run ends at 95% (189 of 200). It ended at 54% before the toadstool and songbird changes.
+Distances are grid centreline lengths before and after digging. Lift times exclude walking. Both wins covered 19,505 ticks through the moon rise. The host now climbs down to shoot each Songbird, so skipping the winch no longer costs health in this script.
 
 - The guest mined the strip, banked stone, took the long route, dropped the turnip, tried to walk through sealed rock, dug the shortcut and walked through. A second trip supplied rich ore and the guest built an inner barricade.
 - The host built the first gate, widened the arc, left the sling firing unattended during probes and resumed manual fire. For seed 205 the host walked to the winch during the second knock. For 206 the host stayed at the sling. On both seeds the guest used the ward and landed wand hits before mounting the second sling. Both slings were staffed during the final attack. Separate checks exercise the summoner, repeat dives, ward immunity, swapped sling ownership and co-op health scaling on join and disconnect.
@@ -54,6 +54,12 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - Checks.cs samples a whole summoning count: the acorn appears as she starts her strike, and she rears up again without a jump, and the pose holds while her acorns are at their limit.
 - Her idle, walk, summons, recoil, victory dance and trailer shots were viewed on seed 205 in the Windows player, and she was viewed standing in both lanes. She has not been run in a Unity Editor.
 - Shots now aim at the middle of her taller body. That changed the paired trace values above. Ticks, kills, health and lift times did not change.
+
+## Core loop prototype
+
+- Checks.cs covers aimed reloads with Quick Release and Winch Alarm, the Broad Arc fork, a bird dodging the sling, and the solo raids. A lone defender who never leaves the sling loses on seeds 205 and 206.
+- Simulated solo nights with a 0.35 s reaction time, at 70% and 90% aim: never leaving the sling won 0% and 0% (200 nights each), climbing down for birds without upgrades 3% and 47% (200 each), one trip after the first load 47% and 93% (100 each), three trips 72% and 85% (100 each). Before the change, never leaving the sling won 29.5% and 98.5%.
+- These bots compare plans. No person has played the new balance.
 
 ## Lift checks
 

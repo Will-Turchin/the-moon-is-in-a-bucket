@@ -26,7 +26,7 @@ namespace WaveLab
                         gap=Math.Min(gap,s.start-end);end=s.start+s.knocks[s.knocks.Length-1].at;
                     }
                     Check(total==Shipped.Whole().Roll(night,players,seed).knocks.Length,"waves do not add up to the night");
-                    Check(total==night.g.knocks.Count+(players==2?20:0),"spawns missing from the night");
+                    Check(total==night.g.knocks.Count+(players==2?20:Night.soloRaids.Length),"spawns missing from the night");
                 }
             }
             Check(gap>1,"a wave is cut in half: "+gap+"s between waves. Update Shipped.Cuts to match Grove.cs");

@@ -36,9 +36,17 @@ class Pair
     Orders Zap(){
         Pest t=null;
         foreach(var f in S.foes)
-            if(t==null || f.z<t.z)t=f;
+            if((f.kind!=Pest.Bird || S.Seat(game.me)==null) && (t==null || f.z<t.z))t=f;
         V d=t==null?G.pads[G.first]-Me.pos:t.Target(G)-Me.Eye;
         return new Orders{yaw=d.Yaw,pitch=d.Pitch,attack=t!=null};
+    }
+    // Hold a sling until the given time. A Songbird is too quick for it, so climb down and use the wand.
+    IEnumerable<Orders> Hold(float until,bool birds){
+        while(S.time<until){
+            bool bird=birds && S.foes.Exists(f=>f.kind==Pest.Bird),seated=S.Seat(game.me)!=null;
+            if(bird==seated)yield return new Orders{use=true,yaw=(G.pads[G.first]-Me.pos).Yaw};
+            else yield return Zap();
+        }
     }
     IEnumerable<Orders> Defender(){
         int lane=G.first;
@@ -53,7 +61,8 @@ class Pair
         while(S.time<64)yield return new Orders();
         foreach(var a in Walk(G.sling+At(0,-1)))yield return a;
         yield return new Orders{use=true};
-        while(S.time<257)yield return Zap();
+        foreach(var a in Hold(257,true))yield return a;
+        if(S.Seat(0)==null)yield return new Orders{use=true};
         if(assist){
             yield return new Orders{use=true,yaw=(G.pads[G.last]-Me.pos).Yaw};
             foreach(var a in Walk(At(Math.Sign(G.sling.x)*3,-3)))yield return a;
@@ -63,7 +72,7 @@ class Pair
             foreach(var a in Walk(G.sling+At(0,-1)))yield return a;
             yield return new Orders{use=true};
         }
-        while(true)yield return Zap();
+        foreach(var a in Hold(float.MaxValue,true))yield return a;
     }
     IEnumerable<Orders> Miner(){
         int sign=G.side;

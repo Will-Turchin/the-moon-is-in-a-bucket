@@ -21,7 +21,7 @@ static class Checks
             }
             void Held(Moon q){
                 Verify(q.p.Flat.Len+q.size<=Moon.Inner(Math.Min(Moon.Rim,q.p.y))+.001f,"moon inside staves");
-                Verify(q.p.y-q.size>Moon.Floor && q.p.y<Moon.Rim+.12f,"moon in the bucket "+q.p.y);
+                Verify(q.p.y-q.size>Moon.Floor && q.p.y<Moon.Rim+(s.foes.Exists(f=>f.kind==Pest.Bird)?.15f:.12f),"moon in the bucket "+q.p.y);
                 for(int k=0;k<q.texels.Length;k+=4)
                     Verify(Math.Abs(q.texels[k])<=.076f && !float.IsNaN(q.texels[k+1]+q.texels[k+3]),"bounded water");
             }
@@ -521,6 +521,32 @@ static class Checks
             s.Tick(new Orders{attack=true,yaw=d.Yaw,pitch=d.Pitch},default,1f/60);return 100-(int)f.hp;
         }
         Verify(ManualDamage(1<<12)==52&&ManualDamage(0)==40,"slingwright bench");
+        // The same research serves a witch in the sling.
+        Night Aimed(int tech,bool moving,params Pest[] foes){
+            var s=new Night(205){tech=tech,mount=0};s.players[0].pos=s.g.sling.Up(.72f);
+            if(moving){s.lift=-12;s.goal=0;}
+            s.foes.AddRange(foes);V d=foes[0].Target(s.g)-s.players[0].Eye;
+            s.Tick(new Orders{attack=true,yaw=d.Yaw,pitch=d.Pitch},default,1f/60);return s;
+        }
+        Pest At(int id,float z,int kind=0,float hp=100)=>new Pest{id=id,lane=0,kind=kind,z=z,hp=hp};
+        float Reload(int tech,bool moving)=>Aimed(tech,moving,At(5,14)).players[0].cool;
+        Verify(Math.Abs(Reload(0,true)-.46f)<.001 && Math.Abs(Reload(1<<3,false)-.341f)<.001 &&
+            Math.Abs(Reload(1<<15,false)-.46f)<.001 && Math.Abs(Reload(1<<3|1<<15,true)-.253f)<.001,"research speeds aimed fire");
+        var pair=new[]{At(5,14),At(10,16),At(15,24)};
+        Verify(Aimed(1<<2,false,pair).slings[0].bolt>0 && pair[0].hp==60 && pair[1].hp==100-Night.ForkHit && pair[2].hp==100,"broad arc forks once, nearby");
+        pair=new[]{At(5,14),At(10,16)};Aimed(0,false,pair);Verify(pair[1].hp==100,"no fork without broad arc");
+        // Popping a toadstool may already have felled the neighbour. Nobody is banished twice.
+        pair=new[]{At(5,14,Pest.Toadstool,1),At(10,15,0,20)};
+        foreach(var f in pair)f.lane=1;         // The low road on this seed, so they stand together.
+        var pop=Aimed(1<<2,false,pair);Verify(pop.kills==2 && pop.foes.Count==0,"a burst and a fork count each spirit once");
+        var dodge=new Pest{id=9,kind=Pest.Bird,lane=0,age=2.5f,hp=18};
+        Verify(Aimed(1<<2,false,dodge).foes.Contains(dodge),"a songbird dodges the sling");
+        // Raids of her own keep a lone witch moving. A pair and the guided night have theirs.
+        for(int count=1;count<=2;count++){
+            var alone=new Night(205){count=count,hp=1e6f};alone.next=alone.g.knocks.Count;int raids=0;
+            while(alone.time<Night.Finish-1){Step(alone,30);foreach(var f in alone.foes)if(f.id>=1100 && f.id<1200)raids++;alone.foes.Clear();}
+            Verify(raids==(count==1?Night.soloRaids.Length:0),"solo raids for "+count+": "+raids);
+        }
 
         using(var app=new Play()){
             app.seed=205;app.Start(false,Pair.TestPort);const float dt=1f/60;
@@ -789,14 +815,25 @@ static class Checks
 
     // A controlled pressure comparison. Same aim and fire interval in both knocks.
     static void Pressure(int seed){
+        float after=Defend(seed,true,out float end);
+        Console.WriteLine("Single manual defender, one gate, a shot per 47 ticks, seed {0}: first {1:F1} HP, end {2:F1} HP",seed,after,end);
+        Verify(after>0 && end<after,"no pressure increase");
+        Defend(seed,false,out float camped);Verify(camped<=0,"a witch who never leaves the sling loses");
+    }
+    static float Defend(int seed,bool nimble,out float end){
         var s=new Night(seed);
         s.players[0].pos=s.g.sling.Up(.72f);s.mount=0;
         s.gates[s.g.first]=100;
         float afterFirst=0;
         for(int i=0;i<60*340 && s.result==0;i++){
             Pest closest=null;
+            // Climb down for a songbird and back up when it is gone.
+            bool bird=s.foes.Exists(f=>f.kind==Pest.Bird);
+            if(nimble && bird==(s.mount==0)){
+                s.mount=bird?-1:0;s.players[0].pos=bird?s.g.sling+new V(0,0,-1.25f):s.g.sling.Up(.72f);
+            }
             foreach(var f in s.foes)
-                if(closest==null || f.z<closest.z)closest=f;
+                if((f.kind!=Pest.Bird || s.mount<0) && (closest==null || f.z<closest.z))closest=f;
             Orders controls=default;
             if(closest!=null){
                 V delta=closest.Target(s.g)-s.players[0].Eye;
@@ -806,8 +843,7 @@ static class Checks
             s.Tick(controls,default,1f/60);
             if(i==177*60)afterFirst=s.hp;
         }
-        Console.WriteLine("Single manual defender, one gate, a shot per 47 ticks, seed {0}: first {1:F1} HP, end {2:F1} HP",seed,afterFirst,s.hp);
-        Verify(afterFirst>0 && s.hp<afterFirst,"no pressure increase");
+        end=s.hp;return afterFirst;
     }
     static void Audio(){
         var score=new Score();

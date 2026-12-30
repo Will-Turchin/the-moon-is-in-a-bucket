@@ -45,16 +45,17 @@ namespace WaveLab
                 var k=night.g.knocks[i];
                 list.Add(new Knock{at=k.at,lane=k.lane,kind=k.kind,id=i+1});
             }
-            if(players==2)list.AddRange(Raids(night));
+            list.AddRange(Raids(night,players));
             return new Script(list.Where(k=>k.at>=from && k.at<to));
         }
-        // Co-op reinforcements live inside Night, so play an empty night and write down who turns up.
-        static readonly Knock[][] raids=new Knock[2][];
-        static Knock[] Raids(Night night){
-            int first=night.g.first;
+        // Raids live inside Night, so play an empty night and write down who turns up.
+        static readonly Knock[][] raids=new Knock[4][];
+        static Knock[] Raids(Night night,int players){
+            int first=night.g.first+2*(players-1);
             if(raids[first]!=null)return raids[first];
             var s=Sim.Clone(night);var found=new List<Knock>();
-            s.Join();s.next=s.g.knocks.Count;
+            if(players==2)s.Join();
+            s.next=s.g.knocks.Count;
             for(int t=0;t<(int)Night.Finish;t++){
                 s.Tick(default,default,1);
                 foreach(var f in s.foes)if(!f.summoned)found.Add(new Knock{at=s.time,id=f.id,lane=f.lane,kind=f.kind});
