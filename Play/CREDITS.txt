@@ -47,6 +47,9 @@ are layers in spell, sling, protect, geode and splinter respectively.
 These adaptations trim, resample, mix to mono, layer, fade, level and
 encode to Ogg Vorbis. Pitch, volume and pan vary during gameplay.
 
+The trailer's soundtrack arranges and remixes the music and effects
+credited here, with added synthesised layers.
+
 CC0 dedication
 https://creativecommons.org/publicdomain/zero/1.0/
 

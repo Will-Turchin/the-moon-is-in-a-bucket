@@ -1,0 +1,22 @@
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec4 source; // moon UV, intensity, aspect
+
+void main(){
+    vec2 delta=fragTexCoord-source.xy;
+    float far=length(delta*vec2(source.w,1.));
+    vec3 light=vec3(0.);
+    // Integrate the visible highlights near the orb. Branches leave gaps in the fan.
+    float reach=source.z*(1.-smoothstep(.08,.63,far));
+    if(reach>0.){
+        float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        for(int i=0;i<40;i++){
+            float f=(float(i)+jitter)*.025;
+            vec2 p=source.xy+delta*f;
+            light+=texture(texture0,p).rgb*(1.-smoothstep(.025,.145,far*f));
+        }
+    }
+    finalColor=vec4(light*(.028*reach),1.);
+}

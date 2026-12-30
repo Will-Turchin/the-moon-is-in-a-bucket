@@ -288,6 +288,7 @@ partial class Desktop : View
         if(Array.IndexOf(args,"--fire")>=0){ReviewFire();return;}
         if(Array.IndexOf(args,"--house")>=0){ReviewHouse();return;}
         if(Array.IndexOf(args,"--research")>=0){ReviewResearch();return;}
+        if(Array.IndexOf(args,"--trailer")>=0){Trailer(args);return;}
         bool review=Array.IndexOf(args,"--review")>=0;
         bool smoke=review||Array.IndexOf(args,"--smoke")>=0;
         SetConfigFlags(4u|0x40u|0x100u|(smoke?0x80u:0));

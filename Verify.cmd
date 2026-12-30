@@ -20,6 +20,6 @@ set "WIN=%FLAGS% -platform:x64 -r:%FX%\mscorlib.dll -r:%FX%\System.dll -r:%FX%\S
 start "" /wait "Play\MoonBucket.exe" --smoke
 if errorlevel 1 exit /b 1
 echo PASS Windows player smoke
-"%MONO%" "%CSC%" %WIN% -target:exe -main:Pair -out:Play\Pair.exe %COMMON% Tools\Desktop.cs Tools\GroveRenderer.cs Tests\*.cs || exit /b 1
+"%MONO%" "%CSC%" %WIN% -target:exe -main:Pair -out:Play\Pair.exe %COMMON% Tools\Desktop.cs Tools\GroveRenderer.cs Tools\TrailerPlayer.cs Tests\*.cs || exit /b 1
 Play\Pair.exe
 exit /b %ERRORLEVEL%

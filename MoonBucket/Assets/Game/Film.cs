@@ -128,6 +128,7 @@ namespace Pond {
         void DrawForest(){
             foreach(var o in forest){
                 if(!Visible(o.pose.p,o.radius))continue;
+                if(film==3){var m=o.pose;if(take.Tree(ref m,o.id))Stamp(o.id,m);continue;}
                 // Clear canopy out of the crane's path.
                 if(o.id.StartsWith("Fir") && (o.pose.p-eye).Flat.Len<8)continue;
                 Stamp(o.id,Sway(o));
@@ -135,6 +136,7 @@ namespace Pond {
         }
 
         void Actors(Night s){
+            if(film==3){take.Act(clock-100-take.start/(float)Reel.Fps);return;}
             if(film==1)Witches(reel);else Sulk();
             if(film==1 && reel>=Wide)Answer(s);
             if(film==2)Dancers(reel);

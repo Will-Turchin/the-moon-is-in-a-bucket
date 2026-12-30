@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Pond {
     public abstract partial class View {
-        protected readonly Moon moon=new Moon();
+        protected Moon moon=new Moon();
         protected static readonly V ProbeEye=new V(0,1.05f,0);
         readonly float[] lunar=new float[32],moonlight=new float[20];
         bool probed;
@@ -137,8 +137,14 @@ namespace Pond {
         void Tide(Night s){
             bool watched=eye.y> -5;
             moon.Update(s,clock,dt,watched,cue);
+            if(moon.splashed)Nearby("drop",P(0,moon.level,0),.30f,1.34f+.12f*S(clock*31));
+            Shine();
+        }
+        // Hand the moon and water to the shaders as the current eye sees them.
+        void Shine(){
+            bool watched=eye.y> -5;
             Reflecting=watched && active!=null && eye.Len<15 && moon.level>0 && (P(0,.8f,0)-eye).Unit.Dot(dir)>.35f;
-            if(eye.Len>6 && ++frameSkip%2==0)Reflecting=false;
+            if(film!=3 && eye.Len>6 && ++frameSkip%2==0)Reflecting=false;
             probed|=Reflecting;
             if(!watched)return;
             void Put(int row,V v,float w=0){lunar[row*4]=v.x;lunar[row*4+1]=v.y;lunar[row*4+2]=v.z;lunar[row*4+3]=w;}
@@ -148,7 +154,6 @@ namespace Pond {
             Put(6,moon.tint,moon.power*.2f);
             Put(7,P(moon.alarm,moon.hurt,moon.phase),probed?1:0);
             Pool(moon.texels,Moon.N,lunar);
-            if(moon.splashed)Nearby("drop",P(0,moon.level,0),.30f,1.34f+.12f*S(clock*31));
         }
         int frameSkip;
         float[] Moonlight(){
@@ -183,11 +188,12 @@ namespace Pond {
             if(film!=2)foreach(var f in s.foes)Enemy(f,s);
             for(int k=0;k<s.count;k++)Bow(Pose.At(s.slings[k].pos.Up(1.29f),s.slings[k].heading),0,s.slings[k].cool);
             if(menu){Company(s,app.Paired);}
-            else if(film!=0)Actors(s);
+            else if(film!=0 && film!=3)Actors(s);
             else for(int i=0;i<s.count;i++){
                 Goblin b=s.players[i];
                 if(b.pos.y> -3 && s.Seat(i)==null)GoblinModel(Pose.At(b.pos,b.yaw),i,b,s.carrier==i);
             }
+            if(film==3)Actors(s);
             glow.RemoveAll(o=>o.id=="Veil3");
             Layer(1);DrawProps(glow);glow.Clear();
             eye=e;dir=d;camera=c;Layer(0);

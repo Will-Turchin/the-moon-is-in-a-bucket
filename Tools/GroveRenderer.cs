@@ -134,7 +134,7 @@ partial class Desktop {
         }
         foreach(string path in Directory.GetFiles(data,"*.ogg")){
             string id=Path.GetFileNameWithoutExtension(path);
-            if(id.StartsWith("score_") || id=="forest")continue;
+            if(id.StartsWith("score_") || id=="forest" || id=="trailer")continue;
             var s=LoadSound(path);
             if(s.frames>0)clips.Add(id,new[]{s,LoadSoundAlias(s),LoadSoundAlias(s)});
         }
@@ -168,6 +168,7 @@ partial class Desktop {
 #if REEL
         RecordCue(id,volume,pitch,pan);
 #endif
+        if(Rolling){Heard(id,volume,pitch,pan);return;}
         if(audio && clips.TryGetValue(id,out var pool)){
             var s=pool[0];
             foreach(var voice in pool)if(IsSoundPlaying(voice)==0){s=voice;break;}
@@ -247,6 +248,6 @@ partial class Desktop {
         pin.Free();SetTextureFilter(sheet,1);
     }
     protected override void Blit(float u,float v,float w,float h,float x,float y,float width,float height,int tint){
-        DrawTexturePro(sheet,new Quad(u,v,w,h),new Quad(ox+x*scale,oy+y*scale,width*scale,height*scale),new Mouse(),0,Color(tint));
+        DrawTexturePro(sheet,new Quad(u,v,w,h),new Quad(ox+x*scale,oy+y*scale,width*scale,height*scale),new Mouse(),0,Rolling?Color(tint)&0xffffff|(uint)(255*inkAlpha+.5f)<<24:Color(tint));
     }
 }

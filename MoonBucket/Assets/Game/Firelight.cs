@@ -137,7 +137,7 @@ namespace Pond {
             casters.AddRange(movers);
             float change=ajar[House.Door]*31+ajar[House.Shelf]*17+ajar[House.Trunk]*7;
             var moved=new float[Berths];
-            if(active!=null && film==0 && s.result==0)for(int i=0;i<s.count;i++){
+            if(active!=null && Live && (film==0 || take.Cast) && s.result==0)for(int i=0;i<s.count;i++){
                 var b=s.players[i];
                 if((b.pos-House.At).Len>12 || b.pos.y< -3 || s.Seat(i)!=null)continue;
                 V tip=tips[i];noting=true;GoblinModel(Pose.At(b.pos,b.yaw),i,b,s.carrier==i);noting=false;tips[i]=tip;

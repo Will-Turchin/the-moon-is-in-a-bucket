@@ -1,0 +1,49 @@
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0,mist,beams,letters,halo;
+uniform vec4 grade,edge,finish;
+uniform vec3 lift,tint;
+
+float noise(uvec3 p){
+    uint n=p.x*1597334677u+p.y*3812015801u+p.z*2798796415u;
+    n=(n^(n>>16))*2246822519u;
+    n=(n^(n>>13))*3266489917u;
+    return float(n^(n>>16))*(1./4294967296.);
+}
+void main(){
+    vec2 uv=fragTexCoord,p=uv*2.-1.;
+    vec2 resolution=vec2(textureSize(texture0,0));
+    float height=mix(1.,resolution.x/(resolution.y*2.39),clamp(finish.z,0.,1.));
+    float mask=clamp(.5+.5*resolution.y*(height-abs(p.y)),0.,1.);
+    vec2 fringe=p*dot(p,p)*edge.y*.00042;
+    vec3 c=texture(texture0,uv).rgb;
+    if(finish.w>0.){finalColor=vec4(sqrt(max(c,vec3(0.))),1.);return;}
+    if(edge.y!=0.){
+        c.r=texture(texture0,uv+fringe).r;
+        c.b=texture(texture0,uv-fringe).b;
+    }
+    vec3 bloom=texture(mist,uv).rgb;
+    vec3 rays=texture(beams,uv).rgb;
+    c=sqrt(max(c,vec3(0.)))*grade.x;
+    c+=grade.y*(.106*sqrt(bloom)+.048*bloom)+rays*.47;
+    float luma=dot(c,vec3(.2126,.7152,.0722));
+    c=mix(vec3(luma),c,grade.z);
+    c=(c-.38)*grade.w+.38;
+    c=c*mix(vec3(1.),tint,smoothstep(.12,.88,luma))+lift*(1.-smoothstep(.0,.60,luma));
+    // A shallow S through the pigments, with a long shoulder for the lamps.
+    c=max(c,vec3(0.));
+    c+=.065*c*(c-.38)*(1.-clamp(c,0.,1.));
+    vec3 hot=max(c-.76,vec3(0.));
+    c=min(c,vec3(.76))+.24*hot/(hot+.24);
+    c*=1.-edge.x*smoothstep(.14,2.15,dot(p,p));
+    c=mix(c,vec3(1.),clamp(finish.x,0.,1.));
+
+    // Type is premultiplied, at print resolution and outside the lens and grade.
+    vec4 ink=texture(letters,uv);
+    c=ink.rgb+(1.-ink.a)*(c+.19*texture(halo,uv).rgb);
+    uvec3 pos=uvec3(gl_FragCoord.xy,edge.w);
+    float d=noise(pos)+noise(pos+uvec3(13,71,3))-1.;
+    c+=d*(1./255.+edge.z*(.35+.65*smoothstep(.0,.36,luma)));
+    finalColor=vec4(clamp(c,0.,1.)*(1.-clamp(finish.y,0.,1.))*mask,1.);
+}
