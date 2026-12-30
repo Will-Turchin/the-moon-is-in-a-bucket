@@ -8,7 +8,7 @@ Run these commands from the repository root. The checked-in art and audio are su
 
 - Run `blender -b --factory-startup --python-exit-code 1 -P Art/forge.py` to regenerate the Blender file and the triangle stream. This overwrites the generated library, so save hand edits elsewhere first. The exporter writes each mesh name, vertex count and triangle corners as position, normal, RGB and light tag.
 - [wilds.py](wilds.py) holds the forest, rock, crystal, mine timber and forest spirit meshes. forge.py runs it before exporting, and its meshes replace earlier ones of the same name.
-- [charms.py](charms.py) holds the upgrade parts, each modelled in the space of the item it fits. It runs after wilds.py. [toadstool.py](toadstool.py) holds the toadstool. [house.py](house.py) holds the witches' house, its rooms and moving parts, and runs last. [Upgrades.cs](../MoonBucket/Assets/Game/Upgrades.cs) places and animates them.
+- [charms.py](charms.py) holds the upgrade parts, each modelled in the space of the item it fits. It runs after wilds.py. [toadstool.py](toadstool.py) holds the toadstool. [house.py](house.py) holds the witches' house, its rooms and moving parts. [acornwitch.py](acornwitch.py) holds the Acorn Witch and runs last. Her joints must agree with AcornWitch in View.cs. [Upgrades.cs](../MoonBucket/Assets/Game/Upgrades.cs) places and animates them.
 - Run `python Art/lighting.py` to rebuild the GLSL and Unity shaders from one source.
 - For the HUD bake, install Pillow and NumPy and run `python Art/illuminate.py`. It also draws the research icons, in the order of Night.TechNames.
 - The 53 mastered Ogg files in Resources/Grove are the game assets. Rebuilding them with `python Art/audio.py` requires NumPy, SoundFile, imageio-ffmpeg, and the local source recordings under Art/Source/Sound. These WAVs and the original Kenney, rubberduck and ViRiX archives in Art/Source are excluded from version control. The script uses RPGsounds_Kenney.zip, 100-CC0-SFX_0.zip and magic.zip. See [credits](../Play/CREDITS.txt) for sources and adaptations. The music and ambience import as stereo streams, and effects import as short mono samples.
@@ -47,6 +47,7 @@ The meshes use rigid articulated parts. The game owns timing and placement, incl
 | --- | --- |
 | Goblins | Breathing, head tracking, gait, tool use, sling, lift crank, carry |
 | First person | Walk sway, cast, mine, crank, carry and mounted recoil |
+| Acorn Witch | Five-legged gait with planted tips, idle sway and tapping, rearing up, snout strike, hit recoil, victory dance, swinging lure |
 | Toadstool | Crouch, bound, squash on landing, drifting spores, holding its breath and burst |
 | Acorns and stump | Approach, stepping, attack anticipation, contact, hit recoil and dispersal on defeat |
 | Equipment | Wicker construction and damage, sling draw and release, winch rotation, moving platform and rope payout |

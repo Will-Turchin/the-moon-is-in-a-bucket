@@ -539,34 +539,10 @@ namespace Pond {
         }
 
         sealed class Hazel:Siege {
-            Pest sister;
             Pose mark;
-            // The library bakes the bud into Bloom and the smile into Nut.
-            // Keep the source intact and give this close-up its own expression
-            // and a wrist pivot. The wand is the last island after the daisy.
-            void Costume(){
-                if(v.library.ContainsKey("HazelBud"))return;
-                var cloak=v.library["Bloom"];
-                int split=cloak.p.Length;
-                while(split>=3 && Min(cloak.p[split-3].x,Min(cloak.p[split-2].x,cloak.p[split-1].x))>.41f)split-=3;
-                void Piece(string name,int first,int n){
-                    T[] Slice<T>(T[] a){var b=new T[n];Array.Copy(a,first,b,0,n);return b;}
-                    v.Keep(name,Slice(cloak.p),Slice(cloak.n),Slice(cloak.c));
-                }
-                Piece("HazelCoat",0,split);Piece("HazelBud",split,cloak.p.Length-split);
-                var head=v.library["Nut"];
-                var points=(V[])head.p.Clone();
-                for(int i=0;i<points.Length;i++){
-                    V p=points[i];
-                    if(Abs(p.x)<.105f && p.z>.38f && p.y<-.045f)
-                        points[i]=P(p.x,-.188f-.48f*p.y,p.z+.009f);
-                }
-                v.Keep("HazelFace",points,head.n,head.c);
-            }
             public override void Build(){
-                SetNight();Cast=false;Costume();
-                sister=new Pest{kind=Pest.Witch,lane=1,z=18,id=47,cast=Beat(5)};
-                var p=sister.Pos(s.g);
+                SetNight();Cast=false;
+                var p=new Pest{kind=Pest.Witch,lane=1,z=Pest.Stand,id=47}.Pos(s.g);
                 mark=Pose.At(p,(s.g.Path(1,17)-p).Yaw);
             }
             public override void Step(float t){
@@ -575,30 +551,20 @@ namespace Pond {
             }
             public override void Shoot(float t,ref Lens l){
                 Track(t,ref l,false,
-                    At(0,mark.Point(-.9f,.86f,3.1f),mark.Point(0,1.02f,0),31),
-                    At(Beat(3),mark.Point(-.09f,.36f,2.76f),mark.Point(0,1.03f,0),31),
-                    At(Beat(5),mark.Point(.46f,1,3.32f),mark.Point(.16f,1.08f,0),33),
-                    At(Bar(2),mark.Point(.9f,1.1f,5.25f),mark.Point(.25f,1,0),32));
-                l.focus=(l.eye-mark.Point(0,.96f,.38f)).Len;l.aperture=.054f;
+                    At(0,mark.Point(-.9f,1.75f,3.3f),mark.Point(0,2.10f,0),31),
+                    At(Beat(3),mark.Point(-.09f,1.30f,3.1f),mark.Point(0,2.12f,0),31),
+                    At(Beat(5),mark.Point(.46f,1.15f,5.0f),mark.Point(.12f,1.95f,0),36),
+                    At(Bar(2),mark.Point(.9f,1.2f,6.9f),mark.Point(.2f,1.75f,0),35));
+                l.focus=(l.eye-mark.Point(0,2.46f,.36f)).Len;l.aperture=.054f;
                 Hold(t,ref l,.19f);
             }
             public override void StageLights(float t){
-                v.Illuminate(mark.Point(-1.5f,2.04f,1.62f),4.12f,0xffd1a0);
-                v.Illuminate(mark.Point(1.1f,1.8f,-1),4.6f,0x9cebea);
+                v.Illuminate(mark.Point(-1.5f,2.9f,1.62f),4.12f,0xffd1a0);
+                v.Illuminate(mark.Point(1.1f,2.6f,-1),4.6f,0x9cebea);
             }
             public override void Act(float t){
                 float bow=Smooth((t-.27f)/.86f),lift=Smooth((t-Beat(3.6f))/Beat(1.4f));
-                var body=mark.Move(0,.86f-.075f*bow+.06f*lift+.012f*S(t*4),0)
-                    .Tilt(3+13*bow-16*lift).Roll(-5-4*bow+8*lift);
-                v.Stamp("HazelFace",body);v.Stamp("HazelCoat",body);v.Shadow(mark.p,1,.87f);
-                for(int i=-1;i<=1;i+=2)v.Stamp(i<0?"FootL":"FootR",mark.Move(i*.139f,.578f,0));
-                v.Stamp("TwigL",body.Move(-.345f,0,0).Tilt(-16).Scale(.84f));
-                var arm=body.Move(.345f,0,0).Tilt(-13-83*lift).Scale(.84f);
-                v.Stamp("TwigR",arm);
-                var wand=Pose.At(arm.Point(.27f,-.57f,.205f),mark.z.Yaw).Roll(-30+26*lift).Move(-.55f,.36f,-.27f);
-                v.Stamp("HazelBud",wand);
-                V tip=wand.Point(.755f,.62f,.27f);
-                v.Halo(tip,.44f+lift*.81f,2);
+                v.AcornWitch(mark,0,0,lift,0,0,0,(.55f+.45f*bow)*(1-lift));
                 for(int j=0;j<26;j++){
                     float x=(j%2*2-1)*(.48f+1.94f*Abs(S(j*8.2f)));
                     v.Stamp(j%3==1?"Bells":"Daisies",mark.Move(x,0,1.43f*C(j*6.9f)).Spin(137*j).Scale(1+.47f*C(j*3)));

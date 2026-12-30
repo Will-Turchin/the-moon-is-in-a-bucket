@@ -6,9 +6,9 @@
 
 | Seed | Guest route | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
 | --- | --- | --- | --- | --- | --- |
-| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | AD4AD3D6 |
-| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 121 kills, 95% health | DA15A524 |
-| 206 | Both idle | No gate / east | — | Loss at 89 s | AA4AF5DC |
+| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | D32FDABA |
+| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 121 kills, 95% health | 987E6152 |
+| 206 | Both idle | No gate / east | — | Loss at 89 s | 3E198BD4 |
 
 Distances are grid centreline lengths before and after digging. Lift times exclude walking. The wins covered 19,505 and 19,655 ticks through the moon rise. Skipping the winch still costs health: that run ends at 95% (189 of 200). It ended at 54% before the toadstool and songbird changes.
 
@@ -48,6 +48,12 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 - Checks.cs covers the hop and its average pace, rooting at wicker from every timing offset, the 1.6-second fuse, single bursts on a gate and the bucket, ward and research effects, hopping on through a fallen gate, and pops that hurt and chain through neighbours.
 - The paired bots shoot every toadstool before it bursts, so bursts are covered only by the focused checks. The pressure on a human player has not been judged.
+
+## Acorn Witch checks
+
+- Checks.cs samples a whole summoning count: the acorn appears as she starts her strike, and she rears up again without a jump, and the pose holds while her acorns are at their limit.
+- Her idle, walk, summons, recoil, victory dance and trailer shots were viewed on seed 205 in the Windows player, and she was viewed standing in both lanes. She has not been run in a Unity Editor.
+- Shots now aim at the middle of her taller body. That changed the paired trace values above. Ticks, kills, health and lift times did not change.
 
 ## Lift checks
 
@@ -98,7 +104,7 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 ## Art and animation checks
 
-- The exported stream contains 154 meshes and 154,044 triangles. The generator rejects invalid meshes and zero-area triangles. The desktop copies match the Unity resources byte for byte.
+- The exported stream contains 163 meshes and 156,492 triangles. The generator rejects invalid meshes and zero-area triangles. The desktop copies match the Unity resources byte for byte.
 - An earlier Blender QA pass, made before the clearing and cavern overhaul and not repeated on the new meshes, reported at 1 mm close parallel surfaces in Luna, Crag, Briar, Root, Lodge, Face and Stump. At 0.05 mm no overlapping coplanar pairs remained. Scree has intentionally disconnected pebbles. The source uses n-gons and some coincident leaf bases. No inward shells, missing UVs or missing material slots remained. The checks do not guarantee absence of flicker at all camera positions.
 - The Windows audio smoke run initialized WASAPI and loaded ten stereo streams and 34 mono effects, before the nine house sounds were added. Those 44 Ogg files decoded to finite, non-silent samples. Shared score tests check overlap during transitions, mine depth, return to the same surface stream, warning and field note levels, music mute, surviving pests, the first stump, late entry, replay and one-shot endings.
 - The Windows review run compiled both OpenGL shaders. The script samples three action curves at 301 times each and checks joint axes and the winch orbit at 361 angles.
