@@ -209,17 +209,17 @@ namespace Pond {
             }
             if(f.kind==Pest.Toadstool){
                 float turn=(s.g.Path(f.lane,f.z-.1f,true)-s.g.Path(f.lane,f.z,true)).Yaw,hurt=Sat(f.flash/.13f);
-                float swell=Sat(f.fuse/Pest.Fuse),young=.15f+.85f*Smooth((32-f.z)*.7f);
-                var mid=Toadstool(Pose.At(p,turn).Scale(young),f.Height/Pest.Leap,f.fuse>0?.12f*S(clock*13)*(1-swell):Squash(f.Beat),swell,hurt,4*S(clock*2.6f+f.id));
+                float swell=Sat(f.fuse/Pest.Fuse);
+                var mid=Toadstool(Pose.At(p,turn),f.Height/Pest.Leap,f.fuse>0?.12f*S(clock*13)*(1-swell):Squash(f.Beat),swell,hurt,4*S(clock*2.6f+f.id));
                 if(hurt>0)for(int i=0;i<6;i++)Stamp("Puff",mid.Move(S(i*18)*.6f,.2f+.5f*C(i*18),.5f).Scale(.09f*hurt));
                 return;
             }
             float yaw=(s.g.Path(f.lane,f.z-.1f)-s.g.Path(f.lane,f.z)).Yaw;
             if(f.kind==Pest.Witch){
-                float hurt=Sat(f.flash/.13f),rise=.15f+.85f*Smooth((32-f.z)*.7f);
+                float hurt=Sat(f.flash/.13f);
                 Motion.Summon(f.cast,out float lift,out float strike);
                 // Her tips keep pace with the ground, and settle as she arrives at her mark.
-                var stalk=AcornWitch(Pose.At(p,yaw).Scale(rise),clock*Pest.Gait+f.id,Smooth((f.z-Pest.Stand)*1.3f),lift,strike,hurt);
+                var stalk=AcornWitch(Pose.At(p,yaw),clock*Pest.Gait+f.id,Smooth((f.z-Pest.Stand)*1.3f),lift,strike,hurt);
                 if(hurt>0)for(int i=0;i<5;i++)
                     Stamp("Ember",stalk.Move(S(i*18)*.24f,.10f+.62f*C(i*18),.20f).Roll(i*43).Scale(.092f*hurt));
                 return;
@@ -232,9 +232,7 @@ namespace Pond {
             float beat=(clock*(big?.83f:1.52f)+f.id*.381f)%1;
             float hit=attack?Motion.Strike(beat):0;
             float flinch=Sat(f.flash/.13f);
-            // Spirits rise out of the undergrowth beyond the arch.
-            float grown=.15f+.85f*Smooth((32-f.z)*.7f+(f.kind==0&&f.z<17.5f?1:0));
-            var body=Critter(f.kind,Pose.At(p,yaw).Scale(grown),phase,step,attack,hit,flinch,0);
+            var body=Critter(f.kind,Pose.At(p,yaw),phase,step,attack,hit,flinch,0);
             if(f.flash>0)for(int i=0;i<5;i++)
                 Stamp("Ember",body.Move(S(i*18)*.49f,.18f+.48f*C(i*18),big?1.16f:.55f).Roll(i*43).Scale(.092f*flinch));
         }
@@ -398,6 +396,7 @@ namespace Pond {
         struct Burst {public V p;public float start;public string id;}
         readonly List<Burst> bursts=new List<Burst>();
         readonly Dictionary<int,V> living=new Dictionary<int,V>();
+        readonly HashSet<int> treads=new HashSet<int>();       // Stumps already announced.
         // Last seen toadstools: where, and how far through the fuse.
         readonly Dictionary<int,(V p,float fuse)> toads=new Dictionary<int,(V p,float fuse)>();
         void Toads(Night s,bool fresh){
@@ -508,8 +507,9 @@ namespace Pond {
                     Cue("thud",.46f,.79f+.13f*S(clock*7));score.Duck(.24f);
                 }
                 if(health>33 && s.Health<=33){Cue("alarm",.52f);score.Duck(.86f);}
-                foreach(var f in s.foes)if(f.kind==2){
-                    if(!living.ContainsKey(f.id)){Cue("tread",.53f,.72f);score.Duck(.68f);treadSound=clock+1;}
+                // A stump is heard once it comes through the arch, not from its lair.
+                foreach(var f in s.foes)if(f.kind==2 && f.z<=Pest.Edge){
+                    if(treads.Add(f.id)){Cue("tread",.53f,.72f);score.Duck(.68f);treadSound=clock+1;}
                     else if(clock>treadSound){
                         Nearby("tread",f.Pos(s.g),.36f,.94f+.07f*S(clock));
                         treadSound=clock+1.12f;
@@ -533,6 +533,7 @@ namespace Pond {
                 gates[k]=s.gates[k];
             }
             Toads(s,fresh);
+            if(fresh){treads.Clear();foreach(var f in s.foes)if(f.z<=Pest.Edge)treads.Add(f.id);}
             living.Clear();foreach(var f in s.foes)living[f.id]=f.Target(s.g);
             wardLeft=s.ward;quiet=cleared;
             for(int k=0;k<s.count;k++){lastAuto[k]=s.slings[k].shots;lastMount[k]=s.slings[k].mount;}lastBag=s.players[me].bag;lastStone=s.stone;lastTech=s.tech;lastKills=s.kills;lastResult=s.result;

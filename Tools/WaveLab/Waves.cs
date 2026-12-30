@@ -48,20 +48,9 @@ namespace WaveLab
             if(players==2)list.AddRange(Raids(night));
             return new Script(list.Where(k=>k.at>=from && k.at<to));
         }
-        // Co-op reinforcements live inside Night, so play an empty night and write down who turns up.
-        static readonly Knock[][] raids=new Knock[2][];
-        static Knock[] Raids(Night night){
-            int first=night.g.first;
-            if(raids[first]!=null)return raids[first];
-            var s=Sim.Clone(night);var found=new List<Knock>();
-            s.Join();s.next=s.g.knocks.Count;
-            for(int t=0;t<(int)Night.Finish;t++){
-                s.Tick(default,default,1);
-                foreach(var f in s.foes)if(!f.summoned)found.Add(new Knock{at=s.time,id=f.id,lane=f.lane,kind=f.kind});
-                s.foes.Clear();
-            }
-            return raids[first]=found.ToArray();
-        }
+        static IEnumerable<Knock> Raids(Night night)=>Night.raids.Select((at,i)=>{
+            var k=night.Raid(i);return new Knock{at=at,id=1000+i,lane=k.lane,kind=k.kind};
+        });
     }
 
     // A wave written in a text file. Each line mirrors a Pack(...) call in Grove.cs.

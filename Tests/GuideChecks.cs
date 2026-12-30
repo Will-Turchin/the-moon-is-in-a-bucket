@@ -106,7 +106,7 @@ class GuideChecks
         V sling=S.slings[0].pos;
         Walk(new V(sling.x*1.9f,0,1));Face(sling.Up(1.5f));See();
         Do(new Orders{use=true},false);Verify(S.Seat(0)!=null,"mounted");
-        for(int i=0;i<60*20 && (i<240 || S.foes.Count>0);i++){Shoot();if(i==170)See();}
+        for(int i=0;i<60*35 && (i<240 || S.foes.Count>0);i++){Shoot();if(i==170)See();}
         // Leaving it pointed the wrong way is not enough.
         Face(Me.Eye+V.Aim(180));Do(new Orders{use=true,yaw=180});Wait(2);
         Verify(S.Seat(0)==null && game.lesson.at==Lesson.Step.Sling,"wrong way");

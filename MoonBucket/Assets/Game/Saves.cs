@@ -34,7 +34,7 @@ namespace Pond
     // separate from Link.State, so the network format can change without breaking saves.
     public sealed class Saves
     {
-        public const int Version=1;            // Raise this when a payload changes, and keep reading the old ones.
+        public const int Version=2;            // Raise this when a payload changes, and keep reading the old ones.
         const uint Magic=0x4b42434d;           // "MCBK"
         const int Header=11,Limit=1<<20;
         const byte ProfileKind=1,RunKind=2;
@@ -91,7 +91,7 @@ namespace Pond
         }
         Read MergeProfile(){
             int pages=0;var nights=new Best[2];
-            var state=Fetch(ProfileName,ProfileKind,r=>{
+            var state=Fetch(ProfileName,ProfileKind,(r,version)=>{
                 int p=r.ReadInt32();var n=new Best[2];
                 for(int i=0;i<2;i++)n[i]=new Best{any=r.ReadBoolean(),won=r.ReadBoolean(),seed=r.ReadInt32(),
                     kills=Int(r,0,int.MaxValue),time=Float(r,0,1e6f),hp=Float(r,0,Night.MaxHp)};
@@ -115,7 +115,7 @@ namespace Pond
         void Note(Run run){hasRun=run!=null;runSeed=hasRun?run.night.g.seed:0;runTime=hasRun?run.night.time:0;}
         public Run LoadRun(){
             Run run=null;
-            var state=Fetch(RunName,RunKind,r=>run=GetRun(r));
+            var state=Fetch(RunName,RunKind,(r,version)=>run=GetRun(r,version));
             runLocked=state==Read.Newer;
             if(state!=Read.Good)run=null;
             if(state==Read.Damaged)trouble="Your saved night was damaged and could not be opened.";
@@ -144,7 +144,7 @@ namespace Pond
                 try{work();}finally{if(mine)gate.ReleaseMutex();}
             }
         }
-        Read Fetch(string name,byte kind,Action<BinaryReader> parse){
+        Read Fetch(string name,byte kind,Action<BinaryReader,int> parse){
             string path=Path.Combine(folder,name);
             var state=Open(path,kind,parse);
             if(state!=Read.Missing && state!=Read.Damaged)return state;
@@ -154,7 +154,7 @@ namespace Pond
             var spare=Open(path+".bak",kind,parse);
             return spare==Read.Missing?state:spare;
         }
-        static Read Open(string path,byte kind,Action<BinaryReader> parse){
+        static Read Open(string path,byte kind,Action<BinaryReader,int> parse){
             byte[] bytes;
             try{
                 if(!File.Exists(path))return Read.Missing;
@@ -169,7 +169,7 @@ namespace Pond
                     if(length!=bytes.Length-Header-4 || BitConverter.ToUInt32(bytes,bytes.Length-4)!=Sum(bytes,bytes.Length-4))return Read.Damaged;
                     if(version>Version)return Read.Newer;
                     if(version<1)return Read.Damaged;
-                    parse(r);
+                    parse(r,version);
                     return r.BaseStream.Position==Header+length?Read.Good:Read.Damaged;
                 }
             }catch(Exception){return Read.Damaged;}
@@ -240,7 +240,7 @@ namespace Pond
                 w.Write(f.reinforced);w.Write(f.summoned);
             }
         }
-        static Run GetRun(BinaryReader r){
+        static Run GetRun(BinaryReader r,int version){
             var run=new Run{shared=r.ReadBoolean(),lessons=r.ReadByte()};
             var s=run.night=new Night(r.ReadInt32(),r.ReadInt32());
             int seats=s.players.Length-1;
@@ -269,6 +269,7 @@ namespace Pond
             }
             for(int n=Int(r,0,4096);n>0;n--)s.foes.Add(new Pest{id=r.ReadInt32(),lane=Int(r,0,1),kind=Int(r,0,Pest.Bird),
                 z=Float(r),hp=Float(r),flash=Float(r),age=Float(r),cast=Float(r),fuse=Float(r),reinforced=r.ReadBoolean(),summoned=r.ReadBoolean()});
+            if(version<2)s.Rejoin();
             return run;
         }
     }
