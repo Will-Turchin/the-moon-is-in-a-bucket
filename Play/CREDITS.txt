@@ -11,14 +11,19 @@ Music and ambience
 Original instrumental score and stereo field ambience generated for this
 game with OpenAI Sound. Edited, levelled and looped for adaptive playback.
 
-Lantern Waltz       Title
-Bramble Dance       Preparation and respite
-Under Quartz        Mine
-The First Knock     Acorns and climbers
-A Wall of Thorns    Second knock
-Old Stump           Stump assault and last stand
-Moonrise            Victory
-Spilled Moonlight   Defeat
+A Thief in the Sky      Title
+Wicker and Twine        Preparation and respite
+Ride to the Clearing    First knock
+Beneath the Roots       Mine
+All the Forest          Second knock
+Two Against the Tide    Second knock
+The Door That Walks     Stump assault and last stand
+Hold the Moon           Stump assault and last stand
+Where the Light Fell    Defeat
+The Long Way Home       Victory and the forest's celebration
+
+The trailer uses the original recordings of Old Stump, Under Quartz
+and Moonrise.
 
 Sound effects
 

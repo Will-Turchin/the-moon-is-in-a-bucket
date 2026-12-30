@@ -871,11 +871,12 @@ static class Checks
         var starts=new int[levels.Length];
         var active=new bool[levels.Length];
         float Volume(Track t)=>levels[(int)t];
-        float finaleOffset=0;
+        float finaleOffset=0,tideOffset=0;
         void Mix(Track t,float v,float? startAt,bool stop){
             int i=(int)t;
             bool start=startAt.HasValue;
-            if(t==Track.Stump && start)finaleOffset=startAt.Value;
+            if((t==Track.Stump || t==Track.Hold) && start)finaleOffset=startAt.Value;
+            if(t==Track.Tide && start)tideOffset=startAt.Value;
             Verify(v>=0 && v<=1 && start!=active[i],"invalid stream state "+t);
             if(start)starts[i]++;
             active[i]=!stop;levels[i]=v;
@@ -913,7 +914,18 @@ static class Checks
         Verify(Math.Abs(finaleOffset-24)<.001 && Volume(Track.Stump)>0,"late finale");
         s.result=1;RunFor(1800,1);
         Verify(!Score.Loop(Track.Rise) && starts[(int)Track.Rise]==1 && Volume(Track.Quartz)==0,"moonrise");
-        s=new Night(206);RunFor(120);s.result=-1;RunFor(1200);
+        s=new Night(206);RunFor(120);
+        s.time=209;RunFor(120);
+        Verify(tideOffset==31 && Volume(Track.Tide)>0 && Volume(Track.Thorns)==0,"heroic second wave");
+        s.time=s.g.firstStump+13;RunFor(120);
+        Verify(finaleOffset==13 && Volume(Track.Hold)>0 && Volume(Track.Stump)==0,"heroic finale");
+        var replay=new Night(206,2){time=200};
+        Verify(Score.Surface(replay)==Track.Thorns,"replay second wave");
+        replay.time=replay.g.firstStump;
+        Verify(Score.Surface(replay)==Track.Stump,"replay finale");
+        s.result=-1;score.Celebrate=true;RunFor(120);
+        Verify(Volume(Track.Rise)>0 && Volume(Track.Spill)==0,"forest celebration");
+        score.Celebrate=false;RunFor(2400);
         Verify(!Score.Loop(Track.Spill) && starts[(int)Track.Spill]==1 && Volume(Track.Rise)==0,"defeat");
         Console.WriteLine("PASS score transitions, lift, alerts, mute, survivor, late join, replay and endings");
     }
