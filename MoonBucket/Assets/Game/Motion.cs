@@ -130,5 +130,15 @@ namespace Pond {
             return 0;
         }
         public static float Strike(float t)=>Sample(strike,t);
+        // The Acorn Witch's spell, from the time left until her next summons. She rears up as the
+        // count runs out, then starts her strike on the frame the acorn appears.
+        public static void Summon(float cast,out float lift,out float strike){
+            float after=Pest.Summons-cast;
+            if(after>=0 && after<.7f){
+                lift=1-Ease(after/.13f);
+                strike=Ease((after-.03f)/.12f)*(1-Ease((after-.22f)/.48f));
+            }else{lift=Ease((1.02f-cast)/.8f);strike=0;}
+        }
+        static float Ease(float u){u=Math.Max(0,Math.Min(1,u));return u*u*(3-2*u);}
     }
 }

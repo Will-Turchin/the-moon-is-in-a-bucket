@@ -313,7 +313,7 @@ namespace Pond {
                     v.Critter(i%4==2?1:0,root,1.4f,0,true,0,0,0);
                 }
                 V hazel=P(-2.66f,0,.25f);
-                v.Critter(Pest.Witch,Pose.At(hazel,139).Tilt(-23*up).Scale(1.15f),0,0,true,0,0,0);
+                v.AcornWitch(Pose.At(hazel,139),0,0,0,0,0,0,-.9f*up);
                 // The old door comes to rest, heels forward, gaze following the moon.
                 V stump=P(3.95f,0,.64f);
                 float sit=Smooth((t-.24f)/.53f);
