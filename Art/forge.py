@@ -542,6 +542,7 @@ exec(compile((Path(__file__).parent/'wilds.py').read_text(),'wilds.py','exec'))
 exec(compile((Path(__file__).parent/'charms.py').read_text(),'charms.py','exec'))
 exec(compile((Path(__file__).parent/'toadstool.py').read_text(),'toadstool.py','exec'))
 exec(compile((Path(__file__).parent/'house.py').read_text(),'house.py','exec'))
+exec(compile((Path(__file__).parent/'acornwitch.py').read_text(),'acornwitch.py','exec'))
 # Export evaluated Blender triangle corners. Winding converts via (X,Z,Y) to Unity.
 out=root/'MoonBucket/Assets/Resources/Grove/folio.bytes'
 with out.open('wb') as f:

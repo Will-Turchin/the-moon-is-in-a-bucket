@@ -214,18 +214,27 @@ namespace Pond {
                 if(hurt>0)for(int i=0;i<6;i++)Stamp("Puff",mid.Move(S(i*18)*.6f,.2f+.5f*C(i*18),.5f).Scale(.09f*hurt));
                 return;
             }
-            bool big=f.kind==2,witch=f.kind==Pest.Witch;
             float yaw=(s.g.Path(f.lane,f.z-.1f)-s.g.Path(f.lane,f.z)).Yaw;
+            if(f.kind==Pest.Witch){
+                float hurt=Sat(f.flash/.13f),rise=.15f+.85f*Smooth((32-f.z)*.7f);
+                Motion.Summon(f.cast,out float lift,out float strike);
+                // Her tips keep pace with the ground, and settle as she arrives at her mark.
+                var stalk=AcornWitch(Pose.At(p,yaw).Scale(rise),clock*Pest.Gait+f.id,Smooth((f.z-Pest.Stand)*1.3f),lift,strike,hurt);
+                if(hurt>0)for(int i=0;i<5;i++)
+                    Stamp("Ember",stalk.Move(S(i*18)*.24f,.10f+.62f*C(i*18),.20f).Roll(i*43).Scale(.092f*hurt));
+                return;
+            }
+            bool big=f.kind==2;
             bool attack=f.z<=.87f;
             for(int j=f.lane;j<4;j+=2)attack|=s.gates[j]>0 && Abs(f.z-s.g.pads[j].z-(big?1.35f:.72f))<.02f;
             float phase=clock*(big?5.6f:13.4f)+f.id;
-            float step=attack || (witch && f.z<=18)?0:S(phase);
+            float step=attack?0:S(phase);
             float beat=(clock*(big?.83f:1.52f)+f.id*.381f)%1;
             float hit=attack?Motion.Strike(beat):0;
             float flinch=Sat(f.flash/.13f);
             // Spirits rise out of the undergrowth beyond the arch.
             float grown=.15f+.85f*Smooth((32-f.z)*.7f+(f.kind==0&&f.z<17.5f?1:0));
-            var body=Critter(f.kind,Pose.At(p,yaw).Scale(grown),phase,step,attack,hit,flinch,0,f.cast);
+            var body=Critter(f.kind,Pose.At(p,yaw).Scale(grown),phase,step,attack,hit,flinch,0);
             if(f.flash>0)for(int i=0;i<5;i++)
                 Stamp("Ember",body.Move(S(i*18)*.49f,.18f+.48f*C(i*18),big?1.16f:.55f).Roll(i*43).Scale(.092f*flinch));
         }
@@ -269,28 +278,22 @@ namespace Pond {
             Halo(bird.p,.96f,4);
         }
         // One forest spirit. Cheer throws its arms up for the dance.
-        Pose Critter(int kind,Pose root,float phase,float step,bool attack,float hit,float flinch,float cheer,float cast=9){
+        Pose Critter(int kind,Pose root,float phase,float step,bool attack,float hit,float flinch,float cheer){
             if(kind==Pest.Toadstool){
                 // Films drive the walk by phase. Turn it into the same sit-and-bound.
                 float beat=(phase/6.2832f*Pest.Hop)%Pest.Hop;
                 float air=cheer>0 || beat<Pest.Rest?0:S((beat-Pest.Rest)*3.1416f/(Pest.Hop-Pest.Rest));
                 return Toadstool(root.Move(0,air*Pest.Leap,0),air,cheer>0?.20f*S(phase*2)*cheer:Squash(beat),0,flinch,(4+12*cheer)*S(phase));
             }
-            bool big=kind==2,witch=kind==Pest.Witch;
+            if(kind==Pest.Witch)return AcornWitch(root,phase,attack?0:1,0,0,flinch,cheer);
+            bool big=kind==2;
             V p=cheer>0?root.p.Flat:root.p;
             float bounce=(big?.074f:.086f)*Abs(step);
             var body=root.Move(0,(big?1.52f:.85f)+bounce-.082f*hit,.12f*hit).Tilt(14*hit-22*flinch).Roll(step*(big?4:9));
             Shadow(p,big?1.81f:.92f,big?1.19f:.72f);
             if(big)Shadow(p,2.8f,2.25f);
             Stamp(big?"Stump":"Nut",body);
-            if(witch){
-                Stamp("Bloom",body);
-                V bud=body.Point(.75f,.62f,.27f);
-                Halo(bud,1.1f,2);
-                if(cast<1.1f)for(int j=0;j<6;j++)
-                    Stamp("Spark",Pose.At(bud+V.Aim(clock*190+j*60)*(.68f*cast)).Scale(.072f));
-            }
-            else if(!big)Stamp("Cupule",body.Move(0,.266f,0).Roll(5*S(phase-.46f)));
+            if(!big)Stamp("Cupule",body.Move(0,.266f,0).Roll(5*S(phase-.46f)));
             else Halo(body.Point(0,.31f,1.11f),.87f);
             for(int i=-1;i<=1;i+=2){
                 string suffix=i<0?"L":"R";
@@ -302,6 +305,84 @@ namespace Pond {
                 Stamp((big?"Claw":"Twig")+suffix,arm.Tilt((27*step*i-92*hit-12)*(1-cheer)+(-148+24*S(phase+i))*cheer).Scale(big?1.94f:.84f));
             }
             return body;
+        }
+        // The Acorn Witch: five stilts, a stalk that bends in four places, a snout and a dangling lure.
+        // Lift rears her up to gather a spell and strike drives the snout into the ground. Bow droops
+        // her, or raises her gaze when negative. The joints match Art/acornwitch.py.
+        static readonly float[] stalkRest={-12,7,12,15},stalkLift={-9,-9,-8,-4},stalkStrike={38,38,36,28};
+        Pose AcornWitch(Pose root,float phase,float walk,float lift,float strike,float flinch,float cheer=0,float bow=0){
+            const float Hub=.95f,Length=.36f,Thigh=.40f,Shin=1.15f,Duty=.6f;
+            float size=root.x.Len,dance=walk*cheer;walk*=1-cheer;
+            Shadow(cheer>0?root.p.Flat:root.p,1.15f*size,1.05f*size);
+            float still=(1-walk)*(1-strike);
+            var hub=root.Move(.03f*S(clock*.9f)*still+.09f*dance*S(phase),Hub+.012f*S(clock*1.7f)+.015f*walk*S(phase*2)+.10f*lift-.21f*strike-.05f*flinch-.05f*dance*Abs(C(phase)),-.12f*strike-.07f*flinch)
+                .Tilt(4*walk-8*flinch).Roll(5*dance*S(phase));
+            Stamp("HazelHub",hub);
+            for(int i=0;i<5;i++){
+                // The legs take turns two apart. A planted tip slides back exactly as fast as she advances.
+                float a=36+72*i,u=(phase/6.2831853f+i*.4f)%1;if(u<0)u+=1;
+                float along,high=0;
+                if(u<Duty)along=Pest.Stride*(.5f-u/Duty);
+                else{float v=(u-Duty)/(1-Duty);along=Pest.Stride*(Smooth(v)-.5f);high=.24f*S(v*3.14159f);}
+                V outward=V.Aim(a),toe=outward*(.42f+.10f*strike+.13f*flinch-.05f*lift);
+                toe=toe+P(0,high*walk+.30f*dance*Max(0,S(phase+i*2.513f)),along*walk);
+                // An idle tip lifts and taps now and then.
+                if(still>0)toe=toe.Up(.10f*still*(1-lift)*(1-cheer)*Max(0,S(clock*2.1f+i*1.257f)*6-5));
+                V from=hub.Point(outward.x*.09f,.02f,outward.z*.09f),to=root.Point(toe.x,toe.y,toe.z);
+                V span=to-from;float reach=(Thigh+Shin)*size*.995f;
+                if(span.Len>reach){to=from+span.Unit*reach;span=to-from;}
+                float far=span.Len,near=(far*far+(Thigh*Thigh-Shin*Shin)*size*size)/(2*far);
+                // Knees ride high and wide, like a spider's.
+                V pole=root.y+root.x*outward.x+root.z*outward.z;pole=(pole-span.Unit*pole.Dot(span.Unit)).Unit;
+                V knee=from+span.Unit*near+pole*(float)Sqrt(Max(0,Thigh*Thigh*size*size-near*near));
+                V side=root.x*outward.z-root.z*outward.x;
+                Stamp("HazelThigh",Limb(from,knee,side,size));Stamp("HazelShin",Limb(knee,to,side,size));
+            }
+            // Each length of stalk adds its bend to the one below, a moment later.
+            var stem=hub.Move(0,.03f,0);var middle=stem;
+            float turn=0;
+            for(int k=0;k<4;k++){
+                float rest=stalkRest[k]+stalkLift[k]*lift+2.2f*S(clock*1.7f-k*.7f)*still-13*flinch+(bow>0?11:7)*bow
+                    +2.5f*walk*S(phase-k*.8f)-6*cheer+5*dance*S(phase*2-k*.8f);
+                float bend=rest+(stalkStrike[k]-rest)*strike;
+                stem=stem.Tilt(bend).Roll(2.4f*S(clock*1.1f-k*.8f)*(1-strike)+11*dance*S(phase-k*.7f)+1.5f*lift*S(clock*37+k));
+                turn+=bend;
+                Stamp("HazelStem"+k,stem);
+                if(k==2)middle=stem;
+                stem=stem.Move(0,Length,0);
+            }
+            // The head keeps its own level whatever the stalk does. Striking, it points the snout straight down.
+            float gaze=4+5*S(clock*.7f)*still-20*lift-15*flinch-18*cheer+(bow>0?26:34)*bow;
+            gaze+=(60-gaze)*strike;
+            var head=stem.Tilt(gaze-turn).Spin(9*S(clock*.53f)*still*(1-lift));
+            Stamp("HazelHead",head);
+            var hat=head.Move(0,.215f+.06f*flinch,-.01f).Tilt(-5+6*lift-9*strike-10*flinch+2*walk*S(phase-1.2f)).Roll(2*S(clock*1.2f)-7*dance*S(phase-.9f));
+            Stamp("HazelHat",hat);
+            // The lure hangs from the point of the hat. Gathering a spell swings it up and round.
+            V tie=hat.Point(0,.66f,.33f);
+            var lure=new Pose(tie,root.x,root.y,root.z).Tilt(-9*walk+7*S(clock*2.3f)*(1-walk)+12*walk*S(phase*.5f)+46*strike-30*flinch)
+                .Roll(8*S(clock*1.9f)+34*lift*S(clock*11)+24*dance*S(phase-1.3f));
+            Stamp("HazelLure",lure);
+            V tip=lure.Point(0,-.31f,0);
+            Halo(tip,(.66f+.05f*S(clock*3.1f)+1.0f*lift+.45f*strike)*size);
+            // Motes wind in to the lit acorn while she gathers.
+            if(lift>0)for(int j=0;j<8;j++){
+                float u=(clock*1.3f+j*.618f)%1;
+                Stamp("Ember",Pose.At(tip+V.Aim(clock*230+j*45+u*160,35*S(j*2.4f))*((.95f-.85f*u)*size),clock*200+j*50).Scale(.062f*lift*S(u*3.14159f)*size));
+            }
+            // The blow rings outward through the ground and calls an acorn up.
+            if(strike>0 && lift<=0){
+                V drill=head.Point(0,-.5f,.52f);drill=drill+root.y*(-root.y.Dot(drill-root.p)/(size*size));
+                Halo(drill.Up(.1f),1.6f*strike*size);
+                for(int j=0;j<12;j++)
+                    Stamp("Ember",Pose.At(drill+V.Aim(j*30,8)*((.25f+1.35f*(1-strike))*size),clock*160+j*40).Scale(.075f*strike*size));
+            }
+            return middle;
+        }
+        // A bone modelled hanging down from its joint, turned to run from a to b.
+        static Pose Limb(V a,V b,V front,float size){
+            V y=(a-b).Unit,z=(front-y*front.Dot(y)).Unit;
+            return new Pose(a,P(y.y*z.z-y.z*z.y,y.z*z.x-y.x*z.z,y.x*z.y-y.y*z.x)*size,y*size,z*size);
         }
 
         readonly V[] prev=new V[2];

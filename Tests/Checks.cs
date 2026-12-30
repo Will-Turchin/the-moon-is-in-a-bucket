@@ -890,6 +890,17 @@ static class Checks
             cycle.Tick(new Orders{attack=true},default,1f/60);
             Verify(actor.cast==1+n%3 && actor.chop==actor.cast,"independent wand cycle");
         }
+        // One whole count of the Acorn Witch's spell, at 300 samples a second.
+        Motion.Summon(Pest.Summons,out float raised,out float struck);
+        Verify(raised==1 && struck==0,"the acorn appears as she starts her strike");
+        float blow=0;
+        for(int j=1;j<=(int)(Pest.Summons*300);j++){
+            Motion.Summon(Pest.Summons-j/300f,out float a,out float b);
+            Verify(Math.Abs(a-raised)<.05f && Math.Abs(b-struck)<.05f && a>=0 && a<=1 && b>=0 && b<=1,"summoning continuity");
+            raised=a;struck=b;blow=Math.Max(blow,b);
+        }
+        Verify(raised==1 && struck==0 && blow>.99f,"she strikes, then rears up for the next acorn");
+        Motion.Summon(-5,out raised,out struck);Verify(raised==1 && struck==0,"holds the spell while her acorns are at their limit");
         foreach(bool pick in new[]{true,false})for(int variant=1;variant<=3;variant++){
             Motion.Stroke last=default;
             float peak=0;

@@ -29,6 +29,9 @@ namespace Pond
         public const int Toadstool=1, Witch=3, Bird=4;
         public float z=32,hp,flash,age,cast,fuse;
         public bool reinforced,summoned;
+        public const float Stand=18, Summons=3.6f;                // Where the witch stops, and her count.
+        public const float Pace=3.4f, Stride=.76f;                // Her speed, and how far a planted leg carries her.
+        public const float Gait=6.2831853f*.6f*Pace/Stride;       // Each leg is down for .6 of its cycle.
         public const float Entry=2, Cycle=5, Impact=4.25f;
         public float Phase=>(age-Entry)%Cycle;
         // A toadstool sits, then bounds. It never gnaws: once something stops it, it roots
@@ -63,7 +66,7 @@ namespace Pond
             float offset=kind==2?0:((id%5)-2)*.27f;
             return g.Path(lane,z,kind==Toadstool)+new V(offset,Height,0);
         }
-        public V Target(Grove g)=>Pos(g).Up(kind==Bird?0:kind==2?1.4f:.84f);
+        public V Target(Grove g)=>Pos(g).Up(kind==Bird?0:kind==2?1.4f:kind==Witch?1.55f:.84f);
         public float Max=>kind==Bird?18:kind==Witch?124:
             reinforced?(kind==2?825:kind==1?86:56):kind==2?525:kind==1?46:36;
     }
@@ -566,10 +569,10 @@ namespace Pond
                     continue;
                 }
                 if(f.kind==Pest.Witch){
-                    f.z=Math.Max(18,f.z-dt*3.4f);
-                    if(f.z<=18 && (f.cast-=dt)<=0 && minions<12){
+                    f.z=Math.Max(Pest.Stand,f.z-dt*Pest.Pace);
+                    if(f.z<=Pest.Stand && (f.cast-=dt)<=0 && minions<12){
                         Spawn(++summonId,f.lane,0,f.z-1,true);
-                        minions++;f.cast=3.6f;
+                        minions++;f.cast=Pest.Summons;
                     }
                     continue;
                 }
