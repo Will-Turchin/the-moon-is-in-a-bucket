@@ -113,6 +113,14 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 Close any game sessions and run [Verify.cmd](Verify.cmd) on Windows x64 with Unity 6000.7.0f1 installed. If necessary set UNITY_DATA to the Editor's Data directory. The command recompiles the desktop player and checks, runs the smoke test, and prints both sides of each trace. [Tests/Pair.cs](Tests/Pair.cs) contains the paired scripts and [Tests/Checks.cs](Tests/Checks.cs) contains the isolated tests. The verification command does not launch the Unity Editor.
 
+## Clipping checks
+
+- [Tests/ClipChecks.cs](Tests/ClipChecks.cs) runs as part of Verify.cmd. `Play\Pair.exe clip` runs it alone in about 20 seconds, and `Play\Pair.exe clip foot` runs only the cases whose method name contains "foot".
+- Every case moves witches through the real `Night.Tick` and fails if one ends any tick inside something solid. The stair cases walk, lean and jump on, off, under and against the banisters. The lift cases walk and jump on as it leaves, docks, is sent, is called away by a partner or goes home by itself. Others cover closing doors, thin furniture, spawn points, a partner who drops out and rejoins, and 60 long random nights.
+- A witch loaded inside something, for example from an older save, is set down beside it when she tries to walk. `Night.freed` counts this, and every case that plays normally fails if it happens, so the rescue cannot hide a new bug.
+- Against the code before these fixes, 18 of the 22 cases fail.
+- When you add something solid, or something that moves or closes, add a case for it. Inside the house nothing solid may be thinner than 0.135 m, the spacing at which a witch's sides are checked.
+
 ## Save checks
 
 - [Tests/SaveChecks.cs](Tests/SaveChecks.cs) runs as part of Checks.cs in a temporary folder. It fills every field of a night by reflection and fails if one does not survive saving, so a field added to Night later cannot be forgotten. A night saved at 75 seconds and continued for 60 more matches the uninterrupted one exactly.

@@ -10,7 +10,7 @@ static class HouseChecks
     static V In(float x,float y,float z)=>House.At+new V(x,y,z);
 
     // Every place a witch can stand, stepping from a start the way Night moves her.
-    static List<V> Roam(Night s,V start){
+    public static List<V> Roam(Night s,V start){
         const float step=.15f;
         var seen=new HashSet<(int,int,int)>();var open=new Queue<V>();var found=new List<V>();
         void Visit(V p){

@@ -47,7 +47,8 @@ namespace Pond {
             if(OnStair(x,z)){float rise=Stair(z)-y;return rise>.75f && rise<2;}
             if(y>2.4f)return true;              // The loft rail.
             if((Math.Abs(x-1.48f)<.08f || Math.Abs(x-2.92f)<.08f) && z>Edge && z<Foot){
-                float rise=Stair(z)-y;if(rise>-1.3f && rise<2)return true;      // Banisters.
+                // Banisters have no top. One that could be cleared in a jump would catch her on the way down.
+                if(Stair(z)-y<2)return true;
             }
             if(!shelf && x>=2.3f && x<=3.4f && z>-3.42f && z< -3.02f)return true;
             for(int i=0;i<rounds.Length;i+=3)if(Circle(rounds[i],rounds[i+1],rounds[i+2],x,z))return true;
