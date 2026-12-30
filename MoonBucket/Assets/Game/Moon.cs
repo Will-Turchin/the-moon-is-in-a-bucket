@@ -111,8 +111,10 @@ namespace Pond {
 
         // How the night feels from inside the bucket.
         void Listen(Night s,float dt){
-            V pull=new V();float near=0,dive=0;
+            V pull=new V();float near=0,dive=0;bool close=false;
             foreach(var f in s.foes){
+                if(f.kind!=Pest.Bird && f.z>Pest.Edge)continue;    // Still out in the woods.
+                close=true;
                 V at=f.Pos(s.g).Flat;float d=at.Len;
                 float w=(f.kind==2?1.9f:f.kind==Pest.Bird?.6f:1)*Sat(1.12f-d/34);
                 pull+=at.Unit*(w*w);near=Math.Max(near,Sat(1.05f-d/(f.kind==2?30:24)));
@@ -126,15 +128,17 @@ namespace Pond {
                     steps[f.id]=step;
                 }
             }
-            float want=s.foes.Count==0?0:.22f+.78f*near;
+            float want=close?.22f+.78f*near:0;
             // It hears the forest before the witches do. A quiet clearing gets seven seconds' notice.
-            if(s.next<s.g.knocks.Count){
-                var knock=s.g.knocks[s.next];float wait=knock.at-s.time;
-                if(wait>0 && wait<7){
+            foreach(var knock in s.g.knocks){
+                float wait=knock.at-s.time;
+                if(wait<=0)continue;
+                if(wait<7){
                     float notice=Sat((7-wait)/3);
                     pull+=s.g.Path(knock.lane,16).Flat.Unit*(.32f*notice);
                     want=Math.Max(want,.34f*notice);
                 }
+                break;
             }
             if(s.result!=0){want=s.result<0 && !led?1:.15f;pull=new V();}
             float calm=s.ward>0?1:0;

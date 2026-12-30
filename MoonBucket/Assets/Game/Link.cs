@@ -90,6 +90,7 @@ namespace Pond
             foreach(var r in s.g.rocks){Mix(r.x);Mix(r.z);Mix(r.level);Mix(r.ore);Mix(r.hits);}
             foreach(var k in s.g.knocks){Real(k.at);Mix(k.lane);Mix(k.kind);}
             foreach(var v in s.g.pads){Real(v.x);Real(v.z);}
+            V lair=s.g.Path(0,Pest.Far);Real(Pest.Far);Real(lair.x);Real(lair.z);
             foreach(int c in Night.TechCosts)Mix(c);
             foreach(int n in Night.TechNeeds)Mix(n);
             Mix(House.Fixtures);Mix(Lore.Pages.Length);

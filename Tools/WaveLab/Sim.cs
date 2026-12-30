@@ -143,7 +143,7 @@ namespace WaveLab
         static float Urgency(Pest f,Grove g){
             if(f.kind==Pest.Bird)
                 return f.age<Pest.Entry?Pest.Entry-f.age+Pest.Impact:(Pest.Impact-f.Phase+Pest.Cycle)%Pest.Cycle;
-            return f.z/(f.kind==2?1.47f:f.kind==Pest.Toadstool?2.38f:3.05f);
+            return f.z/(f.kind==Pest.Witch?3.05f:Pest.Speed(f.kind));
         }
         static Pest Choose(Night s,V eye,float reach,Pest partner){
             Pest best=null;float soonest=1e9f;
@@ -197,7 +197,7 @@ namespace WaveLab
                 clock=skipped+tick*Step;
                 if(!plain)while(next<wave.knocks.Length && wave.knocks[next].at<=clock){
                     var k=wave.knocks[next++];
-                    spawn(s,k.id,k.lane,k.kind,32,false);
+                    spawn(s,k.id,k.lane,k.kind,Pest.Edge,false);   // The walk there changes nothing.
                 }
                 bool idle=s.foes.Count==0;
                 if(idle && clock>last){done.end=1;break;}

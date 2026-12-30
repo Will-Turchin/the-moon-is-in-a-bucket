@@ -57,7 +57,13 @@ namespace Pond
         public readonly int seed, side, length, width, root, first, last, bend;
         public readonly V sling, bulb;
         public readonly V[] pads=new V[4];
+        // In order of arrival at the edge of the clearing. Each spirit sets out from its lair
+        // earlier than that, slow ones first, and treks lists them in that order instead.
         public readonly List<Spawn> knocks=new List<Spawn>();
+        public readonly List<int> treks=new List<int>();
+        // The lanes beyond the clearing, as if both ran east. The last point is a lair.
+        const float Pitch=.25f;
+        readonly V[] trail=new V[(int)((Pest.Far-Pest.Edge)/Pitch)+2];
         public readonly float firstStump;
         public readonly List<Rock> rocks=new List<Rock>();
         readonly Dictionary<int,int> mine=new Dictionary<int,int>();
@@ -100,6 +106,7 @@ namespace Pond
             Open(side*(width+1),0); Open(side*(width+1),1);
             bulb=Cell(side*width,0);
             DeepMine(new Random(seed^0x42a9));
+            Blaze();
             for(int l=0;l<2;l++){
                 pads[l]=Path(l,15);
                 pads[l+2]=Path(l,6);
@@ -121,6 +128,8 @@ namespace Pond
             knocks.Add(new Spawn{at=269+r.Next(6),lane=last,kind=2});
             knocks.Add(new Spawn{at=288+r.Next(5),lane=1-last,kind=2});
             knocks.Sort((a,b)=>a.at.CompareTo(b.at));
+            for(int i=0;i<knocks.Count;i++)treks.Add(i);
+            treks.Sort((a,b)=>Leaves(knocks[a])!=Leaves(knocks[b])?Leaves(knocks[a]).CompareTo(Leaves(knocks[b])):a.CompareTo(b));
             firstStump=knocks.Find(spawn=>spawn.kind==2).at;
             Validate();
         }
@@ -170,9 +179,39 @@ namespace Pond
             }
         }
 
+        public static float Leaves(Spawn k)=>k.at-Pest.Trek(k.kind);
+        // Past the arches each lane swings wide around the end of its hill, climbs over the wooded
+        // ridge and turns back in behind it, so nobody in the clearing can see where it starts.
+        void Blaze(){
+            const float pace=1.0734f;           // Path length per unit of z on the straight lane before it.
+            float x=3.84f+bend+17*.39f,z=Pest.Edge;
+            float Ease(float t){t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);}
+            for(int i=0;i<trail.Length;i++){
+                trail[i]=new V(x,0,z);
+                float u=(i+.5f)*Pitch,yaw=21.3f+41*Ease(u/8)-87*Ease((u-11)/16);
+                V step=V.Aim(yaw)*(Pitch*pace);x+=step.x;z+=step.z;
+            }
+        }
+        // Metres from the middle of the nearest lane, beyond the clearing.
+        public float Astray(float x,float z){
+            float best=1e9f;
+            for(int l=0;l<2;l++)for(int i=0;i<trail.Length;i+=2){
+                float a=(l*2-1)*(trail[i].x+(l==root?1:0))-x,b=trail[i].z-z;
+                best=Math.Min(best,a*a+b*b);
+            }
+            return (float)Math.Sqrt(best);
+        }
+
         // Both ground routes converge at the bucket. Caps land beyond the outer gate.
+        // Up to the edge of the clearing z is a coordinate. Past it, it measures along the lane.
         public V Path(int lane,float z,bool high=false){
             float s=lane*2-1;
+            if(z>Pest.Edge){
+                float u=Math.Min((z-Pest.Edge)/Pitch,trail.Length-1.001f);int i=(int)u;
+                V p=trail[i]+(trail[i+1]-trail[i])*(u-i);
+                p.x=s*(p.x+(lane==root?1:0));p.y=Wilds.Height(p.x,p.z);
+                return p;
+            }
             float x=z<=6?z*.64f:z<=15?3.84f+(z-6)*(bend+(lane==root?1:0))/9:
                 3.84f+bend+(lane==root?1:0)+(z-15)*.39f;
             float a=high && lane==root?Math.Max(0,Math.Min(1,Math.Min((z-7)/7,(28-z)/6))):0;
@@ -201,8 +240,8 @@ namespace Pond
                Walk(side*(width+1),3,1)<0 || Walk(side,length-4,1)<0 ||
                After<0 || Before-After<40) throw new Exception("Disconnected mine "+seed);
             for(int l=0;l<2;l++)
-                for(int z=1;z<=32;z++)
-                    if(Math.Abs(Path(l,z).x)>18 || (Path(l,z)-Path(l,z-1)).Len>1.5f ||
+                for(int z=1;z<=Pest.Far;z++)
+                    if(Math.Abs(Path(l,z).x)>(z<=Pest.Edge?18:36) || (Path(l,z)-Path(l,z-1)).Len>1.5f ||
                        (Path(l,z,true)-Path(l,z-1,true)).Len>1.6f)
                         throw new Exception("Broken approach "+seed);
         }

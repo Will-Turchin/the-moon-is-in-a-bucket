@@ -13,6 +13,8 @@ When a second player joins, a second sling appears across from the first. Either
 
 ## Know your spirits
 
+Spirits set out from hollows behind the ridge north of the clearing. Past the arches each lane bends away through the trees and over the top, so you see them only once they are on their way. Counts and warnings start when they reach the clearing.
+
 - **Acorn** marches in and gnaws. It wears down wicker, then the bucket, for as long as it lives.
 - **Toadstool** bounds along in great hops, glowing lime. It never gnaws. When wicker or the bucket stops it, it roots, swells for 1.6 seconds and bursts, taking a third of a gate or 7% of the bucket in one blow. Shoot it first and it pops over its own side instead, hurting every ground spirit within 2.8 metres. Wait until it is in a crowd. A ward swallows a burst on the bucket. On one lane it leaps the outer gate along the high root.
 - **Stump** is slow, tough and breaks wicker quickly.
@@ -203,7 +205,7 @@ Replay the same seed during a session to hear the other pair. The host and guest
 
 Ride the lift to crossfade from the clearing into the crystal mine. Each player hears their own surroundings. The surface music keeps its place underground, and team warnings still carry through the rock. Opening the map lowers the score. Listen for two knocks before a wave, cracking wicker, the turnip ward fading, and a warning when the bucket reaches one-third health.
 
-The clearing opens onto the forest: root arches over the lanes, a spring-fed pond to the west, a stone circle to the east, and a lookout behind the lift over a lake and its lamplit cottages. Each mine floor is one large cavern with its own light, water or lava, and crystals beyond the paths.
+The clearing opens onto the forest: root arches over the lanes, a wooded ridge to the north, a spring-fed pond to the west, a stone circle to the east, and a lookout behind the lift over a lake and its lamplit cottages. Each mine floor is one large cavern with its own light, water or lava, and crystals beyond the paths.
 
 The clearing and mine use a library of articulated Blender mesh parts. Mesh pivots, vertex pigments and light tags feed both renderers. The camera, character poses, attack curves, lift, winch, sling, moonrise, particles and sound cues run in the shared C# view. The menu shows a live scene with both witches. The map shows your location, partner and seed.
 

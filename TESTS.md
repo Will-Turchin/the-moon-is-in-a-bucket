@@ -6,11 +6,11 @@
 
 | Seed | Guest route | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
 | --- | --- | --- | --- | --- | --- |
-| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | D32FDABA |
-| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 121 kills, 95% health | 987E6152 |
-| 206 | Both idle | No gate / east | — | Loss at 89 s | 3E198BD4 |
+| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | AE64C580 |
+| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 112 kills, 100% health | 3894DEE1 |
+| 206 | Both idle | No gate / east | — | Loss at 89 s | BA53D1C3 |
 
-Distances are grid centreline lengths before and after digging. Lift times exclude walking. The wins covered 19,505 and 19,655 ticks through the moon rise. Skipping the winch still costs health: that run ends at 95% (189 of 200). It ended at 54% before the toadstool and songbird changes.
+Distances are grid centreline lengths before and after digging. Lift times exclude walking. Both wins covered 19,505 ticks through the moon rise.
 
 - The guest mined the strip, banked stone, took the long route, dropped the turnip, tried to walk through sealed rock, dug the shortcut and walked through. A second trip supplied rich ore and the guest built an inner barricade.
 - The host built the first gate, widened the arc, left the sling firing unattended during probes and resumed manual fire. For seed 205 the host walked to the winch during the second knock. For 206 the host stayed at the sling. On both seeds the guest used the ward and landed wand hits before mounting the second sling. Both slings were staffed during the final attack. Separate checks exercise the summoner, repeat dives, ward immunity, swapped sling ownership and co-op health scaling on join and disconnect.
@@ -91,6 +91,12 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - Views of all three mine floors and the clearing were examined on seeds 205 and 7777 in the Windows player. Nothing has been run in a Unity Editor.
 - A one-off sweep on seeds 205, 7777 and 31337 cleared the screen to magenta and looked around from every open mine square, down the lift ride and into the shaft from each floor with the lift parked elsewhere. None of about 6,860 views showed undrawn background. It is not part of Verify.cmd.
 - On the same seeds, sampled planting heights stay within 0.6 m of the drawn ground out to 100 m.
+
+## Lane checks
+
+- Checks.cs looks from every 2 m of the clearing, at the top of a jump, and from the loft, on seeds 0-59. The ridge alone has to hide the tallest spirit at its lair and for its first 5 m, with half a metre to spare. Trees are ignored.
+- It also plays six co-op nights and requires every spirit to start at its lair and reach the clearing on schedule, within 0.1 seconds, or one hop for toadstools. A night saved before the lanes grew resumes with nobody lost or repeated.
+- Run the player with `--lanes` to write shot400.png to shot448.png into its working directory. They look for the lairs from the clearing and then follow the east lane back to one. A selection was reviewed on seed 205 in the Windows player. The new lanes have not been run in a Unity Editor.
 
 ## Menu and lobby checks
 
