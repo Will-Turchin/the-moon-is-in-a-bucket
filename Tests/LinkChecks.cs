@@ -53,9 +53,11 @@ static class LinkChecks
         var t=Stopwatch.StartNew();p.Frame(Idle,1f/60);worst=Math.Max(worst,t.Elapsed.TotalMilliseconds);
     }
     static string Refusal(byte[] hello){
-        var wire=new TcpWire("127.0.0.1",Port);string reply=null;
-        using(var h=new Play{seed=205})using(wire){
+        string reply=null;
+        using(var h=new Play{seed=205}){
             h.Start(false,Port);
+            Verify(h.link!=null,"host starts: "+h.status);
+            using var wire=new TcpWire("127.0.0.1",Port);
             Until(()=>wire.Open,()=>Beat(h),"raw connect");
             wire.Send(hello);
             Until(()=>reply!=null,()=>{Beat(h);var m=wire.Receive();if(m!=null)reply=m[0]+":"+m[1];},"refusal");
