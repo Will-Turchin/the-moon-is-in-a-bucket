@@ -36,7 +36,7 @@ The host runs the night. The guest's own movement is predicted and everything el
 Run `Package.cmd` from the repository root. It rebuilds the player, stops if a file is missing, empty or out of date, runs the packed copy, then replaces [MoonBucket-Windows.zip](MoonBucket-Windows.zip). A failure leaves the old zip in place.
 
 - **Version** - Change it in [Tools/Launcher.cs](Tools/Launcher.cs) and `bundleVersion` in the Unity project settings. Packaging stops if they differ.
-- **Icon** - After changing [assets/icon.svg](assets/icon.svg), run `powershell -ExecutionPolicy Bypass -File Tools\MakeIcon.ps1`. It needs Microsoft Edge.
+- **Icon** - After changing [assets/icon.svg](assets/icon.svg), run `powershell -ExecutionPolicy Bypass -File Tools\MakeIcon.ps1`, then `Package.cmd`. It needs Microsoft Edge and writes the player icon and the Unity project icon.
 - **Crash log** - The player saves crashes to `%LOCALAPPDATA%\MoonBucket\crash.log` and shows the player where.
 - **Signing** - The executable is not signed, so Windows SmartScreen may warn people who download it.
 

@@ -1,4 +1,5 @@
-# Renders assets/icon.svg to Tools/MoonBucket.ico with Microsoft Edge.
+# Renders assets/icon.svg to Tools/MoonBucket.ico, and to the Unity project's
+# MoonBucket/Assets/Icon.png, with Microsoft Edge.
 # Run after changing the SVG, then run BuildPlayer.cmd.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -38,5 +39,6 @@ try {
     }
     foreach ($i in $images) { $w.Write([byte[]]$i.Bytes) }
     [IO.File]::WriteAllBytes("$PSScriptRoot\MoonBucket.ico", $out.ToArray())
+    [IO.File]::WriteAllBytes("$root\MoonBucket\Assets\Icon.png", [byte[]]$images[-1].Bytes)
     "PASS icon, $($images.Count) sizes"
 } finally { Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue }
