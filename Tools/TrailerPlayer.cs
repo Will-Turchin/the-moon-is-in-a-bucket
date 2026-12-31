@@ -185,22 +185,36 @@ partial class Desktop {
 
     // Keep GPU readback a frame ahead of the pipe. Native writes avoid a 32 MiB managed copy at UHD.
     sealed class Pipe:IDisposable {
-        [DllImport("opengl32.dll")] static extern IntPtr wglGetProcAddress(string name);
-        [DllImport("opengl32.dll")] static extern void glReadPixels(int x,int y,int w,int h,int fmt,int type,IntPtr data);
+        [DllImport(GL)] static extern void glReadPixels(int x,int y,int w,int h,int fmt,int type,IntPtr data);
+#if LINUX
+        [DllImport(GL)] static extern IntPtr glXGetProcAddressARB(string name);
+        [DllImport("libc.so.6",SetLastError=true)] static extern IntPtr write(int file,IntPtr p,IntPtr n);
+        static IntPtr Find(string name)=>glXGetProcAddressARB(name);
+        static int Put(IntPtr p,int n){
+            while(true){
+                int sent=(int)write(1,p,(IntPtr)n);
+                if(sent>=0 || Marshal.GetLastWin32Error()!=4)return sent;   // 4: a signal interrupted it.
+            }
+        }
+#else
+        [DllImport(GL)] static extern IntPtr wglGetProcAddress(string name);
         [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int id);
         [DllImport("kernel32.dll",SetLastError=true)] static extern bool WriteFile(IntPtr file,IntPtr p,int n,out int written,IntPtr more);
+        static readonly IntPtr output=GetStdHandle(-11);
+        static IntPtr Find(string name)=>wglGetProcAddress(name);
+        static int Put(IntPtr p,int n)=>WriteFile(output,p,n,out int sent,IntPtr.Zero)?sent:-1;
+#endif
         delegate void Buffers(int n,uint[] ids);
         delegate void Bind(int target,uint id);
         delegate void Allocate(int target,IntPtr bytes,IntPtr p,int usage);
         delegate IntPtr Map(int target,int access);
         delegate byte Unmap(int target);
-        static T Proc<T>(string name) where T:Delegate=>Marshal.GetDelegateForFunctionPointer<T>(wglGetProcAddress("gl"+name));
+        static T Proc<T>(string name) where T:Delegate=>Marshal.GetDelegateForFunctionPointer<T>(Find("gl"+name));
         readonly Buffers delete=Proc<Buffers>("DeleteBuffers");
         readonly Bind bind=Proc<Bind>("BindBuffer");
         readonly Map map=Proc<Map>("MapBuffer");
         readonly Unmap unmap=Proc<Unmap>("UnmapBuffer");
         readonly uint[] ids=new uint[2];
-        readonly IntPtr output=GetStdHandle(-11);
         const int Pack=0x88eb;
         readonly int bytes;
         int sent,queued;
@@ -224,7 +238,8 @@ partial class Desktop {
             if(p==IntPtr.Zero)throw new IOException("Could not map the film readback buffer");
             try{
                 for(int done=0;done<bytes;){
-                    if(!WriteFile(output,p+done,bytes-done,out int n,IntPtr.Zero) || n<=0)
+                    int n=Put(p+done,bytes-done);
+                    if(n<=0)
                         throw new IOException("Frame pipe closed ("+Marshal.GetLastWin32Error()+")");
                     done+=n;
                 }

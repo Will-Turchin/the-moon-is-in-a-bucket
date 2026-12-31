@@ -53,7 +53,7 @@ namespace Pond
         public static string DefaultFolder{get{
             string own=Environment.GetEnvironmentVariable("MOON_SAVE_DIR");
             return !string.IsNullOrEmpty(own)?own:
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"MoonBucket");
+                Path.Combine(Settings.Home,"MoonBucket");
         }}
         public static string Clock(float t)=>(int)t/60+":"+((int)t%60).ToString("00");
         public Saves(string folder=null){
@@ -138,7 +138,9 @@ namespace Pond
         static bool FileTrouble(Exception ex)=>ex is IOException || ex is UnauthorizedAccessException ||
             ex is System.Security.SecurityException || ex is NotSupportedException || ex is ArgumentException;
         static void Locked(Action work){
-            using(var gate=new Mutex(false,"Local\\MoonBucketProfile")){
+            // On Linux "Local" would only cover windows started from the same terminal.
+            string scope=Environment.OSVersion.Platform==PlatformID.Unix?"Global\\"+Environment.UserName:"Local\\";
+            using(var gate=new Mutex(false,scope+"MoonBucketProfile")){
                 bool mine;
                 try{mine=gate.WaitOne(500);}catch(AbandonedMutexException){mine=true;}
                 try{work();}finally{if(mine)gate.ReleaseMutex();}

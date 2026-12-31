@@ -1,6 +1,7 @@
 THE MOON IS IN A BUCKET
 
-Extract the entire game folder. Open MoonBucket.exe and choose
+Extract the entire game folder. Open MoonBucket.exe,
+or MoonBucket on Linux, and choose
 Single Player. The menu works with mouse, arrow keys and Enter, or gamepad.
 New here? Choose Learn to play for a guided night that waits for you.
 Backspace or D-pad right skips a step. Esc then N, or D-pad down then Y,
@@ -43,7 +44,8 @@ Leaving or closing the window during a night asks first.
 Space, E, click or Esc skips the opening and ending. Gamepad A also skips.
 
 Your night saves every ten seconds and when you leave. Pages and best
-nights are kept too. Saves are in %APPDATA%\MoonBucket.
+nights are kept too. Saves are in %APPDATA%\MoonBucket,
+or ~/.config/MoonBucket on Linux.
 
 The clock keeps running on the map and in research. Guard one approach with the sling.
 Point it down a path and dismount to leave it firing automatically.
@@ -61,7 +63,7 @@ The house west of the lift is open. Press E at the door and on anything
 inside with a prompt. There are twelve pages to find and read. The night
 waits while every witch is indoors, and runs if one is still outside.
 
-WINDOWS XINPUT CONTROLLER
+CONTROLLER (XBOX LAYOUT)
 
 Menu              D-pad or left stick moves, A selects, B goes back,
                   Y random seed, Back quit
@@ -85,7 +87,7 @@ PLAYING TOGETHER
 The host chooses Multiplayer, then Host a game. The lobby shows the
 address to give your partner, who chooses Multiplayer, Join a game,
 types that address and chooses Join. The host presses Start the night.
-Both need the same version. If Windows asks, allow the game through
+Both need the same version, on Windows or Linux. If Windows asks, allow the game through
 the firewall. Over the internet, forward TCP port 27961 to the host
 or share a VPN.
 
@@ -101,3 +103,4 @@ IF THE GAME CRASHES
 
 A message shows where the crash log was saved. Send that file with your
 report. It is normally %LOCALAPPDATA%\MoonBucket\crash.log
+or ~/.local/share/MoonBucket/crash.log on Linux.

@@ -21,6 +21,13 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 **Still to playtest** — The bots follow scripts, use precise aim and spend some time waiting for the planned handoff. They establish that both strategies work. They cannot tell us whether people choose them naturally or spend about 80% of a run independently. Physical gamepad use, simultaneous human controls and real-time network feel remain untested.
 
+## Linux checks
+
+- The whole suite passed on Linux in a container (`PackageLinux.cmd check`), drawn in software. All three paired traces above are identical on Linux and Windows.
+- Both systems grew the same rocks, waves and pads, bit for bit, on seeds 0 to 29,999. Before spirits arriving at the same instant were given a fixed order, seed 2842 differed.
+- The packed copy ran as a new user on a plain Ubuntu 22.04 container without .NET. The title, menu keys, opening film and trailer frame pipe worked. A missing asset and a missing display each left a crash log.
+- Not tested on Linux: a real graphics card, a Wayland desktop, a physical controller, sound by ear, and a live game between a Windows and a Linux computer.
+
 ## Network checks
 
 - [Tests/LinkChecks.cs](Tests/LinkChecks.cs) runs with Checks.cs, or alone with `Play\Pair.exe link`. It covers a different version, a different build of the same version, nonsense and silent callers, a third witch, leaving, rejoining, a host that goes silent, and refused, unknown, malformed and unanswered addresses. No frame waits for the network.
