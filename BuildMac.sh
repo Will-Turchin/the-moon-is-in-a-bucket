@@ -20,6 +20,8 @@ cp -R "$root/MoonBucket/Assets/Game" "$work/src/MoonBucket/Assets/"
 cp -R "$root/Tests" "$work/src/"
 cp "$root"/Tools/*.cs "$root/Tools/MoonBucket.csproj" "$work/src/Tools/"
 publish(){ dotnet publish "$work/src/Tools/MoonBucket.csproj" -r osx-arm64 -c Release --nologo -v quiet "$@" || fail 'The player did not build.'; }
+# macOS drops DYLD_ variables on the way into its own shells and tools, so set this one last.
+play(){ if [ -n "${MOON_PRELOAD:-}" ]; then DYLD_INSERT_LIBRARIES="$MOON_PRELOAD" "$@"; else "$@"; fi; }
 assets(){ mkdir -p "$1"; cp "$grove"/*.bytes "$grove"/*.txt "$grove"/*.ogg "$1/"; }
 
 if [ "${1:-}" = check ]; then
@@ -28,7 +30,7 @@ if [ "${1:-}" = check ]; then
     publish -o "$work/check" -p:Checks=true
     assets "$work/check/Data"
     cp "$root/Tools/Mac/libraylib.dylib" "$work/check/"
-    "$work/check/Pair" "$@"
+    play "$work/check/Pair" "$@"
     exit
 fi
 
@@ -70,7 +72,7 @@ mkdir "$work/player"
 program="$work/player/MoonBucket/MoonBucket.app/Contents/MacOS/MoonBucket"
 [ -x "$program" ] || fail 'The packaged game cannot be run.'
 if [ $mac = yes ]; then
-    (cd "$work" && "$program" --smoke --audio) || fail 'The packaged game failed its smoke run.'
+    (cd "$work" && play "$program" --smoke --audio) || fail 'The packaged game failed its smoke run.'
 fi
 cp "$work/new.zip" "$root/MoonBucket-Mac.zip"
 echo "PASS packaged macOS version $version, $(du -h "$root/MoonBucket-Mac.zip" | cut -f1)"

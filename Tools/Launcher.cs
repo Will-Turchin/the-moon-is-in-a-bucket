@@ -65,6 +65,10 @@ partial class Desktop
             // Without a window raylib only warns, then faults where .NET here cannot catch it. Stop here instead.
             if(line=="GLFW: Failed to initialize GLFW" || line=="GLFW: Failed to initialize Window")Report(new Exception("raylib: "+line));
 #endif
+#if MACOS
+            // On a Mac raylib asks a window it failed to open where it is, and aborts. This is the last message before that.
+            if(line.StartsWith("GLFW: Error") && line.Contains("NSGL: "))Report(new Exception("raylib: "+line));
+#endif
         }
 #if !(LINUX || MACOS)
         // Without these attributes .NET skips the handler for access violations inside raylib.

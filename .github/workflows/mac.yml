@@ -17,8 +17,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Allow software drawing
+        run: |
+          clang -arch arm64 -dynamiclib -framework AppKit -Wno-deprecated-declarations Tools/Mac/SoftwareGL.m -o "$RUNNER_TEMP/software.dylib"
+          echo "MOON_PRELOAD=$RUNNER_TEMP/software.dylib" >> "$GITHUB_ENV"
       - name: Run the checked-in download
         run: |
+          export DYLD_INSERT_LIBRARIES="$MOON_PRELOAD"
           ditto -x -k MoonBucket-Mac.zip "$RUNNER_TEMP/download"
           app="$RUNNER_TEMP/download/MoonBucket/MoonBucket.app"
           codesign --verify --deep --strict --verbose=2 "$app"
