@@ -1,0 +1,41 @@
+# Builds, tests and runs the macOS player on a real Mac, then runs the checked-in download.
+name: macOS
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['MoonBucket/Assets/**', 'Tools/**', 'Tests/**', 'BuildMac.sh', 'MoonBucket-Mac.zip', '.github/workflows/mac.yml']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MOON_PAIR_SECONDS: 900
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Run the checked-in download
+        run: |
+          ditto -x -k MoonBucket-Mac.zip "$RUNNER_TEMP/download"
+          app="$RUNNER_TEMP/download/MoonBucket/MoonBucket.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          "$app/Contents/MacOS/MoonBucket" --smoke --audio
+          mkdir "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots"
+          "$app/Contents/MacOS/MoonBucket" --review
+      - name: Build and package
+        if: ${{ !cancelled() }}
+        run: ./BuildMac.sh
+      - name: Test suite
+        if: ${{ !cancelled() }}
+        run: ./BuildMac.sh check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MoonBucket-Mac
+          path: |
+            MoonBucket-Mac.zip
+            ${{ runner.temp }}/shots
+            ~/Library/Application Support/MoonBucket/crash.log

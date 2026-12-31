@@ -7,10 +7,10 @@ Everything the game does, in detail. For the short version, start with the [READ
 - **Menu** — Use the mouse, the arrow keys or W/S with **Enter**, or a gamepad's D-pad and **A**. **Esc** or **B** goes back.
 - **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
 - **Host** — Choose **Multiplayer**, then **Host a game**. The lobby shows the seed, the address to share and who is there. Press **Start the night** when your partner has joined, or start alone and let them join later. A notice appears whenever a partner joins or leaves.
-- **Join** — Choose **Multiplayer**, then **Join a game**, type the host's address and choose **Join**. Ctrl+V pastes. Add `:port` only if the host uses a port other than 27961.
-- **Two windows on one PC** — Leave the address empty. In co-op, each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host.
+- **Join** — Choose **Multiplayer**, then **Join a game**, type the host's address and choose **Join**. Ctrl+V pastes, or Cmd+V on a Mac. Add `:port` only if the host uses a port other than 27961.
+- **Two windows on one PC** — Leave the address empty. In co-op, each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host. On a Mac, open the second window with `open -n MoonBucket.app` in Terminal.
 
-Both players need the same version. Windows and Linux players can join each other. The host's PC may ask to allow the game through Windows Firewall the first time. Allow it, or nobody else can connect. Playing over the internet needs TCP port 27961 forwarded to the host's PC, or a shared VPN. The connection is not encrypted.
+Both players need the same version. Windows, Linux and Mac players can join each other. The host's PC may ask to allow the game through Windows Firewall the first time. macOS may ask to allow the local network, and its firewall may ask too. Allow it, or nobody else can connect. Playing over the internet needs TCP port 27961 forwarded to the host's PC, or a shared VPN. The connection is not encrypted.
 
 The host runs the night. The guest's own movement is predicted and everything else is smoothed, so walking and aiming stay steady on a slow line. The guest's shots, building and lift calls still take one round trip to show.
 
@@ -82,7 +82,7 @@ Leave a night whenever you like. **Continue**, the top row of the title menu, re
 
 The title also shows your best night alone and together. A win beats a loss, then bucket health and spirits banished decide. Between losses, the longest wins.
 
-Saves live in `%APPDATA%\MoonBucket`, or `~/.config/MoonBucket` on Linux: `profile.sav` holds pages and best nights, `night.sav` the night in progress. Each keeps its previous copy as `.bak`. A damaged file is renamed to `.bad` and the copy is used instead. Files from a newer version are left untouched. Set `MOON_SAVE_DIR` to use another folder.
+Saves live in `%APPDATA%\MoonBucket`, `~/.config/MoonBucket` on Linux or `~/Library/Application Support/MoonBucket` on a Mac: `profile.sav` holds pages and best nights, `night.sav` the night in progress. Each keeps its previous copy as `.bak`. A damaged file is renamed to `.bad` and the copy is used instead. Files from a newer version are left untouched. Set `MOON_SAVE_DIR` to use another folder.
 
 ## Guided night
 

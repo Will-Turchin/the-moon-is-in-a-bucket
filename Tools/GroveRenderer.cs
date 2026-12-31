@@ -93,7 +93,7 @@ partial class Desktop {
     int hearthLoc;
     bool shading;
     public Desktop(bool sound=false){
-        string data=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data");
+        string data=DataFolder;
         string FileAt(string n)=>Path.Combine(data,n);
         mat=LoadMaterialDefault();
         mat.shader=LoadShaderFromMemory(File.ReadAllText(FileAt("fernVS.txt")),File.ReadAllText(FileAt("fernFS.txt")));

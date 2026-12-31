@@ -58,5 +58,5 @@ credited here, with added synthesised layers.
 CC0 dedication
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Windows and Linux graphics and sound use raylib 5.5 by Ramon Santamaria.
+Windows, Linux and macOS graphics and sound use raylib 5.5 by Ramon Santamaria.
 See RAYLIB-LICENSE.txt.

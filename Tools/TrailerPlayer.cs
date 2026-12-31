@@ -41,7 +41,15 @@ partial class Desktop {
         if(Unseen || sheetOfCues==null)return;
         sheetOfCues.WriteLine(FormattableString.Invariant($"{printing} {id} {volume:0.###} {pitch:0.###} {pan:0.###}"));
     }
-    static string DataPath(string file)=>Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data",file);
+    static string DataFolder{get{
+        string beside=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data");
+#if MACOS
+        // An app bundle keeps its files apart from its programs, or it cannot be signed. The tests have no bundle.
+        if(!Directory.Exists(beside))return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"../Resources/Data"));
+#endif
+        return beside;
+    }}
+    static string DataPath(string file)=>Path.Combine(DataFolder,file);
     static Target Surface(int w,int h,int format=13,bool depth=false){
         // RGBA16F for light, RGBA32F for the sum, RGBA8 only for ink and delivery.
         var t=new Target{id=rlLoadFramebuffer(),texture=new Tex{w=w,h=h,fmt=format,mips=1,id=rlLoadTexture(IntPtr.Zero,w,h,format,1)}};
@@ -186,10 +194,16 @@ partial class Desktop {
     // Keep GPU readback a frame ahead of the pipe. Native writes avoid a 32 MiB managed copy at UHD.
     sealed class Pipe:IDisposable {
         [DllImport(GL)] static extern void glReadPixels(int x,int y,int w,int h,int fmt,int type,IntPtr data);
+#if LINUX || MACOS
 #if LINUX
+        const string C="libc.so.6";
         [DllImport(GL)] static extern IntPtr glXGetProcAddressARB(string name);
-        [DllImport("libc.so.6",SetLastError=true)] static extern IntPtr write(int file,IntPtr p,IntPtr n);
         static IntPtr Find(string name)=>glXGetProcAddressARB(name);
+#else
+        const string C="/usr/lib/libSystem.dylib";
+        static IntPtr Find(string name)=>NativeLibrary.GetExport(NativeLibrary.Load(GL),name);
+#endif
+        [DllImport(C,SetLastError=true)] static extern IntPtr write(int file,IntPtr p,IntPtr n);
         static int Put(IntPtr p,int n){
             while(true){
                 int sent=(int)write(1,p,(IntPtr)n);
@@ -282,9 +296,9 @@ partial class Desktop {
             }
             clock.Reset();if(!paused)clock.Start();
         }
-        Seek(start);
+        Seek(start);bool full=false;
         while(WindowShouldClose()==0){
-            if(Key('F'))ToggleBorderlessWindowed();
+            if(Key('F'))Fullscreen(full=!full);
             if(Key(32)){
                 paused=!paused;
                 if(paused){clock.Stop();if(sound)PauseMusicStream(music);}

@@ -88,7 +88,8 @@ namespace Pond
         // Wind and cave air count as effects, as they do for the music mute.
         public float Level(Track t)=>t==Track.GroveAir||t==Track.MineAir?Gain(effects):Gain(music);
 
-        // %APPDATA%, or ~/.config on Linux. Unverified, because a new Linux account has no such folder yet
+        public static string Paste=>System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX)?"Cmd+V":"Ctrl+V";
+        // %APPDATA%, ~/.config on Linux or ~/Library/Application Support on macOS. Unverified, because a new Linux account has no such folder yet
         // and .NET would answer with an empty path.
         public static string Home=>Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData,Environment.SpecialFolderOption.DoNotVerify);
         public static string DefaultPath=>Path.Combine(Home,"MoonBucket","settings.ini");

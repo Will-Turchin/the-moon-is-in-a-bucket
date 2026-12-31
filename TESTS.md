@@ -28,6 +28,12 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - The packed copy ran as a new user on a plain Ubuntu 22.04 container without .NET. The title, menu keys, opening film and trailer frame pipe worked. A missing asset and a missing display each left a crash log.
 - Not tested on Linux: a real graphics card, a Wayland desktop, a physical controller, sound by ear, and a live game between a Windows and a Linux computer.
 
+## macOS checks
+
+- The app was compiled, signed and packed from Windows. **It has not been run on a Mac yet.** [The macOS workflow](.github/workflows/mac.yml) will do that, and run the test suite, on its first pull request.
+- Every raylib function the player calls is present in the macOS library.
+- Not tested on a Mac: graphics, fullscreen, a physical controller, sound, the first-run warning, and a live game with another computer.
+
 ## Network checks
 
 - [Tests/LinkChecks.cs](Tests/LinkChecks.cs) runs with Checks.cs, or alone with `Play\Pair.exe link`. It covers a different version, a different build of the same version, nonsense and silent callers, a third witch, leaving, rejoining, a host that goes silent, and refused, unknown, malformed and unanswered addresses. No frame waits for the network.
