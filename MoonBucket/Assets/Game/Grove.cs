@@ -127,7 +127,8 @@ namespace Pond
             Pack(297,6,1.33f,1-last,1);
             knocks.Add(new Spawn{at=269+r.Next(6),lane=last,kind=2});
             knocks.Add(new Spawn{at=288+r.Next(5),lane=1-last,kind=2});
-            knocks.Sort((a,b)=>a.at.CompareTo(b.at));
+            // Sort settles ties differently on Windows and Linux, and both players must grow the same night.
+            knocks.Sort((a,b)=>a.at!=b.at?a.at.CompareTo(b.at):a.lane!=b.lane?a.lane-b.lane:a.kind-b.kind);
             for(int i=0;i<knocks.Count;i++)treks.Add(i);
             treks.Sort((a,b)=>Leaves(knocks[a])!=Leaves(knocks[b])?Leaves(knocks[a]).CompareTo(Leaves(knocks[b])):a.CompareTo(b));
             firstStump=knocks.Find(spawn=>spawn.kind==2).at;

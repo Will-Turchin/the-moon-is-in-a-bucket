@@ -1,6 +1,6 @@
 # THE MOON IS IN A BUCKET
 
-[Watch the 20-second in-engine reel](Art/Moonrise.mp4) | [Windows download](MoonBucket-Windows.zip) | [Blender library](Art/Underbough.blend)
+[Watch the 20-second in-engine reel](Art/Moonrise.mp4) | [Windows download](MoonBucket-Windows.zip) | [Linux download](MoonBucket-Linux.tar.gz) | [Blender library](Art/Underbough.blend)
 
 You stole the moon. The forest is coming to set it free. Keep the bucket intact for 5 minutes 20 seconds and banish the remaining forest spirits to bind the moon to your spell.
 
@@ -26,6 +26,7 @@ Spirits set out from hollows behind the ridge north of the clearing. Past the ar
 ## Start a game
 
 - **Windows x64** — Run [Play/MoonBucket.exe](Play/MoonBucket.exe) with [raylib.dll](Play/raylib.dll) and the complete [Data folder](Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Learn to play** for the guided night, **Single Player** to start, or **Settings** to change the controls and display. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
+- **Linux x64** — Extract [MoonBucket-Linux.tar.gz](MoonBucket-Linux.tar.gz) and run `MoonBucket/MoonBucket`. It needs OpenGL 3.3, glibc 2.29 or later and X11, or XWayland on a Wayland desktop. There is nothing else to install.
 - **Unity** — Open [MoonBucket](MoonBucket) in a licensed Unity 6000.7.0f1 Editor. Open [Clearing.unity](MoonBucket/Assets/Clearing.unity) and press Play. The scene starts empty and [MoonGame.cs](MoonBucket/Assets/MoonGame.cs) creates the game at runtime. Use **Moon → Build Windows** for the Unity player. Editor startup was blocked here by a missing license.
 - **Menu** — Use the mouse, the arrow keys or W/S with **Enter**, or a gamepad's D-pad and **A**. **Esc** or **B** goes back.
 - **Seed** — On the Single Player page or as host in the lobby, type digits to replace the seed, press **Backspace** to erase or **N** to roll one. Try **205** or **206**. Selecting the seed row lets the arrows or D-pad change one digit at a time.
@@ -33,7 +34,7 @@ Spirits set out from hollows behind the ridge north of the clearing. Past the ar
 - **Join** — Choose **Multiplayer**, then **Join a game**, type the host's address and choose **Join**. Ctrl+V pastes. Add `:port` only if the host uses a port other than 27961.
 - **Two windows on one PC** — Leave the address empty. In co-op, each window keeps its assigned controller in the background. For keyboard plus controller, host with the keyboard, join with the controller in the second window, then click back into the host.
 
-Both players need the same version. The host's PC may ask to allow the game through Windows Firewall the first time. Allow it, or nobody else can connect. Playing over the internet needs TCP port 27961 forwarded to the host's PC, or a shared VPN. The connection is not encrypted.
+Both players need the same version. Windows and Linux players can join each other. The host's PC may ask to allow the game through Windows Firewall the first time. Allow it, or nobody else can connect. Playing over the internet needs TCP port 27961 forwarded to the host's PC, or a shared VPN. The connection is not encrypted.
 
 The host runs the night. The guest's own movement is predicted and everything else is smoothed, so walking and aiming stay steady on a slow line. The guest's shots, building and lift calls still take one round trip to show. The network code sits behind two small interfaces in [Wire.cs](MoonBucket/Assets/Game/Wire.cs), so another transport can be added beside TCP.
 
@@ -45,6 +46,14 @@ Run `Package.cmd` from the repository root. It rebuilds the player, stops if a f
 - **Icon** - After changing [assets/icon.svg](assets/icon.svg), run `powershell -ExecutionPolicy Bypass -File Tools\MakeIcon.ps1`, then `Package.cmd`. It needs Microsoft Edge and writes the player icon and the Unity project icon.
 - **Crash log** - The player saves crashes to `%LOCALAPPDATA%\MoonBucket\crash.log` and shows the player where.
 - **Signing** - The executable is not signed, so Windows SmartScreen may warn people who download it.
+
+## Package the Linux download
+
+On Windows, start Docker Desktop and run `PackageLinux.cmd`. On Linux, run `./BuildLinux.sh` with the .NET 10 SDK installed, plus `xvfb` if there is no display. Either one builds the player, stops if an asset is missing, runs the packed copy, then replaces [MoonBucket-Linux.tar.gz](MoonBucket-Linux.tar.gz). Add `check` to run the test suite on Linux instead. In a container that takes several minutes, because everything is drawn without a graphics card.
+
+- **Code** - It is the same C#, compiled for .NET 10 by [Tools/Linux/MoonBucket.csproj](Tools/Linux/MoonBucket.csproj) with `LINUX` defined. .NET is packed inside the executable. `libraylib.so` is from the official raylib 5.5 release.
+- **Files** - Saves and settings live in `~/.config/MoonBucket`, the crash log in `~/.local/share/MoonBucket/crash.log`.
+- **Crash log** - A fault inside raylib or the graphics driver ends the game without a crash log on Linux. Errors in the game itself, missing files and a window that cannot open are logged.
 
 ## Controls
 
@@ -70,7 +79,7 @@ In the menu, the D-pad or left stick moves, **A** selects, **B** goes back, **Y*
 
 Press **D-pad down** during play for controls and options. **A** resumes, **B** returns to the title and **Y** starts a new seed for the host. After a win or loss, the host can also press **A** to replay the same seed. **B** closes the map or research board.
 
-**Settings** has fullscreen, master, music and effects volume, mouse sensitivity, invert Y and every keyboard and mouse binding in the table above. Work it with the mouse, the arrow keys and Enter, or a gamepad. Choose an action and press its new key. If another action had that key, the two swap. Gamepad buttons are fixed. Invert Y applies to the right stick too. Settings are kept in `%APPDATA%\MoonBucket\settings.ini` and shared by every window you open. Mutes last until you close the window.
+**Settings** has fullscreen, master, music and effects volume, mouse sensitivity, invert Y and every keyboard and mouse binding in the table above. Work it with the mouse, the arrow keys and Enter, or a gamepad. Choose an action and press its new key. If another action had that key, the two swap. Gamepad buttons are fixed. Invert Y applies to the right stick too. Settings are kept in `%APPDATA%\MoonBucket\settings.ini` (`~/.config/MoonBucket` on Linux) and shared by every window you open. Mutes last until you close the window.
 
 Press **P** to assign the first free controller or release the current one. After releasing with **P**, press it again to enable the controller. A click or WASD switches back to mouse and keyboard. If the controller disconnects, reconnect and press **A** to resume. Losing the controller pauses you like **Esc** does.
 
@@ -99,7 +108,7 @@ Leave a night whenever you like. **Continue**, the top row of the title menu, re
 
 The title also shows your best night alone and together. A win beats a loss, then bucket health and spirits banished decide. Between losses, the longest wins.
 
-Saves live in `%APPDATA%\MoonBucket`: `profile.sav` holds pages and best nights, `night.sav` the night in progress. Each keeps its previous copy as `.bak`. A damaged file is renamed to `.bad` and the copy is used instead. Files from a newer version are left untouched. Set `MOON_SAVE_DIR` to use another folder.
+Saves live in `%APPDATA%\MoonBucket`, or `~/.config/MoonBucket` on Linux: `profile.sav` holds pages and best nights, `night.sav` the night in progress. Each keeps its previous copy as `.bak`. A damaged file is renamed to `.bad` and the copy is used instead. Files from a newer version are left untouched. Set `MOON_SAVE_DIR` to use another folder.
 ## Guided night
 
 Choose **Learn to play** on the title menu. Eight steps cover moving, defending with the wand, aiming the sling, mining, banking, building, researching and one last mixed wave. The clock is stopped: spirits only come when a step calls them, and the next step waits until this one is done. The bucket cannot be lost.
