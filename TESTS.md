@@ -30,9 +30,11 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 ## macOS checks
 
-- The app was compiled, signed and packed from Windows. **It has not been run on a Mac yet.** [The macOS workflow](.github/workflows/mac.yml) will do that, and run the test suite, on its first pull request.
-- Every raylib function the player calls is present in the macOS library.
-- Not tested on a Mac: graphics, fullscreen, a physical controller, sound, the first-run warning, and a live game with another computer.
+- [The macOS workflow](.github/workflows/mac.yml) passed on one of GitHub's Apple silicon Macs. The signature is valid, the download built on Windows ran every review scene, and a fresh build passed its smoke run.
+- The whole suite passed there. All three paired traces above are identical on macOS, Linux and Windows. The pairs ran without drawing (`MOON_PAIR_BLIND`), because each frame takes over half a minute on that Mac.
+- The 17 review frames from the Mac were compared with the Windows player's, and differed only in animation timing.
+- That Mac has no graphics card. [SoftwareGL.m](Tools/Mac/SoftwareGL.m) lets Apple's software renderer stand in, for the workflow only.
+- Not tested on a Mac: a real graphics card and its frame rate, fullscreen, mouse and keyboard, a physical controller, sound by ear, the first-run warning, the crash message, and a live game with another computer.
 
 ## Network checks
 
