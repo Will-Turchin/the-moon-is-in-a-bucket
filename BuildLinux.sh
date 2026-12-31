@@ -22,9 +22,8 @@ game="$work/MoonBucket"
 mkdir -p "$work/src/MoonBucket/Assets" "$work/src/Tools" "$game/Data"
 cp -r "$root/MoonBucket/Assets/Game" "$work/src/MoonBucket/Assets/"
 cp -r "$root/Tests" "$work/src/"
-cp "$root"/Tools/*.cs "$work/src/Tools/"
-cp -r "$root/Tools/Linux" "$work/src/Tools/"
-publish(){ dotnet publish "$work/src/Tools/Linux/MoonBucket.csproj" -c Release --nologo -v quiet -o "$game" "$@" || fail 'The player did not build.'; }
+cp "$root"/Tools/*.cs "$root/Tools/MoonBucket.csproj" "$work/src/Tools/"
+publish(){ dotnet publish "$work/src/Tools/MoonBucket.csproj" -r linux-x64 -c Release --nologo -v quiet -o "$game" "$@" || fail 'The player did not build.'; }
 cp "$grove"/*.bytes "$grove"/*.txt "$grove"/*.ogg "$game/Data/"
 cp "$root/Tools/Linux/libraylib.so" "$game/"
 cp "$root/MoonBucket/Assets/Icon.png" "$game/icon.png"

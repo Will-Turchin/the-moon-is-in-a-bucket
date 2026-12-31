@@ -181,7 +181,7 @@ namespace Pond
             if(menu.page==TitleMenu.Page.Main||menu.page==TitleMenu.Page.Solo)Records(app);
             bool seeded=rows.Exists(r=>r.act==TitleMenu.Act.Seed);
             Caption(82,656,app.pad.missing?"No free controller. Press "+Bound(Act.Controller)+" to retry.":app.status!=""?app.status:app.Saved?.trouble??"",18,Pink);
-            Caption(82,683,menu.page==TitleMenu.Page.Join?(pad?"A   Select     B   Erase or back":"Enter   Join     Ctrl+V   Paste     Esc   Back"):
+            Caption(82,683,menu.page==TitleMenu.Page.Join?(pad?"A   Select     B   Erase or back":"Enter   Join     "+Settings.Paste+"   Paste     Esc   Back"):
                 menu.editing?(pad?"D-pad   Change digits     A   Done":"Arrows   Change digits     Enter   Done"):
                 pad?"D-pad   Choose     A   Select     B   Back"+(seeded?"     Y   Random":""):
                 "Arrows   Choose     Enter   Select     Esc   Back"+(seeded?"     0-9   Type seed     "+Bound(Act.Seed)+"   Random":""),16,Mint);

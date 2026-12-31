@@ -1,4 +1,4 @@
-// Windows and Linux player. LINUX is defined by Tools/Linux/MoonBucket.csproj.
+// Windows, Linux and macOS player. LINUX and MACOS are defined by Tools/MoonBucket.csproj.
 // Uses the Unity project's simulation, view, HUD and session code.
 using System;
 using System.Runtime.InteropServices;
@@ -6,9 +6,11 @@ using Pond;
 
 partial class Desktop : View
 {
-    const string Lib="raylib";               // raylib.dll or libraylib.so.
+    const string Lib="raylib";               // raylib.dll, libraylib.so or libraylib.dylib.
 #if LINUX
     const string GL="libGL.so.1";
+#elif MACOS
+    const string GL="/System/Library/Frameworks/OpenGL.framework/OpenGL";
 #else
     const string GL="opengl32.dll";
 #endif
@@ -45,6 +47,24 @@ partial class Desktop : View
     float scale=1,ox,oy;
     [DllImport(Lib,CallingConvention=CC)] static extern int GetKeyPressed();
     [DllImport(Lib,CallingConvention=CC)] static extern void ToggleBorderlessWindowed();
+#if MACOS
+    static bool PasteHeld=>Held(343)||Held(347);     // Command.
+    [DllImport(Lib,CallingConvention=CC)] static extern void ClearWindowState(uint flags);
+    [DllImport("/usr/lib/libobjc.dylib")] static extern IntPtr objc_getClass(string name);
+    [DllImport("/usr/lib/libobjc.dylib")] static extern IntPtr sel_registerName(string name);
+    [DllImport("/usr/lib/libobjc.dylib")] static extern IntPtr objc_msgSend(IntPtr self,IntPtr message);
+    [DllImport("/usr/lib/libobjc.dylib",EntryPoint="objc_msgSend")] static extern void objc_msgSendValue(IntPtr self,IntPtr message,UIntPtr value);
+    // The menu bar and Dock would cover the edges of a borderless window, so hide them while it is up.
+    static void Fullscreen(bool on){
+        IntPtr app=objc_msgSend(objc_getClass("NSApplication"),sel_registerName("sharedApplication"));
+        objc_msgSendValue(app,sel_registerName("setPresentationOptions:"),(UIntPtr)(on?2u|8u:0u));
+        ToggleBorderlessWindowed();
+        if(on)ClearWindowState(0x1000);              // Not above other apps after Command+Tab.
+    }
+#else
+    static bool PasteHeld=>Held(341)||Held(345);
+    static void Fullscreen(bool on)=>ToggleBorderlessWindowed();
+#endif
     // Settings gives mouse buttons the codes from 1.
     static bool Key(int code)=>code<8?IsMouseButtonPressed(code-1)!=0:IsKeyPressed(code)!=0;
     static bool Held(int code)=>code<8?IsMouseButtonDown(code-1)!=0:IsKeyDown(code)!=0;
@@ -52,7 +72,7 @@ partial class Desktop : View
         Mouse d=GetMouseDelta(),m=GetMousePosition();int ch=GetCharPressed(),any=GetKeyPressed();
         for(int i=5;i>0;i--)if(Key(i))any=i;
         var k=new Keys{close=WindowShouldClose()!=0,accept=Key(257)||Key(335),confirm=Key(257)||Key(335)||Key(32),menu=Key(256),mouseX=(m.x-ox)/scale,mouseY=(m.y-oy)/scale,
-            back=Key(259),typed=(char)ch,paste=(Held(341)||Held(345)) && Key('V')?Marshal.PtrToStringAnsi(GetClipboardText()):null,digit=ch>=48 && ch<=57?ch-47:0,
+            back=Key(259),typed=(char)ch,paste=PasteHeld && Key('V')?Marshal.PtrToStringAnsi(GetClipboardText()):null,digit=ch>=48 && ch<=57?ch-47:0,
             pressed=any,drag=Held(1),focus=IsWindowFocused()!=0,click=Key(1),dx=d.x*.15f,dy=-d.y*.15f};
         settings.Read(ref k,Key,Held);
         return k;
@@ -312,17 +332,21 @@ partial class Desktop : View
         System.IO.Directory.Delete(folder,true);
         view.Release();CloseWindow();
     }
-#if LINUX
-    [DllImport(Lib,CallingConvention=CC)] static extern Image LoadImage(string path);
-    [DllImport(Lib,CallingConvention=CC)] static extern void SetWindowIcon(Image image);
+#if LINUX || MACOS
     [DllImport(Lib,CallingConvention=CC)] static extern byte IsGamepadAvailable(int pad);
     [DllImport(Lib,CallingConvention=CC)] static extern byte IsGamepadButtonDown(int pad,int button);
     [DllImport(Lib,CallingConvention=CC)] static extern float GetGamepadAxisMovement(int pad,int axis);
+#if LINUX
+    [DllImport(Lib,CallingConvention=CC)] static extern Image LoadImage(string path);
+    [DllImport(Lib,CallingConvention=CC)] static extern void SetWindowIcon(Image image);
     static void WindowIcon(){
         var icon=LoadImage(DataPath("../icon.png"));
         if(icon.bytes==IntPtr.Zero)return;
         SetWindowIcon(icon);UnloadImage(icon);
     }
+#else
+    static void WindowIcon(){}                       // The Dock uses the icon in the app bundle.
+#endif
     // raylib button for each XInput bit from 1 up: D-pad, Start, Back, stick clicks, bumpers, two unused, A, B, X, Y.
     static readonly int[] buttons={1,3,4,2,15,13,16,17,9,11,0,0,7,6,8,5};
     // raylib reads controllers in the background too, as XInput does on Windows.
@@ -363,7 +387,7 @@ partial class Desktop : View
         SetConfigFlags(4u|0x40u|0x100u|(smoke?0x80u:0));
         InitWindow(1280,800,"The Moon Is In A Bucket");
         WindowIcon();
-#if LINUX
+#if LINUX || MACOS
         Pad.Native=ReadPad;
 #endif
         SetTargetFPS(60);SetExitKey(0);
@@ -374,7 +398,7 @@ partial class Desktop : View
             if(!smoke)game.Remember(new Saves());
             int n=0;
             while(!game.quit){
-                if(full!=game.settings.fullscreen){full=!full;ToggleBorderlessWindowed();}
+                if(full!=game.settings.fullscreen){full=!full;Fullscreen(full);}
                 // Exercise both audio backends' shared state changes without
                 // taking the host port from a running game.
                 if(!smoke)game.Frame(Read(game.settings,view.scale,view.ox,view.oy),GetFrameTime());

@@ -1,11 +1,18 @@
 THE MOON IS IN A BUCKET
 
 Extract the entire game folder. Open MoonBucket.exe,
-or MoonBucket on Linux, and choose
+or MoonBucket on Linux and Mac, and choose
 Single Player. The menu works with mouse, arrow keys and Enter, or gamepad.
 New here? Choose Learn to play for a guided night that waits for you.
 Backspace or D-pad right skips a step. Esc then N, or D-pad down then Y,
 skips to a real night.
+
+ON A MAC
+
+This needs Apple silicon (M1 or later) and macOS 14 or later. The game is
+not notarized by Apple, so the first time macOS will refuse to open it.
+Close that message, open System Settings, Privacy & Security, scroll down
+and choose Open Anyway. Command+V pastes and Command+Q quits.
 
 You stole the moon. Keep it from the forest for 5 minutes 20 seconds
 and banish the remaining spirits to finish your spell.
@@ -45,7 +52,8 @@ Space, E, click or Esc skips the opening and ending. Gamepad A also skips.
 
 Your night saves every ten seconds and when you leave. Pages and best
 nights are kept too. Saves are in %APPDATA%\MoonBucket,
-or ~/.config/MoonBucket on Linux.
+~/.config/MoonBucket on Linux,
+or ~/Library/Application Support/MoonBucket on a Mac.
 
 The clock keeps running on the map and in research. Guard one approach with the sling.
 Point it down a path and dismount to leave it firing automatically.
@@ -87,12 +95,15 @@ PLAYING TOGETHER
 The host chooses Multiplayer, then Host a game. The lobby shows the
 address to give your partner, who chooses Multiplayer, Join a game,
 types that address and chooses Join. The host presses Start the night.
-Both need the same version, on Windows or Linux. If Windows asks, allow the game through
-the firewall. Over the internet, forward TCP port 27961 to the host
-or share a VPN.
+Both need the same version, on Windows, Linux or Mac. If Windows or
+macOS asks, allow the game through the firewall and onto the local
+network. Over the internet, forward TCP port 27961 to the host or
+share a VPN.
 
 On one PC, open a second window and join with no address, using the
-keyboard or a second, unassigned pad.
+keyboard or a second, unassigned pad. A Mac only opens one window from
+Finder. For another, run this in Terminal from the game folder:
+open -n MoonBucket.app
 For keyboard plus pad, host with the keyboard, join with the pad in
 the second window and click back into the host. Assigned pads work in
 the background in co-op. P assigns the first
@@ -103,4 +114,5 @@ IF THE GAME CRASHES
 
 A message shows where the crash log was saved. Send that file with your
 report. It is normally %LOCALAPPDATA%\MoonBucket\crash.log
-or ~/.local/share/MoonBucket/crash.log on Linux.
+~/.local/share/MoonBucket/crash.log on Linux,
+or ~/Library/Application Support/MoonBucket/crash.log on a Mac.

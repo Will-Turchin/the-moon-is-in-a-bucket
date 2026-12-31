@@ -24,9 +24,14 @@ partial class Desktop
     {
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate void Trace(int level,IntPtr format,IntPtr args);
         [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern void SetTraceLogCallback(Trace trace);
+#if LINUX || MACOS
 #if LINUX
-        [DllImport("libc.so.6",EntryPoint="vsnprintf")] static extern int _vsnprintf(byte[] text,UIntPtr size,IntPtr format,IntPtr args);
-        [DllImport("libc.so.6")] static extern void _exit(int code);
+        const string C="libc.so.6";
+#else
+        const string C="/usr/lib/libSystem.dylib";
+#endif
+        [DllImport(C,EntryPoint="vsnprintf")] static extern int _vsnprintf(byte[] text,UIntPtr size,IntPtr format,IntPtr args);
+        [DllImport(C)] static extern void _exit(int code);
 #else
         [DllImport("msvcrt.dll",CallingConvention=CallingConvention.Cdecl)] static extern int _vsnprintf(byte[] text,UIntPtr size,IntPtr format,IntPtr args);
         [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int MessageBoxW(IntPtr owner,string text,string title,uint type);
@@ -56,12 +61,16 @@ partial class Desktop
             }
             // raylib leaves ending the process after a fatal message to the callback.
             if(level==6)Report(new Exception("raylib: "+line));
-#if LINUX
-            // Without a window raylib only warns, then faults where .NET on Linux cannot catch it. Stop here instead.
+#if LINUX || MACOS
+            // Without a window raylib only warns, then faults where .NET here cannot catch it. Stop here instead.
             if(line=="GLFW: Failed to initialize GLFW" || line=="GLFW: Failed to initialize Window")Report(new Exception("raylib: "+line));
 #endif
+#if MACOS
+            // On a Mac raylib asks a window it failed to open where it is, and aborts. This is the last message before that.
+            if(line.StartsWith("GLFW: Error") && line.Contains("NSGL: "))Report(new Exception("raylib: "+line));
+#endif
         }
-#if !LINUX
+#if !(LINUX || MACOS)
         // Without these attributes .NET skips the handler for access violations inside raylib.
         [HandleProcessCorruptedStateExceptions,SecurityCritical]
 #endif
@@ -78,12 +87,18 @@ partial class Desktop
                 (path==null?"\n\nThe crash log could not be saved.":"\n\nDetails were saved to:\n"+path),"The Moon Is In A Bucket");
             Quit();
         }
-#if LINUX
+#if LINUX || MACOS
         static void Quit()=>_exit(1);
-        // Whichever of these the desktop has. The report is already on the terminal.
+        // Whichever of these the system has. The report is already on the terminal.
         static void Show(string text,string title){
-            string[][] tools={new[]{"zenity","--error","--no-markup","--title",title,"--text",text},
+            string[][] tools={
+#if MACOS
+                new[]{"osascript","-e","on run argv","-e",
+                    "display dialog (item 1 of argv) with title (item 2 of argv) buttons {\"OK\"} default button 1 with icon stop","-e","end run",text,title}};
+#else
+                new[]{"zenity","--error","--no-markup","--title",title,"--text",text},
                 new[]{"kdialog","--title",title,"--error",text},new[]{"xmessage","-center",text}};
+#endif
             foreach(string[] tool in tools)try{
                 using(var box=System.Diagnostics.Process.Start(tool[0],tool[1..]))box.WaitForExit();
                 return;

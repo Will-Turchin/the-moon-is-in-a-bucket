@@ -51,7 +51,7 @@ public sealed class MoonGame : MonoBehaviour
         if(any==0&&Input.anyKeyDown)any=-1;    // A key Settings cannot name.
         var k=new Keys{close=closing,accept=Down(KeyCode.Return),confirm=Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)||Down(KeyCode.Space),menu=Down(KeyCode.Escape),
             back=Down(KeyCode.Backspace),digit=digit,typed=typed,pressed=any,drag=Input.GetMouseButton(0),
-            paste=(Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)) && Down(KeyCode.V)?GUIUtility.systemCopyBuffer:null,
+            paste=(Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)||Input.GetKey(KeyCode.LeftCommand)||Input.GetKey(KeyCode.RightCommand)) && Down(KeyCode.V)?GUIUtility.systemCopyBuffer:null,
             focus=Application.isFocused,click=Input.GetMouseButtonDown(0),mouseX=(mouse.x-uiX)/uiScale,mouseY=(Screen.height-mouse.y-uiY)/uiScale,
             dx=Input.GetAxisRaw("Mouse X")*1.65f,dy=Input.GetAxisRaw("Mouse Y")*1.65f};
         closing=false;

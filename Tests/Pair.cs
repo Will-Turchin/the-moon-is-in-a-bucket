@@ -8,6 +8,8 @@ using Pond;
 // Neither bot writes world state. Each side hashes its own view of every completed tick.
 class Pair
 {
+    // Set MOON_PAIR_BLIND where drawing is so slow that each side takes the other for gone. The traces still compare.
+    static readonly bool Blind=Environment.GetEnvironmentVariable("MOON_PAIR_BLIND")!=null;
     // Set MOON_TEST_PORT to run separate suites side by side.
     public static readonly int TestPort=int.Parse(Environment.GetEnvironmentVariable("MOON_TEST_PORT")??"27962");
     Play game=new Play();
@@ -172,7 +174,8 @@ class Pair
             if(f.kind==2)stump=true;
         }
         if(ticks%120==1 || S.cranking && ticks%30==0 || S.result!=0 && ticks%30==0){
-            display.Draw(game);frames++;
+            if(!Blind)display.Draw(game);
+            frames++;
         }
     }
     void WaitRemote(){
@@ -186,7 +189,7 @@ class Pair
     Keys Move(Orders c)=>new Keys{focus=true,controls=c,dx=c.yaw-game.yaw,dy=c.pitch-game.pitch};
     void Run(int seed,bool guest,bool help,bool lose){
         assist=help;
-        display=Desktop.TestWindow();
+        if(!Blind)display=Desktop.TestWindow();
         game.seed=seed;
         game.Start(guest,TestPort);
         // A cold GPU and the model library can take longer to initialize on the host.
@@ -220,8 +223,7 @@ class Pair
             if(S.result!=0 && (S.result<0 || S.rise>=1) && ++end>=2)break;
         }
         if(!guest)WaitRemote();
-        Desktop.EndTest();
-        Console.WriteLine("PASS rendered frames="+frames);
+        if(!Blind){Desktop.EndTest();Console.WriteLine("PASS rendered frames="+frames);}
         Console.WriteLine("seed={0} ticks={1} trace={2:X8} result={3} hp={4:F1} kills={5}+{13} burst sentryShots={6} lift={7:F2}s cut={8}->{9}m side={10} outer={11} root={12}",
             seed,ticks,trace,S.result,S.hp,S.kills,S.autoShots,land-launch,G.Before,G.After,G.side,Grove.Lane(G.first),Grove.Lane(G.root),S.spent);
         if(lose){Check(S.result==-1 && S.hp==0,"loss");return;}

@@ -2,3 +2,8 @@
 Tools/Linux/Dockerfile text eol=lf
 *.so binary
 *.gz binary
+Tools/Mac/Dockerfile text eol=lf
+Tools/Mac/Info.plist text eol=lf
+*.dylib binary
+*.icns binary
+Tools/Mac/SoftwareGL.m text eol=lf

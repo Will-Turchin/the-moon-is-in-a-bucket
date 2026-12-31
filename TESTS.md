@@ -28,6 +28,14 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 - The packed copy ran as a new user on a plain Ubuntu 22.04 container without .NET. The title, menu keys, opening film and trailer frame pipe worked. A missing asset and a missing display each left a crash log.
 - Not tested on Linux: a real graphics card, a Wayland desktop, a physical controller, sound by ear, and a live game between a Windows and a Linux computer.
 
+## macOS checks
+
+- [The macOS workflow](.github/workflows/mac.yml) passed on one of GitHub's Apple silicon Macs. The signature is valid, the download built on Windows ran every review scene, and a fresh build passed its smoke run.
+- The whole suite passed there. All three paired traces above are identical on macOS, Linux and Windows. The pairs ran without drawing (`MOON_PAIR_BLIND`), because each frame takes over half a minute on that Mac.
+- The 17 review frames from the Mac were compared with the Windows player's, and differed only in animation timing.
+- That Mac has no graphics card. [SoftwareGL.m](Tools/Mac/SoftwareGL.m) lets Apple's software renderer stand in, for the workflow only.
+- Not tested on a Mac: a real graphics card and its frame rate, fullscreen, mouse and keyboard, a physical controller, sound by ear, the first-run warning, the crash message, and a live game with another computer.
+
 ## Network checks
 
 - [Tests/LinkChecks.cs](Tests/LinkChecks.cs) runs with Checks.cs, or alone with `Play\Pair.exe link`. It covers a different version, a different build of the same version, nonsense and silent callers, a third witch, leaving, rejoining, a host that goes silent, and refused, unknown, malformed and unanswered addresses. No frame waits for the network.
