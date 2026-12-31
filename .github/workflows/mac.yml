@@ -1,4 +1,5 @@
-# Builds, tests and runs the macOS player on a real Mac, then runs the checked-in download.
+# Runs the checked-in Mac download on a real Mac, builds a fresh one there, and runs the test suite.
+# These Macs have no graphics card, so each frame takes over half a minute to draw.
 name: macOS
 on:
   workflow_dispatch:
@@ -6,41 +7,58 @@ on:
     paths: ['MoonBucket/Assets/**', 'Tools/**', 'Tests/**', 'BuildMac.sh', 'MoonBucket-Mac.zip', '.github/workflows/mac.yml']
 permissions:
   contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  mac:
+  download:
+    name: Run the checked-in download
     runs-on: macos-15
     timeout-minutes: 60
-    env:
-      MOON_PAIR_SECONDS: 900
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and check the signature
+        run: |
+          ditto -x -k MoonBucket-Mac.zip "$RUNNER_TEMP/download"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/download/MoonBucket/MoonBucket.app"
+      - name: Play every scene
+        run: |
+          clang -arch arm64 -dynamiclib -framework AppKit -Wno-deprecated-declarations Tools/Mac/SoftwareGL.m -o "$RUNNER_TEMP/software.dylib"
+          mkdir "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots"
+          DYLD_INSERT_LIBRARIES="$RUNNER_TEMP/software.dylib" "$RUNNER_TEMP/download/MoonBucket/MoonBucket.app/Contents/MacOS/MoonBucket" --review --audio
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-shots
+          path: |
+            ${{ runner.temp }}/shots
+            ~/Library/Application Support/MoonBucket/crash.log
+  package:
+    name: Build and package
+    runs-on: macos-15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Allow software drawing
-        run: |
+      - run: |
           clang -arch arm64 -dynamiclib -framework AppKit -Wno-deprecated-declarations Tools/Mac/SoftwareGL.m -o "$RUNNER_TEMP/software.dylib"
-          echo "MOON_PRELOAD=$RUNNER_TEMP/software.dylib" >> "$GITHUB_ENV"
-      - name: Run the checked-in download
-        run: |
-          export DYLD_INSERT_LIBRARIES="$MOON_PRELOAD"
-          ditto -x -k MoonBucket-Mac.zip "$RUNNER_TEMP/download"
-          app="$RUNNER_TEMP/download/MoonBucket/MoonBucket.app"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          "$app/Contents/MacOS/MoonBucket" --smoke --audio
-          mkdir "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots"
-          "$app/Contents/MacOS/MoonBucket" --review
-      - name: Build and package
-        if: ${{ !cancelled() }}
-        run: ./BuildMac.sh
-      - name: Test suite
-        if: ${{ !cancelled() }}
-        run: ./BuildMac.sh check
+          MOON_PRELOAD="$RUNNER_TEMP/software.dylib" ./BuildMac.sh
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: MoonBucket-Mac
-          path: |
-            MoonBucket-Mac.zip
-            ${{ runner.temp }}/shots
-            ~/Library/Application Support/MoonBucket/crash.log
+          path: MoonBucket-Mac.zip
+  suite:
+    name: Test suite
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MOON_PAIR_SECONDS: 900
+      MOON_PAIR_BLIND: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: ./BuildMac.sh check
