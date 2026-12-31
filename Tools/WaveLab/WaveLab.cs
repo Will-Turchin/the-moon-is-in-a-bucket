@@ -60,6 +60,7 @@ namespace WaveLab
         List<int> techs=Techs("none,full"),stones=new List<int>{0};
         double precision=2,low=5,high=25;float reference=.6f;
         int least=128,most=4000,studyRounds=64,seed=1,threads=Environment.ProcessorCount;
+        HashSet<string> parts=new HashSet<string>{"fights","refunds","mining"};
         string output="Tools/WaveLab/out";
         bool open,study;
 
@@ -174,6 +175,7 @@ How to run it
   --out       folder for report.html, results.csv, upgrades.csv (Tools/WaveLab/out)
   --open      open the report when finished
   --upgrades  measure what each upgrade is worth in fights and in the mine
+  --only      with --upgrades, just fights, refunds or mining    (all)
   --test      check the simulator against the real game rules
 ";
         static int Main(string[] args){
@@ -182,7 +184,7 @@ How to run it
                 if(args.Any(a=>a=="--help" || a=="-h" || a=="/?")){Console.Write(Help);return 0;}
                 if(args.Contains("--test")){Tests.Run(Techs("all"),Crews("all"));return 0;}
                 var lab=new Lab();lab.Read(args);
-                if(lab.study)Study.Run(lab.output,fight,lab.world,lab.threads,lab.studyRounds);else lab.Go();
+                if(lab.study)Study.Run(lab.output,fight,lab.world,lab.threads,lab.studyRounds,lab.parts);else lab.Go();
                 return 0;
             }catch(Exception e){
                 if(e is AggregateException many)e=many.Flatten().InnerExceptions[0];
@@ -199,6 +201,10 @@ How to run it
                 if(!key.StartsWith("--") || i+1>=args.Length)throw new Exception("unexpected '"+key+"'. Try --help");
                 string v=args[++i];
                 switch(key){
+                    case "--only":
+                        parts=new HashSet<string>(v.Split(','));
+                        if(!parts.IsSubsetOf(new[]{"fights","refunds","mining"}))throw new Exception("--only takes fights, refunds and mining");
+                        break;
                     case "--waves":waves=Waves(v);break;
                     case "--crew":crews=Crews(v);break;
                     case "--accuracy":accuracy=Numbers(v);break;

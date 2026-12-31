@@ -4,6 +4,39 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Pond;
 
+// Finds the way through the stone for scripted miners. They know where the gems are.
+static class Burrow
+{
+    static readonly int[] ways={1,0,-1,0,0,1,0,-1};
+    // Cell by cell to the goal, round any other gem, since a full bag cannot take one. Nobody can dig with the turnip.
+    public static List<V> Route(Night s,V from,int x,int z,bool dug=false){
+        int level=Grove.Level(from.y);var start=(x:Grove.X(from),z:Grove.Z(from));
+        var back=new Dictionary<(int x,int z),(int x,int z)>{{start,start}};var q=new Queue<(int x,int z)>();q.Enqueue(start);
+        while(q.Count>0 && !back.ContainsKey((x,z))){
+            var c=q.Dequeue();
+            for(int k=0;k<8;k+=2){
+                var n=(x:c.x+ways[k],z:c.z+ways[k+1]);int i=s.g.Tile(n.x,n.z,level);
+                if(i==-2 || back.ContainsKey(n) || c.z==0 && n.z==0 && c.x*n.x==0)continue;   // Not across the shaft.
+                if(i>=0 && s.rock[i]>0 && (dug || !s.g.rocks[i].Matrix && n!=(x,z)))continue;
+                back[n]=c;q.Enqueue(n);
+            }
+        }
+        if(!back.ContainsKey((x,z)))throw new Exception("no way to "+x+","+z);
+        var path=new List<V>();
+        for(var c=(x:x,z:z);c!=start;c=back[c])path.Add(Grove.Cell(c.x,c.z,level));
+        path.Reverse();return path;
+    }
+    public static Rock Nearest(Night s,V from){
+        int level=Grove.Level(from.y);Rock best=null;int near=0;
+        for(int i=0;i<s.rock.Length;i++){
+            Rock r=s.g.rocks[i];if(r.level!=level || r.Matrix || s.rock[i]<=0)continue;
+            int steps=Route(s,from,r.x,r.z).Count;
+            if(best==null || steps<near){best=r;near=steps;}
+        }
+        return best;
+    }
+}
+
 // Drives the normal session with synthetic controls, one acknowledged frame at a time.
 // Neither bot writes world state. Each side hashes its own view of every completed tick.
 class Pair
@@ -31,6 +64,15 @@ class Pair
             if(S.time-start>32)throw new Exception("stuck "+Me.pos.x+","+Me.pos.z+" -> "+target.x+","+target.z+" at "+S.time);
             V d=(target-Me.pos).Flat;
             yield return new Orders{yaw=d.Yaw,z=1,attack=dig};
+        }
+    }
+    IEnumerable<Orders> Tunnel(int x,int z){
+        foreach(V to in Burrow.Route(S,Me.pos,x,z,S.carrier==game.me))foreach(var a in Walk(to,true))yield return a;
+    }
+    IEnumerable<Orders> Fill(){
+        while(Me.bag<Night.Pack){
+            Rock r=Burrow.Nearest(S,Me.pos);
+            foreach(var a in Tunnel(r.x,r.z))yield return a;
         }
     }
     Orders Zap(){
@@ -79,45 +121,32 @@ class Pair
         foreach(var a in Walk(Grove.Dock))yield return a;
         yield return new Orders{use=true};
         while(Me.riding)yield return new Orders();
+        Check(!S.Clear(Grove.Cell(0,2)),"stone not solid at start");
+        foreach(var a in Walk(Grove.Cell(0,1)))yield return a;
+        for(int i=0;i<40;i++)yield return new Orders{z=1};
+        Check(Me.pos.z<Grove.Cell(0,2).z-1.9f,"walked through stone");
         // Send the first bag to fund the defender, then recall the empty lift.
-        for(int z=1;z<=3;z++){
-            foreach(var a in Walk(Grove.Cell(0,z)))yield return a;
-            foreach(var a in Walk(Grove.Cell(-2*sign,z),true))yield return a;
-            foreach(var a in Walk(Grove.Cell(0,z)))yield return a;
-        }
-        foreach(var a in Walk(Grove.Cell(0,0)))yield return a;
+        foreach(var a in Fill())yield return a;
+        foreach(var a in Tunnel(0,0))yield return a;
         yield return new Orders{drop=true};
         Check(!Me.riding && S.freight==12 && S.Moving,"send first bag");
         while(S.Moving)yield return default;
         Check(S.freight==0 && S.lift==0,"delivery");
         yield return new Orders{use=true};
-        foreach(var a in Walk(Grove.Cell(0,G.length)))yield return a;
-        foreach(var a in Walk(Grove.Cell(sign*G.width,G.length),true))yield return a;
-        foreach(var a in Walk(G.bulb))yield return a;
+        foreach(var a in Walk(Grove.Cell(0,1)))yield return a;
+        foreach(var a in Walk(Grove.Cell(0,2),true))yield return a;
+        int bx=Grove.X(G.bulb),bz=Grove.Z(G.bulb);
+        foreach(var a in Tunnel(bx,bz))yield return a;
         yield return new Orders{use=true};
         Check(S.carrier==1,"turnip pickup");
         yield return new Orders{drop=true};
         Check(S.carrier<0 && (S.turnip-Me.pos).Len<.2f,"drop");
-        V cut=Grove.Cell(sign*(G.width-1),0);
-        Check(!S.Clear(cut),"shortcut not solid at start");
-        for(int i=0;i<40;i++)yield return new Orders{x=-sign};
-        Check(Math.Abs(Me.pos.x-cut.x)>2,"walked through unmined rock");
-        foreach(var a in Walk(Grove.Cell(0,0),true))yield return a;
-        Check(S.Clear(cut) && S.Open,"shortcut collision not removed");
-        foreach(var a in Walk(G.bulb))yield return a;
         yield return new Orders{use=true};
-        foreach(var a in Walk(Grove.Cell(0,0)))yield return a;
-        foreach(var a in Walk(Grove.Cell(0,1)))yield return a;
+        foreach(var a in Tunnel(0,1))yield return a;
         yield return new Orders{drop=true};
-        // Deposit another load from the rich leg via the opened shortcut.
-        foreach(var a in Walk(Grove.Cell(0,0)))yield return a;
-        foreach(var a in Walk(G.bulb))yield return a;
-        foreach(var a in Walk(Grove.Cell(sign*G.width,2)))yield return a;
-        foreach(var a in Walk(Grove.Cell(sign*(G.width+1),2),true))yield return a;
-        foreach(var a in Walk(Grove.Cell(sign*(G.width+1),3),true))yield return a;
-        foreach(var a in Walk(Grove.Cell(sign*G.width,3)))yield return a;
-        foreach(var a in Walk(G.bulb))yield return a;
-        foreach(var a in Walk(Grove.Cell(0,0)))yield return a;
+        // Deposit another load dug from further in.
+        foreach(var a in Fill())yield return a;
+        foreach(var a in Tunnel(0,0))yield return a;
         yield return new Orders{use=true};
         while(Me.riding)yield return new Orders();
         // Build a fallback below the root, then go back for the second knock.
@@ -162,9 +191,7 @@ class Pair
             if(S.Seat(1)==null)hitWand=true;
             else if(S.mount==0 && S.slings[1].mount==1)dual=true;
         }
-        V cut=Grove.Cell(G.side,0);
-        if(!S.Clear(cut))blocked=true;
-        if(S.Open && S.Clear(cut))opened=true;
+        if(S.Clear(Grove.Cell(0,2)))opened=true;else blocked=true;
         if(S.goal==0 && S.Moving && S.carrier==1 && launch==0)launch=S.time-1f/60;
         if(S.goal==0 && !S.Moving && launch>0 && land==0)land=S.time;
         foreach(var f in S.foes){
@@ -222,8 +249,8 @@ class Pair
         if(!guest)WaitRemote();
         Desktop.EndTest();
         Console.WriteLine("PASS rendered frames="+frames);
-        Console.WriteLine("seed={0} ticks={1} trace={2:X8} result={3} hp={4:F1} kills={5}+{13} burst sentryShots={6} lift={7:F2}s cut={8}->{9}m side={10} outer={11} root={12}",
-            seed,ticks,trace,S.result,S.hp,S.kills,S.autoShots,land-launch,G.Before,G.After,G.side,Grove.Lane(G.first),Grove.Lane(G.root),S.spent);
+        Console.WriteLine("seed={0} ticks={1} trace={2:X8} result={3} hp={4:F1} kills={5}+{13} burst sentryShots={6} lift={7:F2}s turnip={8},{9} side={10} outer={11} root={12}",
+            seed,ticks,trace,S.result,S.hp,S.kills,S.autoShots,land-launch,Grove.X(G.bulb),Grove.Z(G.bulb),G.side,Grove.Lane(G.first),Grove.Lane(G.root),S.spent);
         if(lose){Check(S.result==-1 && S.hp==0,"loss");return;}
         Check(S.result==1 && S.rise>=1 && S.foes.Count==0 && S.kills+S.spent==G.knocks.Count+20+summons,"win");
         Check(built && widened && manual && sentry,"engineering "+built+" "+widened+" "+manual+" "+sentry);

@@ -29,12 +29,12 @@ namespace WaveLab
             return new Pairing{mean=m,margin=g.Length<2?0:1.96*Math.Sqrt(g.Sum(x=>(x-m)*(x-m))/(g.Length-1)/g.Length)};
         }
 
-        public static void Run(string output,int fighting,Options world,int threads,int rounds){
+        public static void Run(string output,int fighting,Options world,int threads,int rounds,HashSet<string> parts){
             Directory.CreateDirectory(output);
             var po=new ParallelOptions{MaxDegreeOfParallelism=threads};
-            Fights(output,fighting,world,po,rounds);
-            Refunds(output,fighting,world,po,rounds);
-            Mining(output,po,Math.Max(8,rounds/4));       // Income barely varies between seeds.
+            if(parts.Contains("fights"))Fights(output,fighting,world,po,rounds);
+            if(parts.Contains("refunds"))Refunds(output,fighting,world,po,rounds);
+            if(parts.Contains("mining"))Mining(output,po,Math.Max(8,rounds/4));       // Income barely varies between seeds.
         }
 
         static void Fights(string output,int fighting,Options world,ParallelOptions po,int rounds){
@@ -117,6 +117,11 @@ namespace WaveLab
             float[] spans={60,120,200,300};
             var modes=new[]{("solo",false,false),("pair",true,false),("pair + winch",true,true)};
             var techs=Enumerable.Range(0,Night.TechNames.Length).ToArray();
+            foreach(var (kit,tech) in new[]{("nothing",0),("Tempered Pick",Bit(8))}){
+                var fetch=new double[rounds];
+                Parallel.For(0,rounds,po,r=>fetch[r]=Miner.Fetch(Sim.Prepare(r+1),tech));
+                Console.WriteLine("Turnip with {0}: {1:0.0}s from the lift and back, {2:0.0} to {3:0.0}",kit,fetch.Average(),fetch.Min(),fetch.Max());
+            }
             using(var f=new StreamWriter(Path.Combine(output,"upgrade-mining.csv"))){
                 f.WriteLine("upgrade,cost,cost_with_needs,bought,mode,seconds,stone_without,stone_with,gained,margin95,gems_per_min,lift_moving_pct,mine_empty_at,ward_up_pct");
                 // Only these reach the mine. The rest are left out so the same digging is not repeated.

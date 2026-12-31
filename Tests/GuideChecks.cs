@@ -117,11 +117,13 @@ class GuideChecks
         Do(new Orders{use=true},false);Verify(Me.riding,"riding down");Wait(1);See();
         while(Me.riding)Do(default,false);
         Wait(20);
-        for(int z=1;z<=5 && Me.bag<Lesson.Haul;z++){
-            Walk(Grove.Cell(0,z));Face(Grove.Cell(-S.g.side,z).Up(1.5f));if(z==1)See();
-            Walk(Grove.Cell(-2*S.g.side,z),true,1.2f);if(z==2)See();
-            Walk(Grove.Cell(0,z));
+        Walk(Grove.Cell(0,1));
+        for(int gem=0;Me.bag<Lesson.Haul;gem++){
+            Verify(gem<8,"enough gems for a bag");
+            Rock r=Burrow.Nearest(S,Me.pos);Face(r.Pos.Up(1.5f));if(gem<2)See();
+            foreach(V to in Burrow.Route(S,Me.pos,r.x,r.z))Walk(to,true);
         }
+        foreach(V to in Burrow.Route(S,Me.pos,0,1))Walk(to,true);
         Verify(Me.bag==Lesson.Haul,"full bag "+Me.bag);
         Reach(Lesson.Step.Bank);See();
         Walk(Grove.Cell(0,1)+new V(0,0,-.9f));Walk(Grove.Dock,false,.4f);Verify(Me.bag==0 && S.freight==12,"loaded");Wait(.5f);See();

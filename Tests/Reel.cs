@@ -41,7 +41,7 @@ partial class Desktop {
                     s.time=t;
                 }
                 if(frame>=144 && frame<243){
-                    b.pos=Grove.Cell(0,2);
+                    b.pos=Grove.Cell(0,1);
                     float u=(frame-144)/99f;
                     game.eye=b.Eye;
                     var mine=new Orders{yaw=-90*Math.Min(1,.1f+1.29f*u),pitch=-4,attack=frame>=203&&frame<236};

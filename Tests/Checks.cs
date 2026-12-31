@@ -250,7 +250,7 @@ static class Checks
     static void Mining(){
         for(int seed=0;seed<100;seed++){
             var s=new Night(seed){stone=100,lift=Grove.Depth,goal=Grove.Depth};
-            for(int level=2;level<=Grove.Levels;level++){
+            for(int level=1;level<=Grove.Levels;level++){
                 var seen=new System.Collections.Generic.HashSet<(int x,int z)>();
                 void Explore(int x,int z){
                     if(s.g.Tile(x,z,level)==-2 || !seen.Add((x,z)))return;
@@ -259,6 +259,14 @@ static class Checks
                 Explore(0,0);
                 foreach(var r in s.g.rocks)if(r.level==level)
                     Verify(seen.Contains((r.x,r.z)),"unreachable deposit "+seed+" "+r.Name);
+                // Solid stone but for the landing and the turnip's chamber, with gems in the minority and most out of sight.
+                int blocks=0,gems=0,shown=0;
+                for(int i=0;i<s.rock.Length;i++)if(s.g.rocks[i].level==level){
+                    blocks++;if(s.g.rocks[i].Matrix)continue;
+                    gems++;if(s.Exposed(i))shown++;
+                }
+                Verify(blocks==(level==1?147:148) && gems>=9 && gems<=20 && shown>=1 && shown<=2,"floor "+level+" of seed "+seed+": "+gems+" gems, "+shown+" showing");
+                Verify(s.GemsLeft(level)==gems,"gem count");
             }
             var p=s.players[0];p.pos=Grove.Cell(0,0);
             void Down(){s.Tick(new Orders{build=true},default,1f/60);Step(s,185);}
@@ -267,6 +275,7 @@ static class Checks
             Verify(p.pos.y==2*Grove.Depth,"B2 arrival");
             Verify(s.Research(9)&&s.Research(10)&&s.Research(17),"deep bore dependencies");
             Down();Verify(s.lift==2*Grove.Depth,"B3 requires sample");
+            int Gem(int level)=>s.g.rocks[s.g.Tile(1,1,level)].Matrix?-1:1;
             int Dig(int level,int x,int z,float yaw){
                 p.pos=Grove.Cell(0,1,level);
                 int i=s.g.Tile(x,z,level);
@@ -279,11 +288,12 @@ static class Checks
                 Verify(p.bag==0,"bank underground");
                 return p.shot-before;
             }
-            int b2=Dig(2,-s.g.side,1,-90*s.g.side);
-            Verify(s.rock[s.g.Tile(-s.g.side,1)]==2,"independent floors");
+            int lit=Gem(2),above=s.g.Tile(lit,1);
+            int b2=Dig(2,lit,1,90*lit);
+            Verify(s.rock[above]==s.g.rocks[above].hits,"independent floors");
             Down();Verify(p.pos.y==3*Grove.Depth,"B3 arrival");
-            int b3=Dig(3,0,2,0);
-            Verify(b3>b2 && b2>2,"increasing mining time");
+            int b3=Dig(3,Gem(3),1,90*Gem(3));
+            Verify(b3>b2 && b2>1,"increasing mining time");
             s.Tick(new Orders{use=true},default,1f/60);Step(s,910);
             Verify(p.pos.y==0 && !s.Moving,"express return");
         }
@@ -610,13 +620,13 @@ static class Checks
             app.Frame(primary,dt);
             Verify(!hero.pick&&hero.shot==1,"surface primary casts");
             hero.cool=0;hero.pos=Grove.Cell(0,1);hero.bag=Night.Pack-1;
-            app.yaw=-90*app.s.g.side;
+            app.yaw=app.s.g.rocks[app.s.g.Tile(1,1)].Matrix?-90:90;
             int seam=app.s.Face(hero.Eye,V.Aim(app.yaw));
             app.s.rock[seam]=1;
             app.Frame(primary,dt);
             for(int t=0;t<30 && !hero.hit;t++)app.Frame(new Keys{focus=true},dt);
             Verify(hero.pick&&hero.hit&&hero.bag>=Night.Pack&&app.fullPulse>0,"mine primary fills satchel and animates");
-            hero.pos=Grove.Cell(0,2);hero.cool=0;app.fullPulse=0;
+            app.s.rock[seam]=1;hero.pos=Grove.Cell(0,1);hero.cool=0;app.fullPulse=0;
             app.Frame(primary,dt);
             int beforeMiss=hero.shot;
             for(int t=0;t<30 && hero.shot==beforeMiss;t++)app.Frame(new Keys{focus=true},dt);

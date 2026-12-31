@@ -106,8 +106,8 @@ namespace Pond
             "Stretches the turnip ward further still.",
             "Carry more Witchstone before returning to the lift.",
             "Bank, call and send from up to 10 m away. Stone waits on the floor if the lift is gone.",
-            "Hit ore twice as hard and ride the lift down to B2, Jade Galleries.",
-            "The mine map shows the color and value of every gem.",
+            "Hit gems and stone twice as hard and ride the lift down to B2, Jade Galleries.",
+            "The mine map shows every buried gem, with its color and value.",
             "The lift moves faster, up and down.",
             "Holding the surface winch raises the lift even faster.",
             "Shots you fire yourself from a sling hit harder.",
@@ -190,7 +190,7 @@ namespace Pond
         public float Pull=>1f/(1f+.5f*Math.Max(0,freight/(float)Pack-1.5f));
         public int PackSize=>HasTech(6)?18:Pack;
         public float Arc=>wide||HasTech(2)?57:19;
-        public int Power(Rock r)=>r.ore==0?1:1+(HasTech(8)?1:0)+
+        public int Power(Rock r)=>1+(HasTech(8)?1:0)+
             (r.level>1?(HasTech(16)?1:0)+(HasTech(17)?1:0):0);
         public string DescentLock(int level){
             if(level==1 && !HasTech(8))return TechNames[8];
@@ -202,11 +202,23 @@ namespace Pond
             }
             return null;
         }
-        public bool Open=>ShortcutOpen();
-        public bool Cuttable(Rock r,V p)=>r.ore>0 || (p.x-r.Pos.x)*g.side>0;
-        bool ShortcutOpen(){
-            for(int i=0;i<rock.Length;i++) if(g.rocks[i].ore==0 && rock[i]>0)return false;
-            return true;
+        // Whether any side of a block faces a dug cell. Until then nobody can tell what it holds.
+        public bool Exposed(int i){
+            Rock r=g.rocks[i];
+            bool Dug(int x,int z){int t=g.Tile(x,z,r.level);return t==-1 || t>=0 && rock[t]<=0;}
+            return Dug(r.x+1,r.z) || Dug(r.x-1,r.z) || Dug(r.x,r.z+1) || Dug(r.x,r.z-1);
+        }
+        // The gem that flecks this block of stone: one still standing right beside it. -1 for clean stone.
+        public int Fleck(int i){
+            Rock r=g.rocks[i];
+            if(!r.Matrix)return -1;
+            int Beside(int x,int z){int t=g.Tile(x,z,r.level);return t>=0 && rock[t]>0 && !g.rocks[t].Matrix?g.rocks[t].gem:-1;}
+            return Math.Max(Math.Max(Beside(r.x+1,r.z),Beside(r.x-1,r.z)),Math.Max(Beside(r.x,r.z+1),Beside(r.x,r.z-1)));
+        }
+        public int GemsLeft(int level){
+            int n=0;
+            for(int i=0;i<rock.Length;i++)if(rock[i]>0 && g.rocks[i].level==level && !g.rocks[i].Matrix)n++;
+            return n;
         }
         public Night(int seed,int round=1){
             g=new Grove(seed);this.round=round;
@@ -476,7 +488,7 @@ namespace Pond
                 int i=Face(p.Eye,c.Forward,out var point);
                 if(i<0)return;
                 Rock r=g.rocks[i];
-                if(!Cuttable(r,p.pos) || (r.ore>0 && p.bag>=PackSize))return;
+                if(r.ore>0 && p.bag>=PackSize)return;
                 p.hit=true;p.beam=point;
                 rock[i]=Math.Max(0,rock[i]-Power(r));
                 if(rock[i]==0){
@@ -550,6 +562,11 @@ namespace Pond
                 if(Grove.Leaves(g.knocks[i])>time)break;
                 if(g.knocks[i].at>time)Embark(i+1,g.knocks[i]);
             }
+        }
+        // The old tunnels are solid now. Bring anything left in them back to the landing or the chamber.
+        public void Resettle(){
+            foreach(var p in players)if(Grove.Level(p.pos.y)>0 && !p.riding && !Clear(p.pos))p.pos=Grove.Cell(0,1,Grove.Level(p.pos.y));
+            if(!used && carrier<0 && !cargo && turnip.y< -6 && Solid(turnip))turnip=OnDeck(turnip)?turnip:g.bulb;
         }
         void Spawn(int id,int lane,int kind,float z=Pest.Far,bool summoned=false){
             var f=new Pest{id=id,lane=lane,kind=kind,z=z,reinforced=count==2,summoned=summoned,cast=1.1f};

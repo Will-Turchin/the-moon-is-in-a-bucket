@@ -16,21 +16,25 @@ namespace Pond
             Grove g=s.g;
             Panel(374,142,404,430,Mint);
             int level=Grove.Level(p.pos.y);bool mine=level>0;
-            float k=mine?6.7f:5;
-            float ox=level==1?576-g.side*(g.width-1)*2*k:576,oy=mine?410:398;
+            float k=mine?6.2f:5;
+            float ox=576,oy=mine?394:398;
             Text(576,160,Grove.Floor[level],24,Cream,true);
             void Mark(V pos,int c,float r=3)=>Dot(ox+pos.x*k,oy-pos.z*k,c,r);
             if(mine){
-                for(int x=-7;x<=7;x++)
-                for(int z=0;z<=9;z++){
+                for(int x=-Grove.Span;x<=Grove.Span;x++)
+                for(int z=0;z<=Grove.Reach;z++){
                     int i=g.Tile(x,z,level);
                     if(i==-2)continue;
                     V cell=Grove.Cell(x,z,level);
                     bool solid=i>=0 && s.rock[i]>0;
-                    Mark(cell,!solid?0x665775:g.rocks[i].ore>0?(s.HasTech(9)?g.rocks[i].Color:Ore):Blue,12);
-                    if(solid&&s.HasTech(9)&&g.rocks[i].ore>0)
+                    // Buried gems look like any other stone until something digs up to them or Vein Sense finds them.
+                    bool gem=solid && !g.rocks[i].Matrix && (s.HasTech(9) || s.Exposed(i));
+                    Mark(cell,!solid?0x8a7899:gem?(s.HasTech(9)?g.rocks[i].Color:Ore):0x3a3046,solid?11.4f:12);
+                    if(gem&&s.HasTech(9))
                         Text(ox+cell.x*k,oy-cell.z*k-10,g.rocks[i].ore.ToString(),16,Ink,true);
                 }
+                int left=s.GemsLeft(level);
+                Text(576,476,left==0?"No gems left on this floor":left+(left==1?" gem":" gems")+" left in the stone",17,left==0?Pink:Ore,true);
             }else{
                 // The clearing's edge, its pond and its stones.
                 for(int i=0;i<150;i++){
@@ -66,7 +70,7 @@ namespace Pond
                 Mark(b.pos+V.Aim(b.yaw)*1.9f,b==p?Cream:0x68a6ff,2);
             }
             void Legend(float x,float y,int c,string name){Dot(x,y+10,c,5);Text(x+13,y,name,16,Cream);}
-            Legend(402,504,Blue,"Lift");Legend(478,504,mine?Ore:Mint,mine?"Ore":"Sling");
+            Legend(402,504,Blue,"Lift");Legend(478,504,mine?Ore:Mint,mine?"Gem":"Sling");
             if(level<=1)Legend(562,504,mine?0xff72bc:Pink,mine?"Turnip":"Forest");
             Legend(670,504,Cream,"You");
             Text(576,536,(pad?"Start":Bound(Act.Map))+"   Close     /     Seed "+g.seed,16,Gold,true);
@@ -221,13 +225,11 @@ namespace Pond
                 if(!nearLift && dock>=s.BankReach(p) && p.bag>0)Guide(lift,"Deposit",Blue,full);
                 int i=s.Face(p.Eye,app.dir);
                 if(i<0){
-                    if(app.missPulse>0)Caption(576,399,"Aim at a seam",18,Pink,true);
+                    if(app.missPulse>0)Caption(576,399,"Aim at the stone",18,Pink,true);
                     return;
                 }
                 Rock r=s.g.rocks[i];
-                bool sealedFace=!s.Cuttable(r,pos);
-                if(sealedFace || (full&&r.ore>0)){
-                    if(sealedFace)Caption(576,391,"Cut from far side",19,Pink,true);
+                if(full&&r.ore>0){
                     for(int j=-1;j<=1;j+=2)for(int a=-9;a<=9;a+=2)Dot(576+j*a,360+a,Pink,1.6f);
                     return;
                 }
@@ -236,7 +238,8 @@ namespace Pond
                 Rect(574-total*step*.5f,173,total*step+2,10,Ink);
                 for(int j=0;j<total;j++)Rect(576+(j-total*.5f)*step,175,step-2,6,j<hits?r.Color:Ink);
                 Rect(430,138,292,30,Ink);
-                Text(576,142,r.Name+(r.ore>0?"  +"+r.ore:""),18,r.Color,true);
+                int fleck=s.Fleck(i);
+                Text(576,142,r.Name+(r.ore>0?"  +"+r.ore:fleck>=0?", gem flecks":""),18,fleck>=0?Rock.Colors[fleck]:r.Color,true);
                 if(!app.mined && !(p.pick && p.cool>0))Primary(pad,"Hold to mine");
                 return;
             }

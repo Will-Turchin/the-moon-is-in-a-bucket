@@ -444,7 +444,7 @@ namespace Pond {
                 if(Path(x,z)){
                     for(int j=0;j<4;j++){
                         V d=V.Aim(90*j),q=p+d*4;int nx=Grove.X(q),nz=Grove.Z(q);
-                        if(Path(nx,nz)||g.Tile(x,z,level)>=0)continue;
+                        if(Path(nx,nz))continue;          // Only the outer walls. Stone draws itself in Cavern.
                         float pickOne=Rand(x*5+j,z*3+level,seed%97);
                         // Look out wherever the cavern opens; keep some stone for shelter.
                         bool wall=pickOne<(Path(nx+(int)Round(d.x),nz+(int)Round(d.z))?.30f:.12f);
@@ -452,18 +452,14 @@ namespace Pond {
                         Set(wall?"Bluff"+(pickOne<.12f?"0":"1")+kind:"Ledge"+kind,p+d*2.15f,180+90*j,1,5);
                         if(!wall && pickOne>.80f)Set("Cavecaps",p+d*1.72f+V.Aim(90*j+90)*R(-1.2f,1.2f),R(0,360),R(.6f,1));
                     }
-                    bool support=level==1?z%2==1&&(x==0||x==g.side*g.width):
-                        level==2?x==0&&(z==2||z==5||z==8):
-                        z==1&&Abs(x)==2 || z==9&&Abs(x)==2;
-                    if(support){
-                        bool turned=level==3;V cross=p+(turned?P(Path(x+1,z)?2:0,0,0):P(0,0,Path(x,z+1)?2:.83f)); // Between seams.
-                        float yaw=turned?90:0;
-                        Set("Pitprop"+kind,cross,yaw,1,5);
-                        below.Add(new Flame{p=Pose.At(cross,yaw).Point(-1,2.62f,0),reach=9,size=1.95f,tint=caveLight[level],hue=level==1?0:level==2?11:14});
+                    if(g.Tile(x,z,level)!=-1)continue;
+                    // The landing, and the chamber where the turnip lies.
+                    if(x!=0 || z>0){
+                        V cross=p+P(0,0,.83f);
+                        Set("Pitprop"+kind,cross,0,1,5);
+                        below.Add(new Flame{p=Pose.At(cross).Point(-1,2.62f,0),reach=9,size=1.95f,tint=caveLight[level],hue=level==1?0:level==2?11:14});
                     }
-                    bool rail=level<3?x==0&&z>0:z==1;
-                    if(rail && g.Tile(x,z,level)==-1)
-                        Set("Rail",p+(level<3?P(-1.08f,0,0):P(0,0,-1.08f)),level<3?0:90);
+                    if(x==0 && z>0)Set("Rail",p+P(-1.08f,0,0));
                     for(int i=0;i<3;i++)Set("Scree"+kind,p+P((i%2*2-1)*1.70f,0,R(-1.9f,1.9f)),R(0,360),R(.35f,.8f));
                     continue;
                 }
@@ -519,9 +515,9 @@ namespace Pond {
                 Set("Bluff"+i%2+kind,p.Up(floor-1.8f),dir.Yaw+180,R(1.25f,1.7f),7);
             }
             // The first cart of the day, heaped with whatever this floor gives up.
-            V tub=level<3?Grove.Cell(0,1,level)+P(-1.08f,.07f,-.7f):Grove.Cell(-1,1,level)+P(0,.07f,-1.08f);float turn=level<3?0:90;
-            Set("Tub",tub,turn);
-            var heap=Pose.At(tub,turn);
+            V tub=Grove.Cell(0,1,level)+P(-1.08f,.07f,-.7f);
+            Set("Tub",tub);
+            var heap=Pose.At(tub);
             for(int i=0;i<13;i++){
                 float a=i*2.4f,r=.13f*(float)Sqrt(i);
                 Set(CartGems[level==1?i%3==0?2:1:level==2?i%4==0?4:3:i%4==0?2:5],heap.Point(S(a)*r*.9f,.93f+.10f*(1-i/13f),C(a)*r*1.3f),i*50,R(.13f,.21f));
@@ -544,6 +540,8 @@ namespace Pond {
                 if(s.rock[i]==0)continue;
                 Rock r=s.g.rocks[i];V p=r.Pos;
                 if(!Visible(p,5)||(eye-p).Len>46||eye.y<p.y-1||eye.y>p.y+12)continue;
+                // Blocks buried on every side show only their tops, and only from up the shaft.
+                if(eye.y<p.y+3 && !s.Exposed(i))continue;
                 string kind=r.level==1?"":r.level.ToString();
                 Stamp("Crown"+kind,Pose.At(p,i*77));
                 for(int j=0;j<4;j++){
@@ -553,15 +551,23 @@ namespace Pond {
                     Pose a=Pose.At(p+d*1.88f,j*90);
                     Stamp("Face"+kind,a);
                     if(near==-2)continue;
+                    if(r.Matrix){
+                        // A few chips in the stone give away a gem right behind or beside it.
+                        int fleck=s.Fleck(i);
+                        for(int k=0;fleck>=0 && k<5;k++){
+                            var chip=a.Move(1.25f*S(k*2.3f+i),.65f+.55f*k,.16f).Roll(50*S(k*3.1f+i)).Scale(.17f+.05f*C(i+2*k));
+                            Stamp(Rock.Gems[fleck],chip);Halo(chip.Point(0,.3f,.4f),.22f,8+fleck);
+                        }
+                        continue;
+                    }
                     int clusters=(s.rock[i]*5+r.hits-1)/r.hits;
                     for(int k=0;k<clusters;k++){
                         var m=a.Move((k%2-.5f)*1.18f,.48f+.68f*k,.22f);
-                        float size=r.Matrix?.46f:.74f+.14f*C(i+3*k);
+                        float size=.74f+.14f*C(i+3*k);
                         m=m.Roll(32*S(k+i)).Scale(size);
-                        if(r.Matrix){m.x=m.x*1.6f;m.y=m.y*.54f;}
-                        else if(r.gem==4 || r.gem==6){m.y=m.y*1.28f;m.x=m.x*.83f;}
+                        if(r.gem==4 || r.gem==6){m.y=m.y*1.28f;m.x=m.x*.83f;}
                         Stamp(Rock.Gems[r.gem],m);
-                        Halo(m.Point(0,.31f,.43f),r.Matrix?.52f:.9f,8+r.gem);
+                        Halo(m.Point(0,.31f,.43f),.9f,8+r.gem);
                     }
                 }
             }
