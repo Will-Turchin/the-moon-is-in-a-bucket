@@ -93,6 +93,8 @@ namespace Pond
             V lair=s.g.Path(0,Pest.Far);Real(Pest.Far);Real(lair.x);Real(lair.z);
             foreach(int c in Night.TechCosts)Mix(c);
             foreach(int n in Night.TechNeeds)Mix(n);
+            Mix(2);                            // Raise when a rule changes that nothing above can show.
+            foreach(float at in Night.soloRaids)Real(at);
             Mix(House.Fixtures);Mix(Lore.Pages.Length);
             return mark=h==0?1:h;
         }}

@@ -190,6 +190,8 @@ namespace Pond
                 int tint=s.stone<Night.ArcCost?Pink:Ore;
                 Key(920,495,pad?"Y":Bound(Act.Widen),tint);Caption(920,520,"Widen  "+Night.ArcCost,17,tint,true);
             }
+            // Birds come from any side, so point the way.
+            if(pos.y>-1 && app.lesson==null)foreach(var f in s.foes)if(f.kind==Pest.Bird){Guide(f.Pos(s.g).Up(.9f),"Songbird",Blue,true);break;}
             if(s.Seat(id)!=null || AtHome(app,use))return;
             bool take=!s.used&&s.carrier<0&&!s.cargo&&(pos-s.turnip).Len<2.45f;
             bool nearLift=dock<3.65f;
@@ -310,7 +312,7 @@ namespace Pond
                 Caption(1064,56,(int)Ceiling(s.Health)+"%"+(s.ward>0?"   Ward  "+Ceiling(s.ward)+"s":""),17,s.ward>0?Mint:Cream,true);
                 if(!app.researchPage)Resources(app);
                 if(!app.help && (swell || witch || bird))
-                    Caption(576,104,(swell?"Toadstool swelling!   ":"")+(witch?"Acorn Witch   ":"")+(dive?"Songbird diving!":bird?"Songbird circling":""),17,dive||swell?Pink:Gold,true);
+                    Caption(576,104,(swell?"Toadstool swelling!   ":"")+(witch?"Acorn Witch   ":"")+(!bird?"":(dive?"Songbird diving!":"Songbird circling")+(s.Seat(app.me)!=null?"   Too quick for the sling, use your wand":"")),17,dive||swell?Pink:Gold,true);
                 if(s.Hushed)Caption(576,s.foes.Count>0?126:81,s.count==2?"The night waits while everyone is home":"The night waits while you are home",17,Mint,true);
                 int cross=p.spark>0 && p.hit?Gold:Cream;
                 if(!app.Rapt){Dot(576,360,Ink,3);Dot(576,360,cross,2);}

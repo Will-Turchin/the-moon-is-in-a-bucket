@@ -6,11 +6,11 @@
 
 | Seed | Turnip chamber | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
 | --- | --- | --- | --- | --- | --- |
-| 205 | East, 4 across and 9 in | East / west | 3.52 s with winch | Win, 110 kills, 100% health | 8064D7A4 |
-| 206 | West, 6 across and 7 in | West / east | 21.99 s without winch | Win, 112 kills, 100% health | 6C35C9D3 |
+| 205 | East, 4 across and 9 in | East / west | 3.52 s with winch | Win, 109 kills, 100% health | 04E65C8C |
+| 206 | West, 6 across and 7 in | West / east | 21.99 s without winch | Win, 109 kills, 100% health | 23EC95C9 |
 | 206 | Both idle | No gate / east | — | Loss at 89 s | 3111C8AA |
 
-Chambers are given in blocks from the lift. Lift times exclude walking. Both wins covered 19,505 ticks through the moon rise.
+Chambers are given in blocks from the lift. Lift times exclude walking. Both wins covered 19,505 ticks through the moon rise. The host climbs down to shoot each Songbird.
 
 - The guest tried to walk through stone, mined a bag of gems, banked it, dug to the turnip, dropped it and carried it back through the tunnel. A second dig supplied another bag and the guest built an inner barricade.
 - The host built the first gate, widened the arc, left the sling firing unattended during probes and resumed manual fire. For seed 205 the host walked to the winch during the second knock. For 206 the host stayed at the sling. On both seeds the guest used the ward and landed wand hits before mounting the second sling. Both slings were staffed during the final attack. Separate checks exercise the summoner, repeat dives, ward immunity, swapped sling ownership and co-op health scaling on join and disconnect.
@@ -54,6 +54,12 @@ Chambers are given in blocks from the lift. Lift times exclude walking. Both win
 - Checks.cs samples a whole summoning count: the acorn appears as she starts her strike, and she rears up again without a jump, and the pose holds while her acorns are at their limit.
 - Her idle, walk, summons, recoil, victory dance and trailer shots were viewed on seed 205 in the Windows player, and she was viewed standing in both lanes. She has not been run in a Unity Editor.
 - Shots now aim at the middle of her taller body. That changed the paired trace values above. Ticks, kills, health and lift times did not change.
+
+## Core loop prototype
+
+- Checks.cs covers aimed reloads with Quick Release and Winch Alarm, the Broad Arc fork, a bird dodging the sling, and the solo raids. A lone defender who never leaves the sling loses on seeds 205 and 206.
+- Simulated solo nights with a 0.35 s reaction time, 100 for each figure, at 70% and 90% aim: never leaving the sling won 0% and 0%, climbing down for birds without upgrades 4% and 61%, one trip after the first load 43% and 88%, three trips 50% and 83%. Before the change, on the older short lanes, never leaving the sling won 29.5% and 98.5% of 200.
+- These bots compare plans. No person has played the new balance.
 
 ## Lift checks
 
@@ -134,7 +140,7 @@ The mines were filled with stone and compared with the open tunnels they replace
 
 - Fights and Deep Store refunds are identical in every wave, crew and upgrade tested.
 - Income over 10 kits, three crews and four times averages 1.00 of the old value. Single cases range from 17% below to 35% above. Vein Sense used to be worth nothing in the mine. Bought early it now adds up to 28% at two minutes.
-- In a one-off check, a simulated miner spent income on three upgrade orders and each wave was fought with whatever had been bought by then. A mixed order gave the old damage to within about 3 points a wave. Buying defences first loses up to 13 points more in the last wave at 45% accuracy. Buying mining upgrades first loses up to 23 points less in one mid-night wave when playing alone.
+- In a one-off check after solo raids were added, a simulated miner spent income on three upgrade orders and each wave was fought with whatever had been bought by then. Of 336 combinations of order, crew, accuracy and wave, 334 cost the bucket within 3 points of the damage taken with the old mine. The two others are the last wave at 30% accuracy after buying defences first, 12 points worse alone and 19 worse in a pair.
 - Run the player with `--mine` to write shot500.png to shot526.png into its working directory. They cover all three floors untouched, partly dug and on the map. They were reviewed on seed 205 in the Windows player. No person has played the new mines yet.
 
 ## Reproduce

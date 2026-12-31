@@ -13,8 +13,8 @@ Acorns gnaw. Toadstools glow lime, hop, then swell and burst on your gates
 or the bucket. Shoot one in a crowd and it bursts on its friends instead.
 
 In co-op, take a sling each. Enemies are tougher. Stop the Acorn Witch
-before she summons a crowd. Shoot diving Songbirds manually with a wand
-or sling. Both players need the same game version.
+before she summons a crowd. Songbirds dodge slings. Climb down and shoot
+them with your wand. Alone, both visit one at a time. Both players need the same game version.
 
 WASD and mouse    Move and aim
 Space             Jump

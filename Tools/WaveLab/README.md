@@ -41,7 +41,7 @@ Every round calls `Night.Tick`, the game's own rules, at the game's 60 steps per
 ## What is assumed
 
 - Witches shoot whatever would reach the bucket soonest, and split targets when they can.
-- Witches stay at their posts. Only wand witches leave, to rebuild gates with `--stone`. They go only when nobody could reach the bucket until 6 seconds after they are back.
+- Witches stay at their posts. A turret witch climbs down to shoot Songbirds with a wand, taking half a second each way. In a pair, one witch does this for both. Only wand witches leave, to rebuild gates with `--stone`. They go only when nobody could reach the bucket until 6 seconds after they are back.
 - One automatic sling points at the wave's busier lane. Two take a lane each. Broad Arc points them up the middle.
 - A miner keeps the lift moving 45% of the time and breaks a gem every 8 seconds, close to what the simulated miner in `--upgrades` does. Change them with `--lift` and `--gem`.
 - Each wave starts with a full bucket and fresh gates. Use `--waves night` for the whole night in one go.
