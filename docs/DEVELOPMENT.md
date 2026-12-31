@@ -1,10 +1,11 @@
 # Development
 
-The game is one shared C# project with two front ends: Unity, and a standalone Windows player that runs the same game and view code through raylib.
+The game is one shared C# project with two front ends: Unity, and a standalone Windows and Linux player that runs the same game and view code through raylib.
 
 ## Run it
 
 - **Windows x64** — Run [Play/MoonBucket.exe](../Play/MoonBucket.exe) with [raylib.dll](../Play/raylib.dll) and the complete [Data folder](../Play/Data) beside it. You can also unzip the Windows download and launch the executable inside. Choose **Learn to play** for the guided night, **Single Player** to start, or **Settings** to change the controls and display. Press M to toggle sound for the current window. The standalone player runs the Unity project's shared C# game and view code through raylib.
+- **Linux x64** — Extract [MoonBucket-Linux.tar.gz](../MoonBucket-Linux.tar.gz) and run `MoonBucket/MoonBucket`. It needs OpenGL 3.3, glibc 2.29 or later and X11, or XWayland on a Wayland desktop. There is nothing else to install.
 - **Unity** — Open [MoonBucket](../MoonBucket) in a licensed Unity 6000.7.0f1 Editor. Open [Clearing.unity](../MoonBucket/Assets/Clearing.unity) and press Play. The scene starts empty and [MoonGame.cs](../MoonBucket/Assets/MoonGame.cs) creates the game at runtime. Use **Moon → Build Windows** for the Unity player. Editor startup was blocked here by a missing license.
 
 Run `BuildPlayer.cmd` from the repository root to rebuild the Windows player, and `Verify.cmd` to run the checks.
@@ -21,6 +22,14 @@ Run `Package.cmd` from the repository root. It rebuilds the player, stops if a f
 - **Icon** - After changing [assets/icon.svg](../assets/icon.svg), run `powershell -ExecutionPolicy Bypass -File Tools\MakeIcon.ps1`, then `Package.cmd`. It needs Microsoft Edge and writes the player icon and the Unity project icon.
 - **Crash log** - The player saves crashes to `%LOCALAPPDATA%\MoonBucket\crash.log` and shows the player where.
 - **Signing** - The executable is not signed, so Windows SmartScreen may warn people who download it.
+
+## Package the Linux download
+
+On Windows, start Docker Desktop and run `PackageLinux.cmd`. On Linux, run `./BuildLinux.sh` with the .NET 10 SDK installed, plus `xvfb` if there is no display. Either one builds the player, stops if an asset is missing, runs the packed copy, then replaces [MoonBucket-Linux.tar.gz](../MoonBucket-Linux.tar.gz). Add `check` to run the test suite on Linux instead. In a container that takes several minutes, because everything is drawn without a graphics card.
+
+- **Code** - It is the same C#, compiled for .NET 10 by [Tools/Linux/MoonBucket.csproj](../Tools/Linux/MoonBucket.csproj) with `LINUX` defined. .NET is packed inside the executable. `libraylib.so` is from the official raylib 5.5 release.
+- **Files** - Saves and settings live in `~/.config/MoonBucket`, the crash log in `~/.local/share/MoonBucket/crash.log`.
+- **Crash log** - A fault inside raylib or the graphics driver ends the game without a crash log on Linux. Errors in the game itself, missing files and a window that cannot open are logged.
 
 ## Measure a wave
 

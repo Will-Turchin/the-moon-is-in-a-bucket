@@ -261,7 +261,7 @@ class Pair
     }
     static Process Launch(string role,int seed,string mode){
         return Process.Start(new ProcessStartInfo{
-            FileName=typeof(Pair).Assembly.Location,
+            FileName=Process.GetCurrentProcess().MainModule.FileName,
             Arguments=role+" "+seed+" "+mode,
             UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true
         });
@@ -269,7 +269,9 @@ class Pair
     static string ReadTrace(Process process){
         var stdout=process.StandardOutput.ReadToEndAsync();
         var stderr=process.StandardError.ReadToEndAsync();
-        Check(process.WaitForExit(45000),"pair timeout");
+        // Software rendering, as in a container, needs far longer than a graphics card.
+        int limit=int.Parse(Environment.GetEnvironmentVariable("MOON_PAIR_SECONDS")??"45");
+        Check(process.WaitForExit(limit*1000),"pair timeout");
         string trace=null;
         foreach(string line in stdout.Result.Split('\n')){
             if(line.StartsWith("seed="))trace=line.Trim();

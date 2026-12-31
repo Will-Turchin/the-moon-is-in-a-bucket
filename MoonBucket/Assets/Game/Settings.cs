@@ -88,7 +88,10 @@ namespace Pond
         // Wind and cave air count as effects, as they do for the music mute.
         public float Level(Track t)=>t==Track.GroveAir||t==Track.MineAir?Gain(effects):Gain(music);
 
-        public static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"MoonBucket","settings.ini");
+        // %APPDATA%, or ~/.config on Linux. Unverified, because a new Linux account has no such folder yet
+        // and .NET would answer with an empty path.
+        public static string Home=>Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData,Environment.SpecialFolderOption.DoNotVerify);
+        public static string DefaultPath=>Path.Combine(Home,"MoonBucket","settings.ini");
         public static Settings Load(string path=null){
             var s=new Settings{path=path??DefaultPath};
             string[] lines;

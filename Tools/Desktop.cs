@@ -1,11 +1,17 @@
-// Windows test player. Uses the Unity project's simulation, view, HUD and session code.
+// Windows and Linux player. LINUX is defined by Tools/Linux/MoonBucket.csproj.
+// Uses the Unity project's simulation, view, HUD and session code.
 using System;
 using System.Runtime.InteropServices;
 using Pond;
 
 partial class Desktop : View
 {
-    const string Lib="raylib.dll";
+    const string Lib="raylib";               // raylib.dll or libraylib.so.
+#if LINUX
+    const string GL="libGL.so.1";
+#else
+    const string GL="opengl32.dll";
+#endif
     [StructLayout(LayoutKind.Sequential)]
     struct Camera { public V eye,target,up; public float fov; public int type; }
     [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern void InitWindow(int w,int h,string name);
@@ -339,6 +345,31 @@ partial class Desktop : View
         System.IO.Directory.Delete(folder,true);
         view.Release();CloseWindow();
     }
+#if LINUX
+    [DllImport(Lib,CallingConvention=CC)] static extern Image LoadImage(string path);
+    [DllImport(Lib,CallingConvention=CC)] static extern void SetWindowIcon(Image image);
+    [DllImport(Lib,CallingConvention=CC)] static extern byte IsGamepadAvailable(int pad);
+    [DllImport(Lib,CallingConvention=CC)] static extern byte IsGamepadButtonDown(int pad,int button);
+    [DllImport(Lib,CallingConvention=CC)] static extern float GetGamepadAxisMovement(int pad,int axis);
+    static void WindowIcon(){
+        var icon=LoadImage(DataPath("../icon.png"));
+        if(icon.bytes==IntPtr.Zero)return;
+        SetWindowIcon(icon);UnloadImage(icon);
+    }
+    // raylib button for each XInput bit from 1 up: D-pad, Start, Back, stick clicks, bumpers, two unused, A, B, X, Y.
+    static readonly int[] buttons={1,3,4,2,15,13,16,17,9,11,0,0,7,6,8,5};
+    // raylib reads controllers in the background too, as XInput does on Windows.
+    static uint ReadPad(uint index,out Pad.State state){
+        state=new Pad.State();int pad=(int)index;
+        if(IsGamepadAvailable(pad)==0)return 1167;
+        for(int i=0;i<16;i++)if(buttons[i]!=0 && IsGamepadButtonDown(pad,buttons[i])!=0)state.buttons|=(ushort)(1<<i);
+        short Stick(int axis,int sign)=>(short)(Math.Max(-1,Math.Min(1,GetGamepadAxisMovement(pad,axis)))*32767*sign);
+        byte Trigger(int axis)=>(byte)((Math.Max(-1,Math.Min(1,GetGamepadAxisMovement(pad,axis)))+1)*127.5f);
+        state.lx=Stick(0,1);state.ly=Stick(1,-1);state.rx=Stick(2,1);state.ry=Stick(3,-1);
+        state.leftTrigger=Trigger(4);state.rightTrigger=Trigger(5);
+        return 0;
+    }
+#else
     [DllImport(Lib,CallingConvention=CC)] static extern IntPtr GetWindowHandle();
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern IntPtr GetModuleHandleW(string name);
     [DllImport("user32.dll")] static extern IntPtr LoadImageW(IntPtr module,IntPtr name,uint type,int w,int h,uint flags);
@@ -350,6 +381,7 @@ partial class Desktop : View
             if(icon!=IntPtr.Zero)SendMessageW(GetWindowHandle(),0x80,(IntPtr)big,icon);
         }
     }
+#endif
     static void Main(string[] args){
         if(Array.IndexOf(args,"--saves")>=0){ReviewSaves();return;}
         if(Array.IndexOf(args,"--menu")>=0){ReviewMenu();return;}
@@ -363,7 +395,11 @@ partial class Desktop : View
         bool review=Array.IndexOf(args,"--review")>=0;
         bool smoke=review||Array.IndexOf(args,"--smoke")>=0;
         SetConfigFlags(4u|0x40u|0x100u|(smoke?0x80u:0));
-        InitWindow(1280,800,"The Moon Is In A Bucket");WindowIcon();
+        InitWindow(1280,800,"The Moon Is In A Bucket");
+        WindowIcon();
+#if LINUX
+        Pad.Native=ReadPad;
+#endif
         SetTargetFPS(60);SetExitKey(0);
         using(var game=new Play{settings=smoke?new Settings():Settings.Load()}){
             Desktop view=new Desktop(!smoke||Array.IndexOf(args,"--audio")>=0);bool locked=false,full=false;

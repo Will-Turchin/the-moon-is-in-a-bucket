@@ -1,9 +1,10 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace Pond
 {
-    // Windows XInput continues polling an assigned controller in the background.
+    // Buttons and axes use the XInput layout everywhere. Windows XInput continues polling an assigned controller in the background.
     public class Pad
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -17,10 +18,12 @@ namespace Pond
         [DllImport("xinput1_4.dll")]
         static extern uint XInputGetState(uint index,out State state);
         public delegate uint Reader(uint index,out State state);
+        // A player on a system without XInput puts its own reader here before the game starts.
+        public static Reader Native=XInputGetState;
         readonly Reader read;
         readonly string leaseName;
         readonly int[] retry=new int[4];
-        System.Threading.EventWaitHandle lease;
+        IDisposable lease;
         uint slot;
         ushort previous;
         int lastDirection;
@@ -28,7 +31,7 @@ namespace Pond
         public bool active=>lease!=null;
         public bool missing;
         public Pad(Reader reader=null){
-            read=reader??XInputGetState;
+            read=reader??Native;
             leaseName=reader==null?"Local\\MoonBucketPad":"Local\\MoonBucketTestPad"+System.Diagnostics.Process.GetCurrentProcess().Id+"-";
         }
         public void Release(){
@@ -36,10 +39,21 @@ namespace Pond
         }
         // A named handle reserves this slot across both local game processes.
         bool Claim(uint index){
+            if(Environment.OSVersion.Platform==PlatformID.Unix)return ClaimFile(index);
             var handle=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.ManualReset,
                 leaseName+index,out bool created);
             if(!created){handle.Dispose();return false;}
             lease=handle;slot=index;missing=reconnecting=false;return true;
+        }
+        // Only Windows has named events. Elsewhere a locked file does the job, and a crash frees it too.
+        bool ClaimFile(uint index){
+            string folder=Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR"),user="";
+            if(string.IsNullOrEmpty(folder)){folder=Path.GetTempPath();user=Environment.UserName+"-";}
+            try{
+                lease=new FileStream(Path.Combine(folder,user+leaseName.Substring(6)+index+".lock"),
+                    FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+            }catch(Exception e) when(e is IOException || e is UnauthorizedAccessException){return false;}
+            slot=index;missing=reconnecting=false;return true;
         }
         public bool Poll(ref Keys k,float dt){
             bool toggle=k.focus&&k.controller;

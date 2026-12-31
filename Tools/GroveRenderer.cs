@@ -235,7 +235,7 @@ partial class Desktop {
             i=-t.x.z,j=-t.y.z,k=t.z.z,l=-t.p.z,p=1};
         DrawMesh(meshes[id],shading?caster:active,m);
     }
-    [DllImport("opengl32.dll")] static extern void glClear(uint flags);
+    [DllImport(GL)] static extern void glClear(uint flags);
     protected override void Layer(int pass){
         active=pass==5?luna:mat;
         if(pass==1||pass==3){rlDisableDepthMask();rlDisableBackfaceCulling();}

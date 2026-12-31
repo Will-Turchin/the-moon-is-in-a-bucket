@@ -1,0 +1,33 @@
+<!-- The Linux player. Run BuildLinux.sh, or PackageLinux.cmd on Windows, rather than building this by hand.
+     -p:Checks=true builds the test program instead. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MoonBucket</AssemblyName>
+    <StartupObject>Desktop.Launcher</StartupObject>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <DebugType>none</DebugType>
+    <!-- Players then need no ICU library, and numbers print the same everywhere. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Checks)'=='true'">
+    <AssemblyName>Pair</AssemblyName>
+    <StartupObject>Pair</StartupObject>
+    <!-- The save checks fill every field by reflection. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../MoonBucket/Assets/Game/*.cs" />
+    <Compile Include="../Desktop.cs;../GroveRenderer.cs;../TrailerPlayer.cs" />
+    <Compile Include="../Launcher.cs" Condition="'$(Checks)'!='true'" />
+    <Compile Include="../../Tests/*.cs" Condition="'$(Checks)'=='true'" />
+  </ItemGroup>
+</Project>

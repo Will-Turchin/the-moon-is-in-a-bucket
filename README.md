@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Will-Turchin/the-moon-is-in-a-bucket/raw/master/MoonBucket-Windows.zip"><b>⬇ Download for Windows</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/Will-Turchin/the-moon-is-in-a-bucket/raw/master/MoonBucket-Linux.tar.gz"><b>⬇ Download for Linux</b></a>
   &nbsp;·&nbsp; <a href="#play-tonight">How to start</a>
   &nbsp;·&nbsp; <a href="Art/Soundtrack/Album/MoonBucket-Soundtrack.mp3">Soundtrack</a>
 </p>
@@ -99,11 +100,11 @@ Then look around. Twelve pages are tucked about the place, one of the bookshelve
 
 ## Play tonight
 
-1. **[Download the game](https://github.com/Will-Turchin/the-moon-is-in-a-bucket/raw/master/MoonBucket-Windows.zip)** and unzip the whole folder.
-2. Run **MoonBucket.exe**. There is nothing to install.
+1. Download the game for **[Windows](https://github.com/Will-Turchin/the-moon-is-in-a-bucket/raw/master/MoonBucket-Windows.zip)** or **[Linux](https://github.com/Will-Turchin/the-moon-is-in-a-bucket/raw/master/MoonBucket-Linux.tar.gz)** and extract the whole folder.
+2. Run **MoonBucket.exe**, or **MoonBucket** on Linux. There is nothing to install.
 3. Choose **Learn to play** for a gentle practice night, or **Single Player** to jump straight in.
 
-You need 64-bit Windows. Play with mouse and keyboard or an Xbox-style controller. Windows may warn you that the game is from an unknown publisher, because it isn't signed yet. If it does, choose **More info**, then **Run anyway**.
+You need 64-bit Windows, or 64-bit Linux with OpenGL 3.3, glibc 2.29 or later and X11 or XWayland. Play with mouse and keyboard or an Xbox-style controller. Windows may warn you that the game is from an unknown publisher, because it isn't signed yet. If it does, choose **More info**, then **Run anyway**.
 
 **Want to know more?** The [full guide](docs/MANUAL.md) covers controls, co-op setup and every trick the forest has. If you're here for the code, see the [development notes](docs/DEVELOPMENT.md). Music, sound and font credits are [here](Play/CREDITS.txt).
 
