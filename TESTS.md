@@ -4,20 +4,20 @@
 
 **Windows standalone** — The player passed a graphical smoke test. Separate host and guest processes ran scripted controls through the same C# game session, collision rules, networking and view code as Unity. The test advances one acknowledged 1/60-second tick at a time over real loopback TCP, faster than wall time. Each process renders sampled frames in a hidden raylib window. The test compares a rolling checksum of all serialized snapshots on each side.
 
-| Seed | Guest route | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
+| Seed | Turnip chamber | First outer gate / high root | Loaded ascent | Outcome | Matching trace |
 | --- | --- | --- | --- | --- | --- |
-| 205 | East, 88 m to 16 m | East / west | 3.52 s with winch | Win, 110 kills, 100% health | AE64C580 |
-| 206 | West, 80 m to 24 m | West / east | 21.99 s without winch | Win, 112 kills, 100% health | 3894DEE1 |
-| 206 | Both idle | No gate / east | — | Loss at 89 s | BA53D1C3 |
+| 205 | East, 4 across and 9 in | East / west | 3.52 s with winch | Win, 110 kills, 100% health | 8064D7A4 |
+| 206 | West, 6 across and 7 in | West / east | 21.99 s without winch | Win, 112 kills, 100% health | 6C35C9D3 |
+| 206 | Both idle | No gate / east | — | Loss at 89 s | 3111C8AA |
 
-Distances are grid centreline lengths before and after digging. Lift times exclude walking. Both wins covered 19,505 ticks through the moon rise.
+Chambers are given in blocks from the lift. Lift times exclude walking. Both wins covered 19,505 ticks through the moon rise.
 
-- The guest mined the strip, banked stone, took the long route, dropped the turnip, tried to walk through sealed rock, dug the shortcut and walked through. A second trip supplied rich ore and the guest built an inner barricade.
+- The guest tried to walk through stone, mined a bag of gems, banked it, dug to the turnip, dropped it and carried it back through the tunnel. A second dig supplied another bag and the guest built an inner barricade.
 - The host built the first gate, widened the arc, left the sling firing unattended during probes and resumed manual fire. For seed 205 the host walked to the winch during the second knock. For 206 the host stayed at the sling. On both seeds the guest used the ward and landed wand hits before mounting the second sling. Both slings were staffed during the final attack. Separate checks exercise the summoner, repeat dives, ward immunity, swapped sling ownership and co-op health scaling on join and disconnect.
 - A separate controlled defender with one gate and one aimed shot every 47 ticks kept 100% health through knock one and lost in knock two on both seeds. Focused tests passed for climber bypass, runner delay, stump breach, the inner fallback, ward expiry, arc coverage and preventing shots through the mine ceiling.
-- Seeds 0–9,999 passed mine reachability, shortcut savings and approach checks. Host-only loss, replay, late join, new seed propagation, paired restart, disconnect and synthetic gamepad input passed.
+- Seeds 0–9,999 passed mine layout and approach checks. Host-only loss, replay, late join, new seed propagation, paired restart, disconnect and synthetic gamepad input passed.
 
-- Across 100 seeds, the mining checks cover deep deposit reachability, research locks, floor-specific collision, pick speed, underground banking and the return to the surface. A separate session test replicates a partially mined B3 seam and Deep Bore to the guest. Tests use port 27962 to avoid taking the live game port.
+- Across 100 seeds, the mining checks cover blocks filling every floor, gem counts, how few gems show at the start, reachability, research locks, floor-specific collision, pick speed, underground banking and the return to the surface. A separate session test replicates a partially mined B3 seam and Deep Bore to the guest. Tests use port 27962 to avoid taking the live game port.
 
 **Still to playtest** — The bots follow scripts, use precise aim and spend some time waiting for the planned handoff. They establish that both strategies work. They cannot tell us whether people choose them naturally or spend about 80% of a run independently. Physical gamepad use, simultaneous human controls and real-time network feel remain untested.
 
@@ -120,6 +120,22 @@ Distances are grid centreline lengths before and after digging. Lift times exclu
 
 - [Tests/GuideChecks.cs](Tests/GuideChecks.cs) plays the whole guided night from the title through the normal input path, once with keyboard and mouse and once with a synthetic XInput pad. It idles on steps to confirm nothing attacks, ignores a wave for a minute without losing, leaves the sling facing the wrong way, replays, skips every step and skips the lesson. It is part of Verify.cmd.
 - `Pair.exe guide key` and `Pair.exe guide pad` run the same script with the Windows renderer and save a screenshot of each step. No physical controller was used.
+
+## Mine balance
+
+The mines were filled with stone and compared with the open tunnels they replaced, using WaveLab on the same seeds.
+
+| Measure | Open tunnels | Solid stone |
+| --- | --- | --- |
+| Gem value on B1 / B2 / B3 | 53 / 70 / 111 | 53 / 70 / 110 |
+| Solo stone after 60 / 120 / 300 s, no upgrades | 27 / 50 / 53 | 30 / 51 / 53 |
+| Solo stone after 60 / 120 / 300 s, all upgrades | 44 / 78 / 191 | 40 / 79 / 191 |
+| Turnip dug out and carried to the lift, no upgrades | 36 s | 33 s |
+
+- Fights and Deep Store refunds are identical in every wave, crew and upgrade tested.
+- Income over 10 kits, three crews and four times averages 1.00 of the old value. Single cases range from 17% below to 35% above. Vein Sense used to be worth nothing in the mine. Bought early it now adds up to 28% at two minutes.
+- In a one-off check, a simulated miner spent income on three upgrade orders and each wave was fought with whatever had been bought by then. A mixed order gave the old damage to within about 3 points a wave. Buying defences first loses up to 13 points more in the last wave at 45% accuracy. Buying mining upgrades first loses up to 23 points less in one mid-night wave when playing alone.
+- Run the player with `--mine` to write shot500.png to shot526.png into its working directory. They cover all three floors untouched, partly dug and on the map. They were reviewed on seed 205 in the Windows player. No person has played the new mines yet.
 
 ## Reproduce
 

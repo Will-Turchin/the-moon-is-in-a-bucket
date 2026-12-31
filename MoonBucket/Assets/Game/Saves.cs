@@ -34,7 +34,7 @@ namespace Pond
     // separate from Link.State, so the network format can change without breaking saves.
     public sealed class Saves
     {
-        public const int Version=2;            // Raise this when a payload changes, and keep reading the old ones.
+        public const int Version=3;            // Raise this when a payload changes, and keep reading the old ones.
         const uint Magic=0x4b42434d;           // "MCBK"
         const int Header=11,Limit=1<<20;
         const byte ProfileKind=1,RunKind=2;
@@ -254,9 +254,11 @@ namespace Pond
             for(int i=0;i<s.gates.Length;i++)s.gates[i]=Float(r,0,100);
             for(int i=0;i<s.pile.Length;i++)s.pile[i]=Int(r,0,int.MaxValue);
             Int(r,s.touch.Length,s.touch.Length);for(int i=0;i<s.touch.Length;i++)s.touch[i]=r.ReadByte();
+            // Mines saved before version 3 were open tunnels. Those nights go on with a fresh mine.
+            if(version<3)r.ReadBytes(Int(r,0,4096));
             // A clearing that no longer matches its seed cannot be continued.
-            Int(r,s.rock.Length,s.rock.Length);
-            for(int i=0;i<s.rock.Length;i++)if((s.rock[i]=r.ReadByte())>s.g.rocks[i].hits)throw new InvalidDataException();
+            else Int(r,s.rock.Length,s.rock.Length);
+            for(int i=0;version>=3 && i<s.rock.Length;i++)if((s.rock[i]=r.ReadByte())>s.g.rocks[i].hits)throw new InvalidDataException();
             Int(r,s.slings.Length,s.slings.Length);
             foreach(var a in s.slings){
                 a.pos=Get(r);a.beam=Get(r);a.mount=Int(r,-1,seats);a.shots=r.ReadInt32();a.heading=Float(r);a.cool=Float(r);a.bolt=Float(r);
@@ -270,6 +272,7 @@ namespace Pond
             for(int n=Int(r,0,4096);n>0;n--)s.foes.Add(new Pest{id=r.ReadInt32(),lane=Int(r,0,1),kind=Int(r,0,Pest.Bird),
                 z=Float(r),hp=Float(r),flash=Float(r),age=Float(r),cast=Float(r),fuse=Float(r),reinforced=r.ReadBoolean(),summoned=r.ReadBoolean()});
             if(version<2)s.Rejoin();
+            if(version<3)s.Resettle();
             return run;
         }
     }

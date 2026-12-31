@@ -7,6 +7,7 @@ WaveLab.cmd --open                                             every shipped wav
 WaveLab.cmd --waves Tools/WaveLab/Waves/template.wave --open   your own wave
 WaveLab.cmd --waves 7 --crew tw --tech all --accuracy 60       what each upgrade is worth
 WaveLab.cmd --upgrades                                         every upgrade, in fights and in the mine
+WaveLab.cmd --upgrades --only mining                           income alone, in under a minute
 WaveLab.cmd --help                                             everything else
 WaveLab.cmd --test                                             check it against the real game
 ```
@@ -35,7 +36,7 @@ Every round calls `Night.Tick`, the game's own rules, at the game's 60 steps per
 
 - **upgrade-fights.csv** has damage saved in every wave and crew, with outer gates, 8 spare stone and a turnip used at the first damage. `applies` is no when the crew cannot use the upgrade.
 - **upgrade-refunds.csv** has the stone Deep Store returns over whole nights, for crews with a wand, at three accuracies and four gate and stone presets. `least_returned_then` is the worst return among nights where 5 or more gates broke.
-- **upgrade-mining.csv** has stone banked after 60, 120, 200 and 300 seconds by a simulated miner who walks, digs, banks and sends the lift through the real controls. The miner takes the best paying seam for the time it costs and works the floors in the best order for the kit. With Quick Bank the miner deposits, calls and sends from as far off as the rules allow. They also use the best of three habits: wait for the lift, call it and go back to digging, or do that and break off to send it once it has loaded.
+- **upgrade-mining.csv** has stone banked after 60, 120, 200 and 300 seconds by a simulated miner who walks, digs, banks and sends the lift through the real controls. The miner cannot see buried gems without Vein Sense. They judge from uncovered gems, flecked stone and how many gems are left, dig wherever pays best for the time it costs, and works the floors in the best order for the kit. With Quick Bank the miner deposits, calls and sends from as far off as the rules allow. They also use the best of three habits: wait for the lift, call it and go back to digging, or do that and break off to send it once it has loaded. It also prints how long the turnip takes to dig out and carry back.
 
 ## What is assumed
 

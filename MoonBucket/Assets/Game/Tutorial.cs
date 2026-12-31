@@ -126,7 +126,7 @@ namespace Pond
                         "Aim down the "+Side(s)+" path and hold "+fire+" to fire until it is clear.";
                 case Step.Mine:
                     if(!below)return "Gates and upgrades cost Witchstone. Take the lift behind the bucket: press "+use+" to ride, or to call it.";
-                    return "Face a purple seam and hold "+fire+" to break it. Fill your bag with "+Haul+" Witchstone.";
+                    return "Gems lie buried in the stone. Hold "+fire+" to dig toward the marker, and break gems until your bag holds "+Haul+".";
                 case Step.Bank:
                     if(!below)return s.Moving?"The lift is on its way up with your Witchstone.":"Your Witchstone is still below. Go to the lift and press "+use+" to bring it up.";
                     if(s.Moving)return "The lift is moving. Your Witchstone is banked when it reaches the clearing.";
@@ -147,13 +147,13 @@ namespace Pond
             void Lift(string name,out V to,out string text){to=Grove.Dock.Up(level*Grove.Depth+1.35f);text=name;}
             if(at==Step.Mine && level==1){
                 if(p.bag>=s.PackSize)return false;
-                float best=4;bool found=false;
+                float best=0;bool found=false;
                 for(int i=0;i<s.rock.Length;i++){
                     var r=s.g.rocks[i];
-                    if(r.level!=1 || s.rock[i]<=0 || r.x!=-s.g.side)continue;
+                    if(r.level!=1 || s.rock[i]<=0 || r.Matrix)continue;
                     float d=(r.Pos-p.pos).Flat.Len;
                     if(d<3.2f)return false;
-                    if(!found || d<best){found=true;best=d;target=r.Pos.Up(1.6f);label="Seam";}
+                    if(!found || d<best){found=true;best=d;target=r.Pos.Up(1.6f);label="Gem";}
                 }
                 return found;
             }

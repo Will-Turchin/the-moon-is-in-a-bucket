@@ -19,6 +19,8 @@ namespace Pond {
             }
             protected void SetNight(int count=2){
                 s=new Night(205){count=count};
+                // The film's mine has a gallery already dug through it, for the camera and the light.
+                for(int i=0;i<s.rock.Length;i++)if(Abs(s.g.rocks[i].x)<=1 && s.g.rocks[i].Matrix)s.rock[i]=0;
                 foreach(var seat in s.slings)seat.cool=20;
                 Cast=true;
             }

@@ -30,9 +30,9 @@ namespace Pond
         public int x,z,ore,hits,level,gem;
         public static readonly string[] Gems={"Azurite","Amethyst","Citrine","Jade","Aquamarine","Ruby","Sunstone","Serpentinite","Basalt"};
         public static readonly int[] Colors={0x75cfff,0xdc91ff,0xffc34d,0x55f592,0x49eaff,0xff4768,0xff8936,0x9cc9b7,0xbb9aa8};
-        public bool Matrix=>ore==1;
-        public string Name=>Matrix?Grove.Stone[level]+" cut":Gems[gem]+" / "+Grove.Stone[level];
-        public int Color=>Colors[gem];
+        public bool Matrix=>ore==0;                   // Plain stone.
+        public string Name=>Matrix?Grove.Stone[level]:Gems[gem]+" / "+Grove.Stone[level];
+        public int Color=>Matrix?0xb9a9b4:Colors[gem];
         public V Pos=>Grove.Cell(x,z,level);
     }
 
@@ -54,7 +54,7 @@ namespace Pond
         public static int X(V p)=>(int)Math.Floor(p.x/4+.5);
         public static int Z(V p)=>(int)Math.Floor((p.z+10)/4+.5);
         static int Key(int x,int z,int level=1)=>10000*level+100*z+x;
-        public readonly int seed, side, length, width, root, first, last, bend;
+        public readonly int seed, side, root, first, last, bend;
         public readonly V sling, bulb;
         public readonly V[] pads=new V[4];
         // In order of arrival at the edge of the clearing. Each spirit sets out from its lair
@@ -67,45 +67,21 @@ namespace Pond
         public readonly float firstStump;
         public readonly List<Rock> rocks=new List<Rock>();
         readonly Dictionary<int,int> mine=new Dictionary<int,int>();
-        public int Before,After;
         Wilds land;
         public Wilds Land=>land??(land=new Wilds(this));
         public int Tile(int x,int z,int level=1)=>mine.TryGetValue(Key(x,z,level),out int i)?i:-2;
         void Open(int x,int z,int level=1)=>mine[Key(x,z,level)]=-1;
-        void Seam(int x,int z,int ore,int hits,int level=1,int gem=-1){
-            mine.Add(Key(x,z,level),rocks.Count);
-            rocks.Add(new Rock{x=x,z=z,ore=ore,hits=hits,level=level,gem=gem>=0?gem:ore==0?0:ore==2?1:2});
-        }
         public static string Lane(int n)=>n==0?"WEST":"EAST";
         public Grove(int seed)
         {
             this.seed=seed;
             var r=new Random(seed);
-            side=r.Next(2)*2-1; length=r.Next(6,10); width=r.Next(4,7);
+            side=r.Next(2)*2-1;int length=r.Next(6,10),width=r.Next(4,7);
             root=r.Next(2); first=r.Next(2); last=r.Next(2);
             bend=r.Next(2,5);
             sling=new V(r.Next(2)*3-1.5f,0,2.6f);
-            // Return leg faces the lift across a seam of brittle blue mudstone.
-            for(int z=0;z<=length;z++){
-                Open(0,z);
-                Open(side*width,z);
-                if(z>=1 && z<=5) {
-                    Seam(-side,z,2,2);
-                    Seam(-side*2,z,2,3);
-                }
-                if(z>=2 && z<length) Seam(side*(width+1),z,z<=3?5:2,z<=3?4:5);
-            }
-            for(int i=1;i<width;i++){
-                Seam(side*i,0,0,4);
-                if(i==1 || i==width-1) Seam(side*i,length,4,3);
-                else Open(side*i,length);
-            }
-            // An optional rich spur branches off the main strip.
-            int fork=length-4;
-            Seam(side,fork,3,2); Seam(2*side,fork,5,3);
-            Open(side*(width+1),0); Open(side*(width+1),1);
-            bulb=Cell(side*width,0);
-            DeepMine(new Random(seed^0x42a9));
+            bulb=Cell(side*width,length);
+            Quarry(side*width,length);
             Blaze();
             for(int l=0;l<2;l++){
                 pads[l]=Path(l,15);
@@ -134,47 +110,58 @@ namespace Pond
             Validate();
         }
 
+        // The mine. Every floor is solid stone from wall to wall apart from a landing beside the lift
+        // and, on B1, the chamber that holds the turnip. Gems lie in short veins inside it.
+        public const int Span=7,Reach=9;       // Cells run from -Span to Span and from 0 to Reach.
+        // Swings with the first pick to clear one plain block on each floor.
+        static readonly int[] Toughness={0,1,2,4};
+        struct Lode { public int gem,ore,hits;public int[] veins; }      // Each vein is a run of that many blocks.
+        // Fewer, richer gems than blocks of stone. Floor totals and digging times are set together so that
+        // a miner earns what the waves expect. Check any change with WaveLab.cmd --upgrades --only mining.
+        static readonly Lode[][] lodes={null,
+            new[]{new Lode{gem=1,ore=4,hits=1,veins=new[]{3,3,1}},new Lode{gem=2,ore=5,hits=2,veins=new[]{2,2,1}}},
+            new[]{new Lode{gem=3,ore=4,hits=7,veins=new[]{3,2,2}},new Lode{gem=4,ore=7,hits=11,veins=new[]{2,2,2}}},
+            new[]{new Lode{gem=5,ore=5,hits=18,veins=new[]{3,3,3,2,2}},new Lode{gem=6,ore=9,hits=30,veins=new[]{2,2,1}}}};
         // A separate random stream keeps wave timing independent of geology.
-        void DeepMine(Random rng){
-            Open(0,0,2);Open(0,0,3);
-            int arm=rng.Next(3,6);
-            for(int z=1;z<=8;z++){
-                Open(0,z,2);
-                if(z%3==1){
-                    // Offset branches with a rare pocket behind a cheaper seam.
-                    for(int sign=-1;sign<=1;sign+=2){
-                        int span=sign==side?arm:6-arm+2;
-                        for(int i=1;i<=span;i++){
-                            int x=i*sign;
-                            if(i==span)Seam(x,z,5,14,2,4);
-                            else if(i==1 || i==span-1)Seam(x,z,3,9+rng.Next(3),2,3);
-                            else Open(x,z,2);
-                        }
+        void Quarry(int bx,int bz){
+            var rng=new Random(seed^0x42a9);
+            for(int level=1;level<=Levels;level++){
+                Open(0,0,level);Open(0,1,level);
+                if(level==1)Open(bx,bz);
+                var gems=new Dictionary<int,Lode>();
+                bool Free(int x,int z)=>x>=-Span && x<=Span && z>=0 && z<=Reach && Tile(x,z,level)==-2 && !gems.ContainsKey(Key(x,z)) &&
+                    !(x==0 && z==2) && Math.Abs(x)+z>1 &&                                    // Leave the way ahead and the shaft plain.
+                    (level>1 || Math.Abs(x-bx)+Math.Abs(z-bz)>1);                            // Nothing shows in the unopened chamber.
+                var heads=new List<(int x,int z)>();
+                void Vein(Lode lode,int size,int x,int z){
+                    heads.Add((x,z));gems[Key(x,z)]=lode;
+                    for(int left=size-1,tries=0;left>0 && tries<40;tries++){
+                        int way=rng.Next(4),nx=x+(way==0?1:way==1?-1:0),nz=z+(way==2?1:way==3?-1:0);
+                        if(!Free(nx,nz))continue;
+                        x=nx;z=nz;gems[Key(x,z)]=lode;left--;
                     }
                 }
-            }
-            // Stone ribs connect the ends of the branches. They pay little but
-            // let a miner follow the outer pockets without returning to the spine.
-            for(int sign=-1;sign<=1;sign+=2){
-                int x=sign*(sign==side?arm:8-arm);
-                for(int z=2;z<=6;z+=3){
-                    Seam(x,z,1,8,2,7);
-                    Open(x,z+1,2);
+                int placed=0;
+                foreach(var lode in lodes[level])foreach(int size in lode.veins){
+                    // The first vein shows from the landing and the second is close by. The rest keep away from
+                    // each other, so no part of a floor is barren and no seed is much richer than another.
+                    int within=++placed==2?4:99;
+                    if(placed==1){Vein(lode,size,rng.Next(2)*2-1,1);continue;}
+                    (int x,int z) best=default;int room=-1;
+                    for(int tries=0,seen=0;tries<400 && seen<12;tries++){
+                        int x=rng.Next(-Span,Span+1),z=rng.Next(0,Reach+1),near=99;
+                        if(!Free(x,z) || Math.Abs(x)+z>within)continue;
+                        seen++;
+                        foreach(var h in heads)near=Math.Min(near,Math.Abs(h.x-x)+Math.Abs(h.z-z));
+                        if(near>room){room=near;best=(x,z);}
+                    }
+                    if(room>=0)Vein(lode,size,best.x,best.z);
                 }
-            }
-            for(int x=-arm;x<=arm;x++)if(x!=0)Open(x,8,2);
-            // A split ring surrounds a dense core. Cut across or walk the rim.
-            int w=rng.Next(3,6);
-            for(int z=1;z<=9;z++)for(int x=-w;x<=w;x++){
-                int a=Math.Abs(x);
-                if(z==1 || z==9 || a==w){
-                    if(a==w && z==(x*side>0?3:7))Seam(x,z,4,20,3,5);
-                    else Open(x,z,3);
-                }else if(a==1 && (z==4 || z==6)){
-                    Seam(x,z,1,17,3,8);
-                }else if(z==5 || a==0 || (a==w-1 && z%2==0)){
-                    bool core=a<=1 && z==5;
-                    Seam(x,z,core?9:4,core?34:20+rng.Next(5),3,core?6:5);
+                for(int z=0;z<=Reach;z++)for(int x=-Span;x<=Span;x++)if(Tile(x,z,level)==-2){
+                    bool rich=gems.TryGetValue(Key(x,z),out var lode);
+                    mine.Add(Key(x,z,level),rocks.Count);
+                    rocks.Add(rich?new Rock{x=x,z=z,level=level,ore=lode.ore,hits=lode.hits,gem=lode.gem}:
+                        new Rock{x=x,z=z,level=level,hits=Toughness[level],gem=level==1?0:level==2?7:8});
                 }
             }
         }
@@ -218,27 +205,16 @@ namespace Pond
             return new V(s*(x+3*a),3.4f*a,z);
         }
 
-        // BFS uses three traversability rules: initial, dig ore, then dig the shortcut too.
-        int Walk(int tx,int tz,int stage){
-            var q=new Queue<(int x,int z,int d)>();
-            var seen=new HashSet<int>();
-            q.Enqueue((0,0,0));
-            while(q.Count>0){
-                var p=q.Dequeue();
-                int i=Tile(p.x,p.z);
-                if(i==-2 || (i>=0 && (stage==0 || (stage==1 && rocks[i].ore==0))) ||
-                   !seen.Add(Key(p.x,p.z))) continue;
-                if(p.x==tx && p.z==tz) return p.d*4;
-                q.Enqueue((p.x+1,p.z,p.d+1)); q.Enqueue((p.x-1,p.z,p.d+1));
-                q.Enqueue((p.x,p.z+1,p.d+1)); q.Enqueue((p.x,p.z-1,p.d+1));
-            }
-            return -1;
-        }
         void Validate(){
-            Before=Walk(side*width,0,1); After=Walk(side*width,0,2);
-            if(Tile(0,0)!=-1 || Walk(0,1,0)<0 || rocks[Tile(-side,1)].ore<=0 ||
-               Walk(side*(width+1),3,1)<0 || Walk(side,length-4,1)<0 ||
-               After<0 || Before-After<40) throw new Exception("Disconnected mine "+seed);
+            for(int level=1;level<=Levels;level++){
+                int stone=0;bool shown=false;
+                foreach(var r in rocks)if(r.level==level){
+                    if(r.Matrix)stone++;
+                    else if(r.z==1 && Math.Abs(r.x)==1)shown=true;
+                }
+                if(Tile(0,0,level)!=-1 || Tile(0,1,level)!=-1 || !shown || stone<100)throw new Exception("Broken mine "+seed);
+            }
+            if(Tile(X(bulb),Z(bulb))!=-1 || Math.Abs(X(bulb))+Z(bulb)<4)throw new Exception("Turnip in the open "+seed);
             for(int l=0;l<2;l++)
                 for(int z=1;z<=Pest.Far;z++)
                     if(Math.Abs(Path(l,z).x)>(z<=Pest.Edge?18:36) || (Path(l,z)-Path(l,z-1)).Len>1.5f ||

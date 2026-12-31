@@ -184,6 +184,39 @@ partial class Desktop : View
         }
         view.Release();CloseWindow();
     }
+    // Every mine floor untouched, partly dug, and on the map with and without Vein Sense.
+    static void ReviewMine(){
+        SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Mine review");
+        var view=new Desktop();
+        using(var game=new Play{seed=205}){
+            for(int level=1;level<=Grove.Levels;level++){
+                var s=game.s=new Night(205){time=60,lift=level*Grove.Depth,goal=level*Grove.Depth};int n=490+level*10;
+                void Shot(V from,V at){
+                    V d=at-from;game.eye=from;game.dir=d.Unit;s.players[0].pos=from.Up(-1.52f);s.players[0].yaw=d.Yaw;
+                    for(int i=0;i<3;i++)view.Draw(game);
+                    view.Draw(game,n++);
+                }
+                V In(float x,float z)=>Grove.Cell(0,0,level).Up(1.52f)+new V(4*x,0,4*z);
+                int side=s.g.rocks[s.g.Tile(1,1,level)].Matrix?-1:1;
+                Shot(In(0,.6f),In(0,2));Shot(In(-side*.3f,1),In(side,1));
+                Shot(In(0,0).Up(6),In(0,4));
+                for(int z=2;z<=5;z++)s.rock[s.g.Tile(0,z,level)]=0;
+                for(int x=1;x<=3;x++)s.rock[s.g.Tile(x*side,3,level)]=0;
+                Shot(In(0,2),In(side*.5f,5));Shot(In(side*3,3),In(0,3));
+                // Beside flecked stone, if this tunnel met any.
+                for(int i=0;i<s.rock.Length;i++){
+                    Rock r=s.g.rocks[i];if(r.level!=level || s.rock[i]<=0 || s.Fleck(i)<0 || !s.Exposed(i) || r.x!=side || r.z<2)continue;
+                    Shot(In(0,r.z),In(r.x,r.z));break;
+                }
+                game.help=true;Shot(In(0,2),In(0,5));s.tech=1<<8|1<<9;Shot(In(0,2),In(0,5));game.help=false;
+                if(level>1)continue;
+                int frames=0;var watch=System.Diagnostics.Stopwatch.StartNew();
+                while(watch.ElapsedMilliseconds<1500){view.Draw(game);frames++;}
+                Console.WriteLine("Mine view "+(1500f/frames).ToString("0.00")+" ms a frame");
+            }
+        }
+        view.Release();CloseWindow();
+    }
     // Looks up the lanes from the places most likely to give a lair away, then follows one lane back to it.
     static void ReviewLanes(){
         SetConfigFlags(0x80u|0x20u);InitWindow(1280,800,"Lane review");
@@ -323,6 +356,7 @@ partial class Desktop : View
         if(Array.IndexOf(args,"--settings")>=0){ReviewSettings();return;}
         if(Array.IndexOf(args,"--fire")>=0){ReviewFire();return;}
         if(Array.IndexOf(args,"--lanes")>=0){ReviewLanes();return;}
+        if(Array.IndexOf(args,"--mine")>=0){ReviewMine();return;}
         if(Array.IndexOf(args,"--house")>=0){ReviewHouse();return;}
         if(Array.IndexOf(args,"--research")>=0){ReviewResearch();return;}
         if(Array.IndexOf(args,"--trailer")>=0){Trailer(args);return;}

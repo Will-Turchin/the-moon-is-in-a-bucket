@@ -11,7 +11,7 @@ partial class Desktop {
                 bool pick=clip%3==1,move=clip%3==2,remote=clip>=3;
                 var s=game.s=new Night(205){time=34,count=remote?2:1};
                 var b=s.players[remote?1:0];
-                b.pos=pick?Grove.Cell(0,2)+V.Aim(-90)*.81f:move?P(-5.4f,0,-6):P(-2,0,-5);
+                b.pos=pick?Grove.Cell(0,1)+V.Aim(-90)*.81f:move?P(-5.4f,0,-6):P(-2,0,-5);
                 if(pick)s.rock[s.Face(b.Eye,V.Aim(-90,-5))]=3;
                 for(int n=0;n<(move?96:54);n++){
                     var c=new Orders{yaw=pick?-90:0,pitch=pick?-5:0,attack=!move && n>=6 && n<(pick?40:39),

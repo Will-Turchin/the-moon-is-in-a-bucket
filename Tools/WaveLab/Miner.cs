@@ -50,7 +50,7 @@ namespace WaveLab
         int Level=>Grove.Level(p.pos.y);
         void Walk(V to,Func<bool> done=null){
             for(int i=0;(to-p.pos).Flat.Len>.12f && (done==null || !done());i++){
-                if(i>1500)throw new Exception("miner stuck on seed "+s.g.seed+" floor "+Level+" at "+p.pos.x+","+p.pos.z+" going to "+to.x+","+to.z);
+                if(i>4000)throw new Exception("miner stuck on seed "+s.g.seed+" floor "+Level+" at "+p.pos.x+","+p.pos.z+" going to "+to.x+","+to.z);
                 Tick(new Orders{yaw=(to-p.pos).Flat.Yaw,z=1});
             }
         }
@@ -116,45 +116,127 @@ namespace WaveLab
             trips++;
         }
 
-        // Fill the bag, always taking the seam that pays best for the time it costs.
+        // Fill the bag one block at a time, thinking again after each because it may have uncovered something.
         bool Gather(){
             bool any=false;int dug=0;                  // Quick Bank can empty the bag in passing, so count what was dug.
-            while((Quick?dug:p.bag)<s.PackSize && !(habit==Watchful && Docked && Waiting+p.bag>=Night.Pack) && Best(out var path,out int rock)){
-                var r=s.g.rocks[rock];any=true;
-                foreach(var c in path)Walk(Centre(c,Level));
-                V face=r.Pos-p.pos;
-                for(int i=0;s.rock[rock]>0;i++){
-                    if(i>2000)throw new Exception("seam will not break");
-                    Tick(new Orders{yaw=face.Flat.Yaw,attack=true});
-                }
-                gems++;dug+=r.ore;
+            while((Quick?dug:p.bag)<s.PackSize && !(habit==Watchful && Docked && Waiting+p.bag>=Night.Pack) && Best(out int rock)){
+                any=true;dug+=Break(rock);
             }
             return any || Quick && Docked && Waiting>0;
         }
+        int Break(int rock){
+            var r=s.g.rocks[rock];V face=r.Pos-p.pos;
+            for(int i=0;s.rock[rock]>0;i++){
+                if(i>2000)throw new Exception("block will not break");
+                Tick(new Orders{yaw=face.Flat.Yaw,attack=true});
+            }
+            if(r.ore>0)gems++;
+            return r.ore;
+        }
         static readonly (int x,int z)[] sides={(1,0),(-1,0),(0,1),(0,-1)};
-        bool Best(out List<(int,int)> path,out int rock){
-            path=null;rock=-1;
-            int level=Level;
-            var start=(x:Grove.X(p.pos),z:Grove.Z(p.pos));
-            var home=Reach((0,0),level,out _);var from=Reach(start,level,out var back);
-            float best=0;(int,int) stand=default;
-            foreach(var cell in from.Keys)foreach(var d in sides){
-                var n=(x:cell.Item1+d.x,z:cell.Item2+d.z);
-                int i=s.g.Tile(n.x,n.z,level);
-                if(i<0 || s.rock[i]<=0 || !home.ContainsKey(cell))continue;
-                var r=s.g.rocks[i];
-                if(r.ore==0 || cell==(0,0))continue;
-                float walk=(from[cell]+Math.Max(0,home[cell]-home.GetValue(start)))*4/5.45f;
-                float chop=(float)Math.Ceiling(r.hits/(float)s.Power(r))*Motion.ChopTime;
-                float rate=r.ore/(walk+chop+.2f);
-                if(rate>best){best=rate;rock=i;stand=cell;}
+        const int Wide=2*Grove.Span+1,Cells=Wide*(Grove.Reach+1);
+        const float Pace=4/5.45f;                      // Seconds to walk one cell.
+        static int At(int x,int z)=>z*Wide+x+Grove.Span;
+        static bool Inside(int x,int z)=>Math.Abs(x)<=Grove.Span && z>=0 && z<=Grove.Reach;
+        // The lift is often away, so the shaft is only ever entered and left by the landing.
+        static bool Shaft(int x,int z,int nx,int nz)=>z==0 && nz==0 && (x==0 || nx==0);
+        float Chop(Rock r,int left)=>(float)Math.Ceiling(left/(float)s.Power(r))*Motion.ChopTime;
+
+        // Seconds to stand in each cell of this floor, digging plain stone on the way. The miner cannot tell
+        // a buried gem from stone, so only what has been uncovered, or shown by Vein Sense, is treated as a gem.
+        float[] Survey(int level,bool blind,out int[] back,out bool[] known){
+            var cost=new float[Cells];back=new int[Cells];known=new bool[Cells];var done=new bool[Cells];
+            for(int i=0;i<Cells;i++){cost[i]=1e9f;back[i]=-1;}
+            for(int i=0;i<s.rock.Length;i++){var r=s.g.rocks[i];if(r.level==level && !r.Matrix && (!blind || s.rock[i]<=0 || s.Exposed(i)))known[At(r.x,r.z)]=true;}
+            cost[At(Grove.X(p.pos),Grove.Z(p.pos))]=0;
+            while(true){
+                int c=-1;for(int i=0;i<Cells;i++)if(!done[i] && cost[i]<1e8f && (c<0 || cost[i]<cost[c]))c=i;
+                if(c<0)return cost;
+                done[c]=true;int x=c%Wide-Grove.Span,z=c/Wide;
+                foreach(var d in sides){
+                    int nx=x+d.x,nz=z+d.z;if(!Inside(nx,nz) || Shaft(x,z,nx,nz))continue;
+                    int n=At(nx,nz),t=s.g.Tile(nx,nz,level);bool solid=t>=0 && s.rock[t]>0;
+                    // Never dig from the shaft, and leave gems to be chosen for themselves.
+                    if(solid && (known[n] || c==At(0,0)))continue;
+                    float to=cost[c]+Pace+(solid?s.Exposed(t)?Chop(s.g.rocks[t],s.rock[t]):Chop(Plain(level),Plain(level).hits):0);
+                    if(to<cost[n]){cost[n]=to;back[n]=c;}
+                }
+            }
+        }
+        Rock Plain(int level)=>s.g.rocks[s.g.Tile(0,2,level)];
+        // Walk toward a cell and stop at the first block in the way. Returns that block, or -1 on arrival.
+        int Approach(int goal,int[] back){
+            var path=new List<int>();for(int c=goal;c>=0;c=back[c])path.Add(c);
+            path.Reverse();
+            foreach(int c in path){
+                int x=c%Wide-Grove.Span,z=c/Wide,t=s.g.Tile(x,z,Level);
+                if(t>=0 && s.rock[t]>0)return t;
+                Walk(Centre((x,z),Level));
+            }
+            return -1;
+        }
+        // Weigh every uncovered gem against digging where buried ones are likely, by stone earned per second.
+        // Flecked stone has a gem beside it and clean stone has none. Then walk to the first block to break.
+        bool Best(out int rock){
+            int level=Level;rock=-1;bool blind=!s.HasTech(9);
+            var cost=Survey(level,blind,out var back,out var known);
+            int hidden=0,buried=0,ore=0;float work=0;
+            for(int i=0;i<s.rock.Length;i++){
+                var r=s.g.rocks[i];if(r.level!=level || s.rock[i]<=0 || s.Exposed(i))continue;
+                hidden++;if(!r.Matrix){buried++;ore+=r.ore;work+=Chop(r,r.hits);}
+            }
+            float odds=buried/(float)Math.Max(1,hidden),each=ore/(float)Math.Max(1,buried);work/=Math.Max(1,buried);
+            int home=Math.Abs(Grove.X(p.pos))+Grove.Z(p.pos),goal=-1;float best=0;
+            for(int c=0;c<Cells;c++){
+                int x=c%Wide-Grove.Span,z=c/Wide,t=s.g.Tile(x,z,level);
+                if(t<0 || s.rock[t]<=0)continue;
+                float detour=Math.Max(0,Math.Abs(x)+z-home)*Pace;
+                if(known[c])foreach(var d in sides){
+                    if(!Inside(x+d.x,z+d.z) || At(x+d.x,z+d.z)==At(0,0))continue;
+                    int n=At(x+d.x,z+d.z);
+                    float rate=s.g.rocks[t].ore/(cost[n]+detour+Chop(s.g.rocks[t],s.rock[t])+.2f);
+                    if(cost[n]<1e8f && rate>best){best=rate;goal=n;rock=t;}
+                }else if(blind && buried>0 && cost[c]<1e8f){
+                    float chance=0;
+                    foreach(var d in sides){
+                        int nx=x+d.x,nz=z+d.z,u=s.g.Tile(nx,nz,level);
+                        if(u<0 || s.rock[u]<=0 || s.Exposed(u))continue;
+                        chance+=Likely(nx,nz,level,odds,known);
+                    }
+                    float rate=chance*each/(cost[c]+detour+chance*work+.2f);
+                    if(rate>best){best=rate;goal=c;rock=t;}
+                }
             }
             if(rock<0)return false;
-            path=new List<(int,int)>();
-            for(var c=stand;c!=start;c=back[c])path.Add(c);
-            path.Reverse();
-            if(path.Count==0)path.Add(stand);
+            int wall=Approach(goal,back);if(wall>=0)rock=wall;
             return true;
+        }
+        // How likely a buried block is to be a gem, from the flecks on the uncovered stone around it.
+        float Likely(int x,int z,int level,float odds,bool[] known){
+            float chance=odds;
+            foreach(var d in sides){
+                int c=s.g.Tile(x+d.x,z+d.z,level);
+                if(c<0 || s.rock[c]<=0 || !s.g.rocks[c].Matrix || !s.Exposed(c))continue;
+                if(s.Fleck(c)<0)return 0;
+                int buried=0;bool explained=false;
+                foreach(var e in sides){
+                    int nx=x+d.x+e.x,nz=z+d.z+e.z,t=s.g.Tile(nx,nz,level);
+                    if(t<0 || s.rock[t]<=0)continue;
+                    if(known[At(nx,nz)])explained=true;else if(!s.Exposed(t))buried++;
+                }
+                if(!explained)chance=Math.Max(chance,1f/buried);
+            }
+            return chance;
+        }
+        // Seconds from stepping off the lift on B1 to standing back beside it with the turnip.
+        public static float Fetch(Night prepared,int tech){
+            var s=Sim.Clone(prepared);s.tech=tech;s.next=s.g.knocks.Count;s.lift=s.goal=Grove.Depth;
+            var m=new Miner(s,false,Plans[0],Patient,new[]{1e9f});m.p.pos=m.Post(1);
+            int goal=At(Grove.X(s.g.bulb),Grove.Z(s.g.bulb));
+            for(int block=0;block>=0;){m.Survey(1,true,out var back,out _);block=m.Approach(goal,back);if(block>=0)m.Break(block);}
+            m.Tick(new Orders{use=true});
+            if(s.carrier!=0)throw new Exception("turnip not picked up on seed "+s.g.seed);
+            m.Home();return m.clock;
         }
         Dictionary<(int,int),int> Reach((int x,int z) from,int level,out Dictionary<(int,int),(int,int)> back){
             var far=new Dictionary<(int,int),int>{{from,0}};back=new Dictionary<(int,int),(int,int)>();
@@ -164,8 +246,7 @@ namespace WaveLab
                 foreach(var d in sides){
                     var n=(c.x+d.x,c.z+d.z);
                     int i=s.g.Tile(n.Item1,n.Item2,level);
-                    if(i==-2 || i>=0 && s.rock[i]>0 || far.ContainsKey(n))continue;
-                    // Going round through the shaft cell is fine: the post stands beside it.
+                    if(i==-2 || i>=0 && s.rock[i]>0 || far.ContainsKey(n) || Shaft(c.x,c.z,n.Item1,n.Item2))continue;
                     far[n]=far[c]+1;back[n]=c;q.Enqueue(n);
                 }
             }

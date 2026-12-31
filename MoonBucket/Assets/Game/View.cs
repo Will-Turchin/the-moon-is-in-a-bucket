@@ -658,8 +658,17 @@ namespace Pond {
                 }
             }
             HouseLights(s);
-            if(eye.y< -3)foreach(var r in s.g.rocks){
-                if(Abs(r.Pos.y-eye.y)<8 && s.rock[s.g.Tile(r.x,r.z,r.level)]>0)Illuminate(r.Pos.Up(1.54f),5.6f,r.Color);
+            if(eye.y< -3){
+                // Uncovered gems glow. Buried ones must not give themselves away.
+                for(int i=0;i<s.rock.Length;i++){
+                    Rock r=s.g.rocks[i];
+                    if(!r.Matrix && s.rock[i]>0 && Abs(r.Pos.y-eye.y)<8 && s.Exposed(i))Illuminate(r.Pos.Up(1.54f),5.6f,r.Color);
+                }
+                // Fresh tunnels have no lanterns, so each witch carries her own light.
+                if(film!=3)for(int i=0;i<s.count;i++){
+                    V at=s.players[i].Eye;
+                    if(at.y< -3 && Abs(at.y-eye.y)<8)Illuminate(at.Up(.7f),7.5f,0xffc27a);
+                }
             }
             if(film==3 && take is Siege siege)siege.StageLights(clock-100-take.start/(float)Reel.Fps);
             if(film==3 && take is LitTake lit)lit.Lights(clock-100-take.start/(float)Reel.Fps);

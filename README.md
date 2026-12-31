@@ -105,7 +105,7 @@ Choose **Learn to play** on the title menu. Eight steps cover moving, defending 
 ## First run
 
 1. The defender starts with enough stone for one barricade. Guard the exposed approach. Toadstools use the high root to bypass the outer barrier. A stump breaks wicker quickly. Save space for an inner fallback.
-2. The miner heads south to the blue lift. Dig the shallow purple strip and walk back to the docked lift to deposit your bag of 12. Send it up with **Q / B** to fund early defenses, then call it back with **E / A**. Follow the north tunnel through the rich seam and back toward the turnip. Cut the blue wall from the chamber side to shorten later trips.
+2. The miner heads south to the blue lift. Break the purple gems beside the landing and step back to the docked lift to deposit your bag of 12. Send it up with **Q / B** to fund early defenses, then call it back with **E / A**. Then dig: gem flecks in the stone mean a gem is right beside that block. The map shows where the turnip lies, sealed in the rock. You cannot dig while carrying it, so clear the whole way first.
 3. Point the sling down a lane before dismounting. The mint lines show what it covers. Widening the arc from 38 to 114 degrees helps it watch both paths. Manual shots hit harder and fire faster.
 4. Carry the turnip up in 22 seconds unaided in co-op (15 solo), or call for a 3.5-second crank at the winch east of the lift. Use it at the bucket for a 26-second ward. Drop it if a toadstool gets through. There is only one turnip.
 
@@ -125,7 +125,7 @@ The moon floats in the bucket and reacts to the night. It never changes the rule
 
 ## Mining routes
 
-Use **E / A** to call the lift, ride from the surface to B1, or return directly to the clearing. Use **B / X** underground to ride down one floor. Hold **left click / RT** on a seam. Each mark below the crosshair is one swing with your current pick. The number beside the gem is its Witchstone yield. Return to the docked lift to deposit your bag automatically. You can keep mining and stack multiple bags. Ride up with **E / A** or send the batch up with **Q / B** while staying underground. If holding the turnip, the first press drops it. The team gets all the Witchstone when the lift reaches the surface.
+Use **E / A** to call the lift, ride from the surface to B1, or return directly to the clearing. Use **B / X** underground to ride down one floor. Hold **left click / RT** on any block. Each mark below the crosshair is one swing with your current pick. The number beside the gem is its Witchstone yield. Return to the docked lift to deposit your bag automatically. You can keep mining and stack multiple bags. Ride up with **E / A** or send the batch up with **Q / B** while staying underground. If holding the turnip, the first press drops it. The team gets all the Witchstone when the lift reaches the surface.
 
 One load is 12 Witchstone. Pull stays at 100% through 18 stone, then decreases to 80% at 24 and about 57% at 36. Extra weight slows ascent only. The last gem stays intact even if it takes your bag over capacity.
 
@@ -133,13 +133,19 @@ One load is 12 Witchstone. Pull stays at 100% through 18 stone, then decreases t
 
 In co-op, an unattended lift climbs slowly: 9 seconds per floor empty and 22 with the turnip, against 5 and 15 solo. Holding the winch brings either down to 3.5, and a **Crank** marker shows the surface witch when it is needed. The co-op-only **Homing Lift** upgrade (10, after Counterweight) sends a raised lift back to the floor it left. It waits 2.5 seconds at the surface, and holds for a witch or turnip on the deck. Calling the lift elsewhere cancels the return.
 
-| Floor | Route and deposits | Access |
-| --- | --- | --- |
-| B1 Shale Hollow | Amethyst along the near wall, citrine on the longer route and a blue shortcut cut from the turnip side | Available at the start |
-| B2 Jade Galleries | Follow the side tunnels through jade to aquamarine. Cut through serpentinite to connect the outer pockets. | Buy Tempered Pick for 8 |
-| B3 Ember Basin | Follow the ruby rim or tunnel through basalt toward the central sunstone deposits worth 9 each. | Mine a B2 gem and buy Deep Bore after Vein Sense and Counterweight |
+Every floor is solid stone, apart from the landing beside the lift. Only about one block in ten holds a gem, in short veins of one to three. Plain stone pays nothing but opens the way.
 
-Vein Sense shows gem colors and values on the current floor's map. Deep Bore and Moonsteel Pick each add one point of pick power below B1. A fresh ruby takes 7 or 8 swings with Deep Bore and 5 or 6 with both upgrades. The lift takes longer to return from deeper floors, so watch the wave timer before committing to a trip.
+- **Flecks** - Small chips of colour in plain stone mean a gem is right beside that block. Clean stone has none beside it.
+- **Map** - It shows your tunnels, the gems you have uncovered and how many are left on the floor.
+- **Full bag** - You can still dig stone, but gems stay in the wall until you deposit.
+
+| Floor | Gems | Access |
+| --- | --- | --- |
+| B1 Shale Hollow | Amethyst worth 4 and citrine worth 5. The turnip is sealed in a chamber on the far side. | Available at the start |
+| B2 Jade Galleries | Jade worth 4 and aquamarine worth 7. | Buy Tempered Pick for 8 |
+| B3 Ember Basin | Ruby worth 5 and sunstone worth 9, in the hardest stone. | Mine a B2 gem and buy Deep Bore after Vein Sense and Counterweight |
+
+Vein Sense shows every buried gem on the current floor's map, with its color and value. Deep Bore and Moonsteel Pick each add one point of pick power below B1. A fresh ruby takes 6 swings with Deep Bore and 5 with both upgrades. The lift takes longer to return from deeper floors, so watch the wave timer before committing to a trip.
 
 ## The witches' house
 

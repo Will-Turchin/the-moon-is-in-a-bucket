@@ -46,6 +46,12 @@ static class SaveChecks
         for(int i=0;i<s.rock.Length;i++)s.rock[i]=i%(s.g.rocks[i].hits+1);
         return s;
     }
+    static void Forge(string path,byte version){
+        byte[] bytes=File.ReadAllBytes(path);bytes[5]=version;
+        uint c=~0u;
+        for(int i=0;i<bytes.Length-4;i++){c^=bytes[i];for(int k=0;k<8;k++)c=(c>>1)^((c&1)!=0?0xedb88320u:0);}
+        BitConverter.GetBytes(~c).CopyTo(bytes,bytes.Length-4);File.WriteAllBytes(path,bytes);
+    }
     static void Files(string folder){
         var store=new Saves(folder);string run=Path.Combine(folder,"night.sav"),profile=Path.Combine(folder,"profile.sav");
         Verify(!store.hasRun && store.found==0 && store.trouble=="" && !Directory.Exists(folder),"first launch");
@@ -61,6 +67,12 @@ static class SaveChecks
         store.SaveRun(new Run{night=a});var b=store.LoadRun().night;
         for(int i=0;i<60*60;i++){a.Tick(fire,default,Tick);b.Tick(fire,default,Tick);}
         Same(a,b,"continued");
+
+        // A night saved in the old open tunnels goes on in a fresh mine, with nobody left inside the stone.
+        var dug=new Night(205){time=60,stone=9};dug.rock[3]=0;dug.players[0].pos=Grove.Cell(0,4);dug.turnip=Grove.Cell(3,3);
+        store.SaveRun(new Run{night=dug});Forge(run,2);
+        var moved=store.LoadRun().night;
+        Verify(moved.stone==9 && moved.rock[3]==moved.g.rocks[3].hits && moved.Clear(moved.players[0].pos) && moved.turnip.Equals(moved.g.bulb),"older mine");
 
         // Flip every byte, then cut the file at every length. Nothing may load or throw.
         store.SaveRun(new Run{night=new Night(1)});store.SaveRun(new Run{night=new Night(2)});
@@ -102,10 +114,7 @@ static class SaveChecks
         // Files from a newer game stay exactly as they are.
         store.SaveRun(new Run{night=new Night(4)});
         foreach(string path in new[]{run,profile}){
-            byte[] bytes=File.ReadAllBytes(path);bytes[5]=99;
-            uint c=~0u;
-            for(int i=0;i<bytes.Length-4;i++){c^=bytes[i];for(int k=0;k<8;k++)c=(c>>1)^((c&1)!=0?0xedb88320u:0);}
-            BitConverter.GetBytes(~c).CopyTo(bytes,bytes.Length-4);File.WriteAllBytes(path,bytes);
+            Forge(path,99);
         }
         byte[] newRun=File.ReadAllBytes(run),newProfile=File.ReadAllBytes(profile);
         var old=new Saves(folder);
